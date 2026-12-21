@@ -6,14 +6,14 @@ import { clean } from '@/lib/util';
 
 // First run only: create the first admin account.
 export const POST = route(async (req) => {
-  if (one<{ n: number }>('SELECT COUNT(*) AS n FROM users')!.n > 0) return fail('Setup is already done. Please log in.');
+  if ((await one<{ n: number }>('SELECT COUNT(*) AS n FROM users'))!.n > 0) return fail('Setup is already done. Please log in.');
   const b = await body(req);
   const name = clean(b.name, 80), username = clean(b.username, 40), password = String(b.password || '');
   if (!name || !username) return fail('Enter your name and a username.');
   if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username)) return fail('Username: 3+ letters or numbers, no spaces.');
   if (password.length < 8) return fail('Password must be at least 8 characters.');
-  const { id } = run("INSERT INTO users (name, username, password_hash, role) VALUES (?, ?, ?, 'admin')", name, username, hashPassword(password));
-  logActivity(id, null, 'Created first admin account');
+  const { id } = await run("INSERT INTO users (name, username, password_hash, role) VALUES (?, ?, ?, 'admin')", name, username, hashPassword(password));
+  await logActivity(id, null, 'Created first admin account');
   await startSession(id, isSecure(req));
   return ok({ ok: true });
 });

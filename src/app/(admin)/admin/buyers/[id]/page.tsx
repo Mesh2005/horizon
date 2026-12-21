@@ -35,7 +35,7 @@ export default function BuyerPage() {
           <div className="stagger">{matches.length ? matches.map((m, i) => (
             <Link key={m.land.id} className="match-row" style={v({ '--i': i })} href={`/admin/lands/${m.land.id}`}>
               <Ring pct={m.pct} />
-              {m.land.cover_id ? <img className="thumb" src={`/media/${m.land.cover_id}`} alt="" /> : <div className="thumb"><Icon name="land" size={18} /></div>}
+              {m.land.cover_id ? <img className="thumb" src={`/media/${m.land.cover_id}?w=160`} alt="" /> : <div className="thumb"><Icon name="land" size={18} /></div>}
               <div style={{ minWidth: 0, flex: 1 }}><b>{m.land.land_code} · {titleCase(m.land.town || m.land.location || '')}</b> <span className="small muted">{m.land.road_facing || ''}</span>
                 <div className="small">{sizeLabel(m.land.total_perches)} · <b>{money(m.land.total_price)}</b> · {m.land.property_type || ''} <StatusPill s={m.land.status} /></div>
                 <div className="reasons">{m.reasons.map((r) => <span key={r}>{r}</span>)}{m.misses.map((r) => <span key={r} className="miss">{r}</span>)}</div></div>

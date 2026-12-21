@@ -1,11 +1,15 @@
 import 'server-only';
 import path from 'node:path';
 import fs from 'node:fs';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import postgres from 'postgres';
 import type { ListName, Lists, Settings } from './types';
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+/** Set in .env by "npm run move-to-supabase" once everything has been copied and checked. */
+export const usesSupabase = process.env.DATABASE === 'supabase';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -106,35 +110,83 @@ function open(): DatabaseSync {
   return d;
 }
 
-// One connection per server process (survives hot reloads in development).
-const g = globalThis as unknown as { __horizonDb?: DatabaseSync };
-export const db: DatabaseSync = g.__horizonDb ?? (g.__horizonDb = open());
-
 type P = SQLInputValue;
-export const one = <T>(sql: string, ...params: P[]) => db.prepare(sql).get(...params) as T | undefined;
-export const all = <T>(sql: string, ...params: P[]) => db.prepare(sql).all(...params) as T[];
-export const run = (sql: string, ...params: P[]) => {
-  const r = db.prepare(sql).run(...params);
-  return { changes: Number(r.changes), id: Number(r.lastInsertRowid) };
-};
+interface Engine { query: (sql: string, params: P[]) => Promise<Record<string, unknown>[]>; write: (sql: string, params: P[]) => Promise<{ changes: number; id: number }>; tx: <T>(fn: () => Promise<T>) => Promise<T> }
 
-export function tx<T>(fn: () => T): T {
-  db.exec('BEGIN');
-  try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }
+/** The database file on this computer. There is one connection, so other work waits while a transaction runs. */
+function localEngine(): Engine {
+  const d = open(), inside = new AsyncLocalStorage<true>();
+  let last: Promise<unknown> = Promise.resolve(), running = 0;
+  const wait = () => running > 0 && !inside.getStore();
+  return {
+    query: async (sql, params) => { while (wait()) await last.catch(() => {}); return d.prepare(sql).all(...params) as Record<string, unknown>[]; },
+    write: async (sql, params) => { while (wait()) await last.catch(() => {}); const r = d.prepare(sql).run(...params); return { changes: Number(r.changes), id: Number(r.lastInsertRowid) }; },
+    tx: async (fn) => {
+      while (wait()) await last.catch(() => {});
+      running++;
+      const work = inside.run(true, async () => {
+        d.exec('BEGIN');
+        try { const r = await fn(); d.exec('COMMIT'); return r; } catch (e) { d.exec('ROLLBACK'); throw e; } finally { running--; }
+      });
+      last = work; return work;
+    },
+  };
 }
 
-export function getSettings(): Settings {
+const NOW = "to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')";
+/** The queries are written for SQLite. These are the few places where Postgres says it differently. */
+export function toPostgres(sql: string): string {
+  let n = 0;
+  const out = sql.replace(/\?/g, () => `$${++n}`).replace(/datetime\('now'\)/g, NOW)
+    .replace(/date\('now', '(-\d+ day)'\)/g, "to_char((now() AT TIME ZONE 'utc') + interval '$1', 'YYYY-MM-DD')");
+  return /^\s*INSERT INTO (?!settings|sessions)/i.test(out) ? out + ' RETURNING id' : out;
+}
+
+function supabaseEngine(): Engine {
+  const url = process.env.DATABASE_URL || '', local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  if (!url || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) throw new Error('Supabase is on, but .env is missing DATABASE_URL, SUPABASE_URL or SUPABASE_SECRET_KEY.');
+  const number = { to: 20, from: [20, 1700], serialize: (x: number) => String(x), parse: (x: string) => Number(x) };
+  const sql = postgres(url, {
+    max: Number(process.env.DB_POOL) || 6, idle_timeout: 0, max_lifetime: 1800, connect_timeout: 15, ssl: local ? false : 'require',
+    prepare: !/:6543\//.test(url), types: { number }, onnotice: () => {},
+  });
+  const inside = new AsyncLocalStorage<postgres.TransactionSql>();
+  // NaN means "not a number was asked for": SQLite reads that as nothing found, so Postgres does too
+  const go = (q: string, params: P[]) => (inside.getStore() ?? sql).unsafe(toPostgres(q), params.map((v) => (v === undefined || Number.isNaN(v) ? null : v)) as never[], { prepare: !/:6543\//.test(url) });
+  return {
+    query: async (q, params) => [...(await go(q, params))] as Record<string, unknown>[],
+    write: async (q, params) => { const r = await go(q, params); return { changes: r.count, id: Number(r[0]?.id ?? 0) }; },
+    tx: async <T>(fn: () => Promise<T>) => (await sql.begin((t) => inside.run(t, fn))) as T,
+  };
+}
+
+// One connection per server process (survives hot reloads in development). Opened on first use, so building needs no database.
+const g = globalThis as unknown as { __horizonEngine?: Engine };
+const engine = () => (g.__horizonEngine ??= usesSupabase ? supabaseEngine() : localEngine());
+
+export const all = async <T>(sql: string, ...params: P[]) => (await engine().query(sql, params)) as T[];
+export const one = async <T>(sql: string, ...params: P[]) => (await engine().query(sql, params))[0] as T | undefined;
+export const run = (sql: string, ...params: P[]) => engine().write(sql, params);
+/** Runs everything inside `fn` as one step: all of it is saved, or none of it. */
+export const tx = <T>(fn: () => Promise<T>) => engine().tx(fn);
+/** Inside tx(): undoes only this part when it fails, and lets the rest go on. */
+export async function attempt<T>(fn: () => Promise<T>): Promise<T> {
+  await run('SAVEPOINT part');
+  try { const r = await fn(); await run('RELEASE SAVEPOINT part'); return r; } catch (e) { await run('ROLLBACK TO SAVEPOINT part'); throw e; }
+}
+
+export async function getSettings(): Promise<Settings> {
   const out = { ...DEFAULT_SETTINGS };
-  for (const r of all<{ key: keyof Settings; value: string }>('SELECT key, value FROM settings')) if (r.key in DEFAULT_SETTINGS) out[r.key] = r.value ?? '';
+  for (const r of await all<{ key: keyof Settings; value: string }>('SELECT key, value FROM settings')) if (r.key in DEFAULT_SETTINGS) out[r.key] = r.value ?? '';
   return out;
 }
 
 /** Kept apart from getSettings(), which the public website can read. */
-export const getMapKey = () => one<{ value: string }>("SELECT value FROM settings WHERE key = 'google_maps_key'")?.value || '';
+export const getMapKey = async () => (await one<{ value: string }>("SELECT value FROM settings WHERE key = 'google_maps_key'"))?.value || '';
 
-export function getLists(): Lists {
+export async function getLists(): Promise<Lists> {
   const out = Object.fromEntries(LIST_NAMES.map((n) => [n, []])) as unknown as Lists;
-  for (const r of all<{ id: number; list_name: ListName; value: string }>('SELECT id, list_name, value FROM lists ORDER BY list_name, sort, id')) {
+  for (const r of await all<{ id: number; list_name: ListName; value: string }>('SELECT id, list_name, value FROM lists ORDER BY list_name, sort, id')) {
     (out[r.list_name] ||= []).push({ id: r.id, value: r.value });
   }
   return out;

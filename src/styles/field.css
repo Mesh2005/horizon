@@ -25,7 +25,7 @@ body { background: var(--bg); overscroll-behavior-y: contain; }
 .tiny.done { background: var(--green-soft); color: var(--green); }
 
 /* Bottom tab bar */
-.f-tabs { position: fixed; left: 50%; translate: -50% 0; bottom: 0; width: min(640px, 100%); z-index: 40; display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, #fff 88%, transparent); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid var(--line); }
+.f-tabs { position: fixed; left: 50%; translate: -50% 0; bottom: 0; width: min(640px, 100%); z-index: 40; display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, #fff 88%, transparent); border-top: 1px solid var(--line); }
 .f-tabs a { display: grid; justify-items: center; gap: 2px; padding: 6px; text-decoration: none; color: var(--muted); font-size: .72rem; font-weight: 700; border-radius: 14px; transition: color .2s; -webkit-tap-highlight-color: transparent; }
 .f-tabs a.active { color: var(--green); }
 .f-tabs a.active svg { animation: bounce .45s var(--ease); }

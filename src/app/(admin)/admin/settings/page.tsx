@@ -12,7 +12,7 @@ const LISTS: [ListName, string][] = [['status', 'Lead statuses'], ['road', 'Road
 interface ImportResult { added: number; updated: number; skipped: number; errors: string[] }
 
 export default function SettingsPage() {
-  const { data: s, error } = useApi<Settings & { google_maps_key: string }>('/api/settings');
+  const { data: s, error } = useApi<Settings & { google_maps_key: string }>('/api/settings', true);
   const { me, lists, setLists, refresh } = useStaff();
   const { toast, confirm } = useFeedback();
   const [imp, setImp] = useState<{ ok?: ImportResult; err?: string } | null>(null);

@@ -8,5 +8,5 @@ export const POST = route(async (req) => {
   const file = form?.get('file');
   if (!(file instanceof File)) return fail('Choose the CSV file first.');
   if (file.size > 5 * 1024 * 1024) return fail('The file is too large (max 5 MB).');
-  return ok(importRows(parseCSV(await file.text()), { userId: u.id, updateExisting: form!.get('update_existing') === '1' }));
+  return ok(await importRows(parseCSV(await file.text()), { userId: u.id, updateExisting: form!.get('update_existing') === '1' }));
 });

@@ -2,7 +2,7 @@
 
 One system for Horizon (Kurunegala): the public website, the office system and the field app for site visits.
 
-Built with **Next.js 16 + React 19 + TypeScript**, with a built-in SQLite database (Node's `node:sqlite`, so there is no separate database server to install).
+Built with **Next.js 16 + React 19 + TypeScript**, with its data in **Supabase** (Postgres), or in a SQLite file on this computer until you make the move.
 
 | Address | Who it is for |
 |---|---|
@@ -16,17 +16,13 @@ You need Node.js 22.13 or newer.
 
 ```powershell
 npm install
-npm run dev
+npm run build
+npm start
 ```
 
 Open http://localhost:3000. The first time you open `/admin`, it asks you to create the admin account.
 
-For daily use, run the faster production version instead:
-
-```powershell
-npm run build
-npm start
-```
+While changing the code, use `npm run dev` instead. It is slower, but shows changes at once. After a change, run `npm run build` again.
 
 To open the field app on a phone on the same Wi-Fi, use the "Network" address that `npm start` prints, for example `http://192.168.1.20:3000/field`.
 
@@ -47,9 +43,20 @@ Every change is saved in the activity log with the person's name.
 
 Office → **Settings & import**: in Google Sheets, download the Lands tab as CSV, then choose that file. Lands whose Land ID already exists are skipped unless you tick "Update lands that already exist".
 
+## Moving to Supabase
+
+1. Create a project at supabase.com. Choose the region **South Asia (Mumbai)**, the closest to Sri Lanka, and keep the database password.
+2. Copy `.env.example` to `.env` and fill in the three values. The file says where to find each one. Never share `.env`.
+3. Stop the system, then run `npm run move-to-supabase`. It copies every row and photo, compares them with the originals, and switches only if all of them match. The files on this computer are not changed.
+4. Start the system again with `npm start`. Everyone logs in again with the same password.
+
+To go back, remove the line `DATABASE=supabase` from `.env`. Changes made in Supabase after the move are not copied back.
+
+Tables are closed to Supabase's public Data API, and photos (including deeds) are in a private bucket. Only the Horizon server can read them.
+
 ## Data and backups
 
-Everything lives in the `data/` folder:
+Before the move to Supabase, everything lives in the `data/` folder:
 
 - `data/horizon.db`: the database
 - `data/uploads/`: the photos
@@ -60,7 +67,7 @@ To back up, stop the server and copy the whole `data/` folder somewhere safe (a 
 
 ## The scroll film and pictures
 
-The home page plays 97 rendered images as you scroll: land, plan, structure, half-built, finished home. They were made with Blender in `C:\Projects\Horizon-render` (outside this project, only needed to change the film).
+The home page plays up to 97 rendered images (84 are finished; the film skips the missing ones) as you scroll: land, plan, structure, half-built, finished home. They were made with Blender in `C:\Projects\Horizon-render` (outside this project, only needed to change the film).
 
 - `public/film/`: the finished web images, one set for computers and one for phones
 - `src/components/site/Film.tsx`: plays them

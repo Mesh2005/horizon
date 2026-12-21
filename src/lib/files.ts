@@ -1,0 +1,57 @@
+import 'server-only';
+// Uploaded photos: a private Supabase Storage bucket, or the data/uploads folder while the system runs locally.
+import path from 'node:path';
+import fs from 'node:fs/promises';
+import { DATA_DIR, UPLOAD_DIR, usesSupabase } from './db';
+
+export const BUCKET = 'horizon-photos';
+export const TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif' };
+const CACHE = path.join(DATA_DIR, 'cache');
+const safe = (name: string) => path.basename(name);
+
+async function storage(name: string, init: RequestInit = {}) {
+  const key = process.env.SUPABASE_SECRET_KEY!, base = process.env.SUPABASE_URL!.replace(/\/+$/, '');
+  return fetch(`${base}/storage/v1/object/${BUCKET}/${safe(name)}`, { ...init, cache: 'no-store', signal: AbortSignal.timeout(60_000), headers: { ...init.headers, apikey: key, Authorization: `Bearer ${key}` } });
+}
+
+export async function savePhoto(name: string, data: Buffer) {
+  if (!usesSupabase) return fs.writeFile(path.join(UPLOAD_DIR, safe(name)), data);
+  const res = await storage(name, { method: 'POST', body: new Uint8Array(data), headers: { 'Content-Type': TYPES[path.extname(name).toLowerCase()] || 'application/octet-stream' } });
+  if (!res.ok) throw new Error(`Photo storage answered ${res.status}`);
+}
+
+/** The original photo, or null when it does not exist. */
+async function readPhoto(name: string): Promise<Buffer | null> {
+  if (!usesSupabase) return fs.readFile(path.join(UPLOAD_DIR, safe(name))).catch(() => null);
+  const res = await storage(name);
+  if (!res.ok) return null;
+  return Buffer.from(await res.arrayBuffer());
+}
+
+const SIZES = [160, 480, 1000];
+/** A photo no wider than `width`. Small copies are made once and kept, so lists never load full-size photos. */
+export async function photo(name: string, width?: number): Promise<{ data: Buffer; type: string } | null> {
+  const ext = path.extname(name).toLowerCase(), w = width ? SIZES.find((s) => s >= width) : undefined;
+  const type = TYPES[ext] || 'application/octet-stream';
+  if (!w) { const data = await readPhoto(name); return data && { data, type }; }
+  const file = path.join(CACHE, `${safe(name)}.${w}.webp`);
+  const kept = await fs.readFile(file).catch(() => null);
+  if (kept) return { data: kept, type: 'image/webp' };
+  const full = await readPhoto(name);
+  if (!full) return null;
+  try {
+    const sharp = (await import('sharp')).default;
+    const data = await sharp(full).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 76 }).toBuffer();
+    await fs.mkdir(CACHE, { recursive: true }); await fs.writeFile(file, data);
+    return { data, type: 'image/webp' };
+  } catch { return { data: full, type }; } // a format that cannot be made smaller here is sent as it is
+}
+
+/** Removes a photo and its small copies. The database row is already gone, so a failure only leaves an unused file. */
+export async function removePhoto(name: string) {
+  await Promise.all(SIZES.map((w) => fs.rm(path.join(CACHE, `${safe(name)}.${w}.webp`), { force: true })));
+  try {
+    if (!usesSupabase) await fs.rm(path.join(UPLOAD_DIR, safe(name)), { force: true });
+    else { const res = await storage(name, { method: 'DELETE' }); if (!res.ok && res.status !== 404) throw new Error(`Photo storage answered ${res.status}`); }
+  } catch (e) { console.error('Photo file not removed:', (e as Error).message); }
+}

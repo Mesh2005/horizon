@@ -7,6 +7,6 @@ export const PATCH = route<{ id: string }>(async (req, { id }) => {
   await requireUser(...OFFICE);
   const st = String((await body(req)).status);
   if (!STATUSES.includes(st)) return fail('Unknown status.');
-  run('UPDATE inquiries SET status = ? WHERE id = ?', st, Number(id));
+  await run('UPDATE inquiries SET status = ? WHERE id = ?', st, Number(id));
   return ok({ ok: true });
 });

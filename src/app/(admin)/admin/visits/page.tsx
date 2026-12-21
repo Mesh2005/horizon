@@ -20,7 +20,7 @@ export default function VisitsPage() {
               <b>{x.user_name || 'Someone'}</b> visited <Link href={`/admin/lands/${x.land_id}`}><b>{x.land_code}</b> · {titleCase(x.town || x.location || '')}</Link>
               <span className="when"> · {fmtDate(x.visit_date)}</span> <span className="small muted">{x.photo_count} photos · {x.deed_count} deed</span>
               <p>{x.notes || 'No notes'}</p>
-              {x.photos.length > 0 && <div className="mini-photos">{x.photos.map((p, j) => <img key={p.id} src={`/media/${p.id}`} alt=""
+              {x.photos.length > 0 && <div className="mini-photos">{x.photos.map((p, j) => <img key={p.id} src={`/media/${p.id}?w=160`} alt=""
                 onClick={() => viewPhotos(x.photos.map((q) => ({ src: `/media/${q.id}`, caption: q.kind })), j)} />)}</div>}
             </div></div>
           ))}</div> : <Empty title="No site visits yet">Your field team logs visits and photos from the field app on their phones.</Empty>}</div>

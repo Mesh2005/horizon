@@ -1,7 +1,7 @@
 'use client';
 // Login gate + shared state for the staff apps: who is logged in, dropdown lists, and a refresh signal.
 import { createContext, useCallback, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { api, ApiError, setUnauthorizedHandler } from '@/lib/client/api';
+import { api, ApiError, seen, setUnauthorizedHandler } from '@/lib/client/api';
 import type { Lists, SessionUser } from '@/lib/types';
 import PlayMotion from '@/components/PlayMotion';
 import FeedbackProvider from './Feedback';
@@ -28,9 +28,9 @@ export function StaffGate({ appName, subtitle, children, redirectField }: { appN
 
   const load = useCallback(async () => {
     try {
-      const u = await api<SessionUser>('/api/me');
+      const [u, l] = await Promise.all([api<SessionUser>('/api/me'), api<Lists>('/api/lists')]);
       if (redirectField && u.role === 'field') { location.href = '/field'; return; }
-      setLists(await api<Lists>('/api/lists'));
+      setLists(l);
       setMe(u);
     } catch { setMe(null); }
   }, [redirectField]);
@@ -73,7 +73,7 @@ function AuthScreen({ appName, subtitle, onDone }: { appName: string; subtitle: 
   if (needsSetup === null) return <Spinner big />;
   return (
     <div className="auth">
-      <div className="auth-art"><img className="auth-pic" src={`/film/2/still/${appName.includes('Field') ? 'land' : 'house'}.webp`} alt="" />
+      <div className="auth-art"><img className="auth-pic" src={`/film/3/still/${appName.includes('Field') ? 'land' : 'house'}.webp`} alt="" />
         <a className="brand" href="/" style={{ position: 'relative' }}><img className="logo" src="/brand/horizon-logo.svg" alt="Horizon" /></a>
         <div><h1>{appName}</h1><p>{subtitle}</p><PlayMotion /></div>
       </div>
@@ -94,18 +94,21 @@ function AuthScreen({ appName, subtitle, onDone }: { appName: string; subtitle: 
   );
 }
 
-/** Loads JSON from the API; re-loads when `url` changes or after refresh(). */
-export function useApi<T>(url: string | null) {
+/**
+ * Loads JSON from the API; re-loads when `url` changes or after refresh(). Shows the last answer at once while it checks
+ * for a newer one. `fresh` waits for the new answer instead: use it for forms, which only read their values once.
+ */
+export function useApi<T>(url: string | null, fresh = false) {
   const { version } = useStaff();
-  const [state, setState] = useState<{ data: T | null; error: string; loading: boolean }>({ data: null, error: '', loading: true });
+  const [state, setState] = useState<{ data: T | null; error: string; loading: boolean }>(() => ({ data: (!fresh && url && (seen.get(url) as T)) || null, error: '', loading: true }));
   useEffect(() => {
     if (!url) return;
     const ac = new AbortController();
-    setState((s) => ({ ...s, loading: true }));
+    setState((s) => ({ ...s, data: (!fresh && (seen.get(url) as T)) || s.data, loading: true }));
     api<T>(url, { signal: ac.signal })
-      .then((data) => setState({ data, error: '', loading: false }))
-      .catch((e: Error) => { if (e.name !== 'AbortError') setState({ data: null, error: e.message, loading: false }); });
+      .then((data) => { if (ac.signal.aborted) return; seen.set(url, data); setState({ data, error: '', loading: false }); })
+      .catch((e: Error) => { if (!ac.signal.aborted) setState({ data: null, error: e.message, loading: false }); });
     return () => ac.abort();
-  }, [url, version]);
+  }, [url, version, fresh]);
   return state;
 }

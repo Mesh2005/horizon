@@ -13,7 +13,7 @@ export const POST = route(async (req) => {
   const name = clean(b.name, 100), phone = clean(b.phone, 40);
   if (!name || !phone) return fail('Please enter your name and phone number.');
   if (!/^[+\d][\d\s-]{6,}$/.test(phone)) return fail('Please enter a valid phone number.');
-  run(`INSERT INTO inquiries (kind, name, phone, email, area, perches, price, property_type, budget_max, land_code, message)
+  await run(`INSERT INTO inquiries (kind, name, phone, email, area, perches, price, property_type, budget_max, land_code, message)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     kind, name, phone, clean(b.email, 120), clean(b.area, 200), parseNum(b.perches), parseLKR(b.price),
     clean(b.property_type, 50), parseLKR(b.budget_max), clean(b.land_code, 30), clean(b.message, 2000));

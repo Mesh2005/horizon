@@ -33,21 +33,23 @@ export function toPublic(l: Land, photoIds: number[]): PublicLand {
 }
 
 const WHERE = `is_public = 1 AND status NOT IN (${CLOSED_STATUSES.map(() => '?').join(',')})`;
-const photoIds = (landId: number) =>
-  all<{ id: number }>("SELECT id FROM photos WHERE land_id = ? AND kind = 'property' AND show_public = 1 ORDER BY is_cover DESC, id", landId).map((p) => p.id);
-
-export function publicLands(): PublicLand[] {
-  return all<Land>(`SELECT * FROM lands WHERE ${WHERE} ORDER BY updated_at DESC`, ...CLOSED_STATUSES).map((l) => toPublic(l, photoIds(l.id)));
+async function withPhotos(lands: Land[]): Promise<PublicLand[]> {
+  if (!lands.length) return [];
+  const ids = new Map<number, number[]>(lands.map((l) => [l.id, []]));
+  for (const p of await all<{ id: number; land_id: number }>(`SELECT id, land_id FROM photos WHERE kind = 'property' AND show_public = 1
+    AND land_id IN (${lands.map(() => '?').join(',')}) ORDER BY is_cover DESC, id`, ...lands.map((l) => l.id))) ids.get(p.land_id)!.push(p.id);
+  return lands.map((l) => toPublic(l, ids.get(l.id)!));
 }
 
-export function publicLand(code: string): PublicLand | null {
-  const l = all<Land>(`SELECT * FROM lands WHERE land_code = ? AND ${WHERE}`, code.toUpperCase(), ...CLOSED_STATUSES)[0];
-  return l ? toPublic(l, photoIds(l.id)) : null;
+export const publicLands = async () => withPhotos(await all<Land>(`SELECT * FROM lands WHERE ${WHERE} ORDER BY updated_at DESC`, ...CLOSED_STATUSES));
+
+export async function publicLand(code: string): Promise<PublicLand | null> {
+  return (await withPhotos(await all<Land>(`SELECT * FROM lands WHERE land_code = ? AND ${WHERE}`, code.toUpperCase(), ...CLOSED_STATUSES)))[0] ?? null;
 }
 
-export function publicStats() {
-  return all<{ listed: number; inventory: number; sold: number }>(`SELECT
+export async function publicStats() {
+  return (await all<{ listed: number; inventory: number; sold: number }>(`SELECT
     (SELECT COUNT(*) FROM lands WHERE is_public = 1 AND status NOT IN ('Sold','Dropped')) AS listed,
     (SELECT COUNT(*) FROM lands) AS inventory,
-    (SELECT COUNT(*) FROM lands WHERE status = 'Sold') AS sold`)[0];
+    (SELECT COUNT(*) FROM lands WHERE status = 'Sold') AS sold`))[0];
 }

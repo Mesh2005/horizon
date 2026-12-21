@@ -5,6 +5,9 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
+/** The last answer for each address, so a screen opens at once and then brings itself up to date. Cleared by every change. */
+export const seen = new Map<string, unknown>();
+
 let onUnauthorized: (() => void) | null = null;
 export const setUnauthorizedHandler = (fn: (() => void) | null) => { onUnauthorized = fn; };
 
@@ -16,7 +19,9 @@ export async function api<T = unknown>(url: string, opts: { method?: string; bod
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     cache: 'no-store',
   });
-  const data = await res.json().catch(() => ({}));
+  if (opts.method && opts.method !== 'GET') seen.clear();
+  // A broken or cancelled answer must never pass as an empty one
+  const data = await res.json().catch((e) => { if (res.ok) throw e; return {}; });
   if (res.status === 401 && onUnauthorized) onUnauthorized();
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error || 'Something went wrong. Please try again.');
   return data as T;
@@ -30,6 +35,7 @@ export function upload<T = unknown>(url: string, form: FormData, onProgress?: (f
     xhr.setRequestHeader('X-Requested-With', 'horizon');
     xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
     xhr.onload = () => {
+      seen.clear();
       let data: { error?: string } = {};
       try { data = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
       if (xhr.status === 401 && onUnauthorized) onUnauthorized();

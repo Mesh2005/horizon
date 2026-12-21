@@ -1,11 +1,11 @@
 import { one } from '@/lib/db';
 import { fail, OFFICE, ok, requireUser, route } from '@/lib/http';
-import { matchesFor } from '@/lib/buyers';
+import { landsToMatch, matchesFor } from '@/lib/buyers';
 import type { Buyer } from '@/lib/types';
 
 export const GET = route<{ id: string }>(async (_req, { id }) => {
   await requireUser(...OFFICE);
-  const b = one<Buyer>('SELECT * FROM buyers WHERE id = ?', Number(id));
+  const b = await one<Buyer>('SELECT * FROM buyers WHERE id = ?', Number(id));
   if (!b) return fail('Buyer not found.', 404);
-  return ok({ buyer: b, matches: matchesFor(b) });
+  return ok({ buyer: b, matches: matchesFor(b, await landsToMatch()) });
 });

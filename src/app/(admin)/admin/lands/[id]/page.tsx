@@ -63,7 +63,7 @@ export default function LandPage() {
       </Topbar>
       <div className="content">
         <div className="detail-head">
-          {cover ? <img className="cover" src={`/media/${cover.id}`} alt="" /> : <div className="cover"><Icon name="land" size={30} /></div>}
+          {cover ? <img className="cover" src={`/media/${cover.id}?w=480`} alt="" /> : <div className="cover"><Icon name="land" size={30} /></div>}
           <div style={{ minWidth: 0 }}>
             <h2>{titleCase(l.town || l.location || 'Unknown area')}{l.road_facing && <span className="muted" style={{ fontWeight: 600 }}> · {l.road_facing}</span>}</h2>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -112,7 +112,7 @@ export default function LandPage() {
                     <span><Icon name="visit" size={15} />{props.length} photos</span><span><Icon name="deed" size={15} />{deeds.length} deed photos</span><span><Icon name="pin" size={15} />{l.visits.length} visits</span></div>
                   {l.visits[0] ? <p className="small" style={{ margin: '12px 0 0' }}>Last visit {fmtDate(l.visits[0].visit_date)} by {l.visits[0].user_name || '—'}</p>
                     : <p className="small muted" style={{ margin: '12px 0 0' }}>Not visited yet.</p>}
-                  {props.length > 0 && <div className="mini-photos" style={{ marginTop: 12 }}>{props.slice(0, 6).map((p, i) => <img key={p.id} src={`/media/${p.id}`} alt="" onClick={() => view(props, i)} />)}</div>}
+                  {props.length > 0 && <div className="mini-photos" style={{ marginTop: 12 }}>{props.slice(0, 6).map((p, i) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" onClick={() => view(props, i)} />)}</div>}
                 </div>
                 <div className="card card-pad"><h3>Best buyer matches</h3>
                   {bm.length ? bm.slice(0, 3).map((m) => <BuyerMatchRow key={m.buyer.id} m={m} />) : <p className="small muted" style={{ margin: 0 }}>No active buyer fits this land yet.</p>}</div>
@@ -133,7 +133,7 @@ export default function LandPage() {
                     <b>{x.user_name || 'Someone'}</b> <span className="when">· {fmtDate(x.visit_date)}</span>
                     {x.lat != null && <> <a className="small" href={`https://www.google.com/maps?q=${x.lat},${x.lng}`} target="_blank" rel="noopener">GPS ↗</a></>}
                     <p>{x.notes || 'No notes'}</p>
-                    {ph.length > 0 && <div className="mini-photos">{ph.map((p) => <img key={p.id} src={`/media/${p.id}`} alt="" title={p.kind}
+                    {ph.length > 0 && <div className="mini-photos">{ph.map((p) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" title={p.kind}
                       onClick={() => viewPhotos(l.photos.map((q) => ({ src: `/media/${q.id}`, caption: q.kind })), l.photos.findIndex((q) => q.id === p.id))} />)}</div>}
                     {isAdmin && <button className="btn btn-ghost btn-sm" style={{ marginTop: 6 }} onClick={() => delVisit(x.id)}>Delete visit</button>}
                   </div></div>

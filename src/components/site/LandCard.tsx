@@ -10,7 +10,7 @@ export default function LandCard({ land: l, index = 0, transitionName = true }: 
   return (
     <Link data-tilt className="card reveal" style={{ '--i': index % 6 } as CSSProperties} href={`/land/${encodeURIComponent(l.code)}`}>
       <div className="card-media">
-        {l.photos[0] ? <img src={l.photos[0]} alt={l.title} loading="lazy" style={vt} /> : <div className="placeholder" style={vt}><NoPhoto /></div>}
+        {l.photos[0] ? <img src={`${l.photos[0]}?w=1000`} alt={l.title} loading="lazy" style={vt} /> : <div className="placeholder" style={vt}><NoPhoto /></div>}
         <span className={`badge${l.status === 'Under offer' ? ' offer' : ''}`}>{l.status === 'Under offer' ? 'Under offer' : l.property_type || 'Property'}</span>
         {l.photos.length > 1 && <span className="photo-count"><CameraIcon /> {l.photos.length}</span>}
       </div>

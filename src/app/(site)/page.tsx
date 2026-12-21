@@ -9,12 +9,17 @@ import TypeCards from '@/components/site/TypeCards';
 import Listings from '@/components/site/Listings';
 import LeadForm from '@/components/site/LeadForm';
 import Story from '@/components/site/Story';
+import fs from 'node:fs';
+import path from 'node:path';
 import HomeTour from '@/components/site/HomeTour';
 import Journey from '@/components/site/Journey';
 import PlayMotion from '@/components/PlayMotion';
 import { Counter, FloatingButtons, Tilt, TabLink } from '@/components/site/Effects';
 import { contactItems, waNumber } from '@/components/site/contact';
 import { ArrowRight } from '@/components/site/icons';
+
+/** The home tour needs 142 rendered pictures. Until they are all there, the section stays hidden. */
+const tourReady = () => { try { return fs.readdirSync(path.join(process.cwd(), 'public/film/3/td')).length >= 142; } catch { return false; } };
 
 export const dynamic = 'force-dynamic';
 
@@ -29,10 +34,8 @@ function SplitTitle() {
 
 const v = (o: Record<string, string | number>) => o as CSSProperties;
 
-export default function Home() {
-  const settings = getSettings();
-  const lands = publicLands();
-  const stats = publicStats();
+export default async function Home() {
+  const [settings, lands, stats] = await Promise.all([getSettings(), publicLands(), publicStats()]);
   const contacts = contactItems(settings);
 
   return (
@@ -52,7 +55,7 @@ export default function Home() {
             <HeroSearch />
           </div>
         </Story>
-        <HomeTour />
+        {tourReady() && <HomeTour />}
 
         <section className="stats">
           <div className="wrap"><div className="stats-grid">

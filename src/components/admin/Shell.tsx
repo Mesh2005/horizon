@@ -34,8 +34,8 @@ export default function Shell({ children }: { children: ReactNode }) {
   const [pwOpen, setPwOpen] = useState(false);
   const isAdmin = me.role === 'admin';
 
-  const refreshBadge = () => { api<Inquiry[]>('/api/inquiries').then((l) => setNewInq(l.filter((i) => i.status === 'New').length)).catch(() => {}); };
-  useEffect(() => { refreshBadge(); const t = setInterval(refreshBadge, 60000); return () => clearInterval(t); }, [version]);
+  const refreshBadge = () => { api<{ n: number }>('/api/inquiries?count=new').then((r) => setNewInq(r.n)).catch(() => {}); };
+  useEffect(() => { refreshBadge(); const t = setInterval(() => { if (!document.hidden) refreshBadge(); }, 60000); return () => clearInterval(t); }, [version]);
   useEffect(() => { setNavOpen(false); scrollTo({ top: 0 }); }, [path]);
 
   const active = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href));

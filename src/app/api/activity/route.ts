@@ -6,6 +6,6 @@ export const dynamic = 'force-dynamic';
 
 export const GET = route(async () => {
   await requireUser('admin');
-  return ok(all<Activity>(`SELECT a.*, u.name AS user_name, l.land_code FROM activity a
+  return ok(await all<Activity>(`SELECT a.*, u.name AS user_name, l.land_code FROM activity a
     LEFT JOIN users u ON u.id = a.user_id LEFT JOIN lands l ON l.id = a.land_id ORDER BY a.id DESC LIMIT 400`));
 });

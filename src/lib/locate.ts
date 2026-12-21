@@ -45,13 +45,13 @@ async function fromLink(link: string): Promise<LatLng | null> {
 
 /** Reads every link that has not been read yet. A link that holds no position is marked, so it is tried only once. */
 export async function locatePending(landId?: number): Promise<number> {
-  const rows = all<{ id: number; maps_link: string }>(
+  const rows = await all<{ id: number; maps_link: string }>(
     `SELECT id, maps_link FROM lands WHERE maps_link IS NOT NULL AND pin_from IS NULL ${landId ? 'AND id = ?' : ''} LIMIT 25`, ...(landId ? [landId] : []));
   const found = await Promise.all(rows.map(async (r) => {
     try {
       const at = await fromLink(r.maps_link);
       // The link may have been changed while we were reading it
-      run('UPDATE lands SET lat = ?, lng = ?, pin_from = ? WHERE id = ? AND maps_link = ? AND pin_from IS NULL', at?.lat ?? null, at?.lng ?? null, at ? 'link' : 'none', r.id, r.maps_link);
+      await run('UPDATE lands SET lat = ?, lng = ?, pin_from = ? WHERE id = ? AND maps_link = ? AND pin_from IS NULL', at?.lat ?? null, at?.lng ?? null, at ? 'link' : 'none', r.id, r.maps_link);
       return at ? 1 : 0;
     } catch { return 0; }
   }));

@@ -14,14 +14,16 @@ export default function Story({ children }: { children: ReactNode }) {
   const tops = () => [...root.current!.querySelectorAll<HTMLElement>('.chapter')].map((c) => c.getBoundingClientRect().top + scrollY);
 
   useEffect(() => {
+    let t: number[] = [];
+    const measure = () => { if (root.current) { t = tops(); on(); } };
     const on = () => {
-      if (!root.current) return;
-      const t = tops(); let c = 0;
+      let c = 0;
       for (let i = 0; i < t.length - 1; i++) c += Math.min(1, Math.max(0, (scrollY - t[i]) / (t[i + 1] - t[i])));
       chapter.current = c; setCurrent(Math.round(c));
     };
-    on(); addEventListener('scroll', on, { passive: true }); addEventListener('resize', on);
-    return () => { removeEventListener('scroll', on); removeEventListener('resize', on); };
+    measure(); addEventListener('scroll', on, { passive: true });
+    const ro = new ResizeObserver(measure); ro.observe(document.body);
+    return () => { removeEventListener('scroll', on); ro.disconnect(); };
   }, []);
 
   return (

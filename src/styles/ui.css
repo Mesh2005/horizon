@@ -110,7 +110,7 @@ dialog.modal.wide { width: min(980px, calc(100vw - 24px)); }
 dialog.modal.narrow { width: min(440px, calc(100vw - 24px)); }
 @starting-style { dialog.modal[open] { opacity: 0; transform: translateY(24px) scale(.97); } }
 dialog.modal:not([open]) { opacity: 0; transform: translateY(12px) scale(.98); }
-dialog.modal::backdrop { background: rgba(10, 20, 16, .45); backdrop-filter: blur(4px); transition: background .3s, overlay .3s allow-discrete, display .3s allow-discrete; }
+dialog.modal::backdrop { background: rgba(10, 20, 16, .45); transition: background .3s, overlay .3s allow-discrete, display .3s allow-discrete; }
 @starting-style { dialog.modal[open]::backdrop { background: rgba(10, 20, 16, 0); } }
 .modal-head { display: flex; align-items: center; gap: 12px; padding: 18px 22px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--card); z-index: 2; }
 .modal-head h2 { margin: 0; font-size: 1.15rem; flex: 1; }

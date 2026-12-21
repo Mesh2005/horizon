@@ -18,9 +18,11 @@ export function sanitizeBuyer(b: Record<string, unknown>) {
 
 export type BuyerMatch = MatchResult & { land: Land & { cover_id: number | null; price_check: LandRow['price_check'] } };
 
-export function matchesFor(buyer: Buyer, limit = 30): BuyerMatch[] {
-  const lands = all<Land & { cover_id: number | null }>(`SELECT l.*, (SELECT id FROM photos p WHERE p.land_id = l.id AND p.kind = 'property'
-    ORDER BY is_cover DESC, id LIMIT 1) AS cover_id FROM lands l`);
+type MatchLand = Land & { cover_id: number | null };
+export const landsToMatch = () => all<MatchLand>(`SELECT l.*, (SELECT id FROM photos p WHERE p.land_id = l.id AND p.kind = 'property'
+  ORDER BY is_cover DESC, id LIMIT 1) AS cover_id FROM lands l ORDER BY l.id`);
+
+export function matchesFor(buyer: Buyer, lands: MatchLand[], limit = 30): BuyerMatch[] {
   const out: BuyerMatch[] = [];
   for (const l of lands) {
     const m = matchLand(buyer, l);

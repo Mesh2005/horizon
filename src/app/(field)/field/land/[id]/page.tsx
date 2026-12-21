@@ -28,7 +28,7 @@ export default function FieldLand() {
     <>
       <div className="f-top">
         <div className="carousel" onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-          {props.length ? props.map((p, i) => <img key={p.id} src={`/media/${p.id}`} alt="" loading={i ? 'lazy' : undefined} onClick={() => gal(props, i)} />)
+          {props.length ? props.map((p, i) => <img key={p.id} src={`/media/${p.id}?w=1000`} alt="" loading={i ? 'lazy' : undefined} onClick={() => gal(props, i)} />)
             : <div className="none"><div><Icon name="visit" size={44} sw={1.6} /><div style={{ marginTop: 8 }}>No photos yet</div></div></div>}
         </div>
         <Link className="back" href="/field" aria-label="Back"><Icon name="back" size={22} sw={2.4} /></Link>
@@ -50,10 +50,10 @@ export default function FieldLand() {
         </div>
         {l.notes && <div className="card card-pad" style={{ whiteSpace: 'pre-line' }}><small className="muted" style={{ fontWeight: 700 }}>NOTES</small><br />{l.notes}</div>}
         <div className="f-section"><h3>Property photos <span className="muted small">{props.length}</span></h3>
-          {props.length ? <div className="f-grid">{props.map((p, i) => <img key={p.id} src={`/media/${p.id}`} alt="" loading="lazy" onClick={() => gal(props, i)} />)}</div>
+          {props.length ? <div className="f-grid">{props.map((p, i) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" loading="lazy" onClick={() => gal(props, i)} />)}</div>
             : <p className="muted small" style={{ margin: 0 }}>None yet — add them in a visit.</p>}</div>
         <div className="f-section"><h3>Deed photos <span className="muted small">{deeds.length}</span></h3>
-          {deeds.length ? <div className="f-grid">{deeds.map((p, i) => <img key={p.id} src={`/media/${p.id}`} alt="" loading="lazy" onClick={() => gal(deeds, i)} />)}</div>
+          {deeds.length ? <div className="f-grid">{deeds.map((p, i) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" loading="lazy" onClick={() => gal(deeds, i)} />)}</div>
             : <p className="muted small" style={{ margin: 0 }}>No deed photos yet.</p>}</div>
         <div className="f-section"><h3>Visits <span className="muted small">{l.visits.length}</span></h3>
           {l.visits.length ? l.visits.map((x) => (

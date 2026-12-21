@@ -46,33 +46,33 @@ export function sanitizeLand(b: Record<string, unknown>): LandInput {
   return out;
 }
 
-export function nextLandCode(): string {
+export async function nextLandCode(): Promise<string> {
   let max = 0;
-  for (const r of all<{ land_code: string }>("SELECT land_code FROM lands WHERE land_code GLOB 'L[0-9]*'")) {
+  for (const r of await all<{ land_code: string }>("SELECT land_code FROM lands WHERE land_code LIKE 'L%'")) {
     const n = parseInt(r.land_code.slice(1), 10); if (n > max) max = n;
   }
   return 'L' + String(max + 1).padStart(3, '0');
 }
 
-export function logActivity(userId: number | null | undefined, landId: number | null | undefined, action: string, details?: string | null) {
-  run('INSERT INTO activity (user_id, land_id, action, details) VALUES (?, ?, ?, ?)',
+export async function logActivity(userId: number | null | undefined, landId: number | null | undefined, action: string, details?: string | null) {
+  await run('INSERT INTO activity (user_id, land_id, action, details) VALUES (?, ?, ?, ?)',
     userId ?? null, landId ?? null, action, details ? String(details).slice(0, 2000) : null);
 }
 
-export function insertLand(data: LandInput, userId: number | null | undefined): number {
+export async function insertLand(data: LandInput, userId: number | null | undefined): Promise<number> {
   const d: LandInput = { ...data };
-  if (!d.land_code) d.land_code = nextLandCode();
+  if (!d.land_code) d.land_code = await nextLandCode();
   if (!d.status) d.status = 'New lead';
   if (!d.date_added) d.date_added = today();
   d.total_perches = totalPerches(d.perches as number | null, d.acres as number | null);
   d.created_by = userId ?? null;
   d.updated_by = userId ?? null;
   const keys = Object.keys(d);
-  return run(`INSERT INTO lands (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...keys.map((k) => d[k] ?? null)).id;
+  return (await run(`INSERT INTO lands (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...keys.map((k) => d[k] ?? null))).id;
 }
 
-export const codeTaken = (code: string | number | null | undefined, exceptId = 0) =>
-  Boolean(code && one('SELECT id FROM lands WHERE land_code = ? AND id != ?', String(code), exceptId));
+export const codeTaken = async (code: string | number | null | undefined, exceptId = 0) =>
+  Boolean(code && await one('SELECT id FROM lands WHERE land_code = ? AND id != ?', String(code), exceptId));
 
 export const LIST_SQL = `SELECT l.*,
   (SELECT COUNT(*) FROM photos p WHERE p.land_id = l.id AND p.kind = 'property') AS photo_count,

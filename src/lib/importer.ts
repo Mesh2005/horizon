@@ -1,6 +1,6 @@
 import 'server-only';
 // Imports rows in the "Horizon Land Inventory" Google Sheet format (Lands tab, downloaded as CSV).
-import { one, run, tx } from './db';
+import { attempt, one, run, tx } from './db';
 import { insertLand, logActivity, sanitizeLand } from './lands';
 import { parseNum } from './util';
 
@@ -41,39 +41,39 @@ const normalizeCode = (v?: string) => {
 
 export interface ImportResult { added: number; updated: number; skipped: number; errors: string[] }
 
-export function importRows(rows: string[][], opts: { userId?: number; updateExisting?: boolean } = {}): ImportResult {
+export async function importRows(rows: string[][], opts: { userId?: number; updateExisting?: boolean } = {}): Promise<ImportResult> {
   if (!rows.length) return { added: 0, updated: 0, skipped: 0, errors: ['The file is empty.'] };
   const cols = rows[0].map((h) => HEADER_MAP[String(h).trim().toLowerCase()] || null);
   if (!cols.includes('land_code') && !cols.includes('owner_phone')) {
     return { added: 0, updated: 0, skipped: 0, errors: ['Could not find the sheet columns (e.g. "Land ID", "Owner phone"). Download the Lands tab as CSV.'] };
   }
   let added = 0, updated = 0, skipped = 0; const errors: string[] = [];
-  tx(() => {
-    rows.slice(1).forEach((r, idx) => {
+  await tx(async () => {
+    for (const [idx, r] of rows.slice(1).entries()) {
       const raw: Record<string, string | null> = {};
       cols.forEach((f, i) => { if (f && r[i] !== undefined && String(r[i]).trim() !== '') raw[f] = String(r[i]).trim(); });
-      if (!['owner_phone', 'owner_name', 'location', 'town', 'total_price', 'perches'].some((k) => raw[k])) { skipped++; return; }
+      if (!['owner_phone', 'owner_name', 'location', 'town', 'total_price', 'perches'].some((k) => raw[k])) { skipped++; continue; }
       const extra: string[] = [];
       if (raw.price_per_perch && raw.price_per_perch.includes('/')) extra.push(`Per perch price in sheet: ${raw.price_per_perch}`);
       if (raw.distance_km && parseNum(raw.distance_km) === null) extra.push(`Distance in sheet: ${raw.distance_km}`);
       raw.land_code = normalizeCode(raw.land_code ?? undefined);
       const d = sanitizeLand(raw);
       if (extra.length) d.notes = [d.notes, ...extra].filter(Boolean).join('\n');
-      try {
-        const existing = d.land_code ? one<{ id: number }>('SELECT id FROM lands WHERE land_code = ?', String(d.land_code)) : undefined;
+      try { await attempt(async () => {
+        const existing = d.land_code ? await one<{ id: number }>('SELECT id FROM lands WHERE land_code = ?', String(d.land_code)) : undefined;
         if (existing) {
           if (!opts.updateExisting) { skipped++; return; }
           const keys = Object.keys(d).filter((k) => k !== 'land_code');
-          const cur = one<{ perches: number | null; acres: number | null }>('SELECT perches, acres FROM lands WHERE id = ?', existing.id)!;
+          const cur = (await one<{ perches: number | null; acres: number | null }>('SELECT perches, acres FROM lands WHERE id = ?', existing.id))!;
           const p = ('perches' in d ? d.perches : cur.perches) as number | null;
           const a = ('acres' in d ? d.acres : cur.acres) as number | null;
-          run(`UPDATE lands SET ${keys.map((k) => `${k} = ?`).join(', ')}, total_perches = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?`,
+          await run(`UPDATE lands SET ${keys.map((k) => `${k} = ?`).join(', ')}, total_perches = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?`,
             ...keys.map((k) => d[k] ?? null), p == null && a == null ? null : (p || 0) + (a || 0) * 160, opts.userId ?? null, existing.id);
           updated++;
-        } else { insertLand(d, opts.userId); added++; }
-      } catch (e) { errors.push(`Row ${idx + 2}: ${(e as Error).message}`); }
-    });
+        } else { await insertLand(d, opts.userId); added++; }
+      }); } catch (e) { errors.push(`Row ${idx + 2}: ${(e as Error).message}`); }
+    }
   });
-  logActivity(opts.userId, null, 'Imported sheet', `${added} added, ${updated} updated, ${skipped} skipped`);
+  await logActivity(opts.userId, null, 'Imported sheet', `${added} added, ${updated} updated, ${skipped} skipped`);
   return { added, updated, skipped, errors };
 }

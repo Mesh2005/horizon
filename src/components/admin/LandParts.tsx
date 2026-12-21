@@ -56,7 +56,7 @@ export function PhotoSection({ land, kind }: { land: LandDetail; kind: 'property
       <div style={{ marginTop: 18 }}>
         {list.length ? <div className="photo-grid stagger">{list.map((p, i) => (
           <div key={p.id} className="photo" style={v({ '--i': i })}>
-            <img src={`/media/${p.id}`} alt="" loading="lazy" onClick={() => viewPhotos(list.map((x) => ({ src: `/media/${x.id}`, caption: kind === 'deed' ? 'Deed' : undefined })), i)} />
+            <img src={`/media/${p.id}?w=480`} alt="" loading="lazy" onClick={() => viewPhotos(list.map((x) => ({ src: `/media/${x.id}`, caption: kind === 'deed' ? 'Deed' : undefined })), i)} />
             <div className="flag">{!!p.is_cover && <span>★ Cover</span>}{kind === 'property' && !!p.show_public && !!land.is_public && <span>Web</span>}</div>
             <div className="tools">
               {kind === 'property' && <>

@@ -26,7 +26,7 @@ export default function MyVisits() {
               <div className="line">{fmtDate(x.visit_date)} · {x.photo_count} photos · {x.deed_count} deed</div>
               {x.notes && <div className="small" style={{ marginTop: 6, color: 'var(--ink-2)' }}>{x.notes.slice(0, 140)}</div>}
               {x.photos.length > 0 && <div style={{ display: 'flex', gap: 6, marginTop: 8, overflow: 'hidden' }}>{x.photos.slice(0, 5).map((p) =>
-                <img key={p.id} src={`/media/${p.id}`} alt="" style={{ width: 54, height: 54, borderRadius: 10, objectFit: 'cover' }} loading="lazy" />)}</div>}</div>
+                <img key={p.id} src={`/media/${p.id}?w=160`} alt="" style={{ width: 54, height: 54, borderRadius: 10, objectFit: 'cover' }} loading="lazy" />)}</div>}</div>
           </Link>
         )) : <Empty title="No visits yet">Open a land and tap &quot;Start visit&quot;.</Empty>}</div>
       )}

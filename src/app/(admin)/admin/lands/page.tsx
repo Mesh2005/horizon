@@ -16,7 +16,7 @@ import { Empty, Skeleton, StatusPill, TelLinks, v } from '@/components/staff/bit
 const SORT_OPTIONS: [string, string][] = [['id:-1', 'Newest first'], ['id:1', 'Oldest first'], ['total_price:1', 'Price: low → high'], ['total_price:-1', 'Price: high → low'],
   ['total_perches:-1', 'Size: largest'], ['total_perches:1', 'Size: smallest'], ['price_per_perch:1', 'Per perch: lowest']];
 
-const Thumb = ({ l }: { l: LandRow }) => l.cover_id ? <img className="thumb" src={`/media/${l.cover_id}`} alt="" loading="lazy" /> : <div className="thumb"><Icon name="land" size={18} /></div>;
+const Thumb = ({ l }: { l: LandRow }) => l.cover_id ? <img className="thumb" src={`/media/${l.cover_id}?w=160`} alt="" loading="lazy" /> : <div className="thumb"><Icon name="land" size={18} /></div>;
 
 export default function LandsPage() {
   const { data, error } = useApi<LandRow[]>('/api/lands');

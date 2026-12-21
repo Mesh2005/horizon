@@ -34,7 +34,7 @@ export default function Journey() {
         <div className="section-head reveal"><h2>Selling your land? Here&apos;s how it goes.</h2><p>Five steps from your first call to the signed deed, with one team the whole way.</p></div>
         <ol ref={root} className="journey-steps">{STOPS.map(([t, d], i) => (
           <li key={t} className={i < reached ? 'on' : ''}>
-            <span className="journey-pic"><img src={`/film/2/still/step${i + 1}.webp`} alt="" width={720} height={900} loading="lazy" /></span>
+            <span className="journey-pic"><img src={`/film/3/still/step${i + 1}.webp`} alt="" width={720} height={900} loading="lazy" /></span>
             <i>{i + 1}</i><b>{t}</b><p>{d}</p>
           </li>))}</ol>
         <TabLink className="btn btn-green" tab="sell">Sell my land</TabLink>

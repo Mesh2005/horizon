@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export const GET = route(async () => {
   await requireUser();
-  return ok(all<Omit<LandRow, 'price_check'>>(LIST_SQL + ' ORDER BY l.id DESC').map(withCheck));
+  return ok((await all<Omit<LandRow, 'price_check'>>(LIST_SQL + ' ORDER BY l.id DESC')).map(withCheck));
 });
 
 export const POST = route(async (req) => {
@@ -16,10 +16,10 @@ export const POST = route(async (req) => {
   const data = sanitizeLand(await body(req));
   if (u.role === 'field') { delete data.is_public; delete data.public_title; delete data.public_description; data.status = 'New lead'; }
   if (!data.owner_phone && !data.owner_name && !data.location && !data.town) return fail('Enter at least the owner phone, name, or the location.');
-  if (codeTaken(data.land_code)) return fail(`Land ID ${data.land_code} is already used.`);
-  const id = insertLand(data, u.id);
-  const code = one<{ land_code: string }>('SELECT land_code FROM lands WHERE id = ?', id)!.land_code;
-  logActivity(u.id, id, 'Added land', code);
+  if (await codeTaken(data.land_code)) return fail(`Land ID ${data.land_code} is already used.`);
+  const id = await insertLand(data, u.id);
+  const code = (await one<{ land_code: string }>('SELECT land_code FROM lands WHERE id = ?', id))!.land_code;
+  await logActivity(u.id, id, 'Added land', code);
   await locatePending(id);
   return ok({ ok: true, id, land_code: code });
 });

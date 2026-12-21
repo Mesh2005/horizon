@@ -18,7 +18,7 @@ const ROOMS: Record<Room, { name: string; note: string; area: string; floor: Flo
   bedroom: { name: 'Bedroom', note: 'Soft light at the end of the day', area: '680,170 960,110 1120,380 810,480', floor: 'upper' },
   bathroom: { name: 'Bathroom', note: 'A bath under the window', area: '480,250 680,170 810,480 610,540', floor: 'upper' },
 };
-const url = (phone: boolean, p: Path, i: number) => `/film/2/${phone ? 'tm' : 'td'}/${p}-${String(i).padStart(2, '0')}.webp`;
+const url = (phone: boolean, p: Path, i: number) => `/film/3/${phone ? 'tm' : 'td'}/${p}-${String(i).padStart(2, '0')}.webp`;
 
 export default function HomeTour() {
   const root = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null);

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getSettings } from '@/lib/db';
@@ -12,10 +13,12 @@ import { waNumber } from '@/components/site/contact';
 import { PinIcon, RoadIcon } from '@/components/site/icons';
 
 export const dynamic = 'force-dynamic';
+/** The title and the page both need the land: read it once per visit. */
+const load = cache((code: string) => publicLand(decodeURIComponent(code)));
 type Props = { params: Promise<{ code: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const l = publicLand(decodeURIComponent((await params).code));
+  const l = await load((await params).code);
   return {
     title: l ? `${l.title} — Horizon` : 'Property not available — Horizon',
     description: l ? `${publicMoney(l.total_price)} · ${sizeLabel(l.perches, true)} · ${l.road || 'Kurunegala'}` : undefined,
@@ -25,8 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const Fact = ({ k, v }: { k: string; v: string | null | undefined }) => (v ? <div className="fact"><small>{k}</small><b>{v}</b></div> : null);
 
 export default async function LandPage({ params }: Props) {
-  const settings = getSettings();
-  const l = publicLand(decodeURIComponent((await params).code));
+  const [settings, l] = await Promise.all([getSettings(), load((await params).code)]);
 
   return (
     <>

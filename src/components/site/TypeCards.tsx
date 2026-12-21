@@ -16,7 +16,7 @@ export default function TypeCards() {
         const n = lands.filter((l) => l.property_type === c.type).length;
         return (
           <button key={c.type} className={`type-card is-${c.pic}`} style={{ '--i': i } as CSSProperties} onClick={() => showListings({ type: c.type })}>
-            <img className="type-pic" src={`/film/2/still/${c.pic}.webp`} alt="" width={900} height={760} loading="lazy" />
+            <img className="type-pic" src={`/film/3/still/${c.pic}.webp`} alt="" width={900} height={760} loading="lazy" />
             <span className="type-body"><b>{c.title}</b><small>{c.sub}</small><span className="type-count">{n ? `${n} available` : 'Ask us'}</span></span>
             <span className="type-go">→</span>
           </button>

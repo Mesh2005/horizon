@@ -55,7 +55,7 @@ export default function FieldHome() {
         <div className="f-list">
           {list.length ? list.map((l, i) => (
             <Link key={l.id} className="f-card fade-in" style={{ animationDelay: `${Math.min(i, 12) * 30}ms` }} href={`/field/land/${l.id}`}>
-              {l.cover_id ? <img className="ph" src={`/media/${l.cover_id}`} alt="" loading="lazy" /> : <div className="ph"><Icon name="land" size={30} /></div>}
+              {l.cover_id ? <img className="ph" src={`/media/${l.cover_id}?w=480`} alt="" loading="lazy" /> : <div className="ph"><Icon name="land" size={30} /></div>}
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{titleCase(l.town || l.location || 'Unknown')}</b><span className="code">{l.land_code}</span></div>
                 <div className="line">{[l.road_facing || '', l.total_perches ? sizeLabel(l.total_perches) : '', l.total_price ? money(l.total_price) : ''].filter(Boolean).join(' · ')}</div>
