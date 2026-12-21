@@ -1,15 +1,20 @@
 import 'server-only';
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import postgres from 'postgres';
 import type { ListName, Lists, Settings } from './types';
 
-export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+/** On Vercel there is no lasting disk: only a temporary folder, and never a database file. */
+export const onVercel = Boolean(process.env.VERCEL);
+export const DATA_DIR = process.env.DATA_DIR || (onVercel ? path.join(os.tmpdir(), 'horizon') : path.join(process.cwd(), 'data'));
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 /** Set in .env by "npm run move-to-supabase" once everything has been copied and checked. */
-export const usesSupabase = process.env.DATABASE === 'supabase';
+export const usesSupabase = process.env.DATABASE === 'supabase' || onVercel;
+
+export class NotConnected extends Error {}
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -78,7 +83,7 @@ export const DEFAULT_LISTS: Record<ListName, string[]> = {
 };
 export const LIST_NAMES = Object.keys(DEFAULT_LISTS) as ListName[];
 
-const DEFAULT_SETTINGS: Settings = {
+export const DEFAULT_SETTINGS: Settings = {
   company_name: 'Horizon', tagline: 'Find the land that fits — faster.', phone: '', whatsapp: '', email: '',
   address: 'Kurunegala, Sri Lanka', facebook: '',
 };
@@ -143,11 +148,14 @@ export function toPostgres(sql: string): string {
 }
 
 function supabaseEngine(): Engine {
-  const url = process.env.DATABASE_URL || '', local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-  if (!url || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) throw new Error('Supabase is on, but .env is missing DATABASE_URL, SUPABASE_URL or SUPABASE_SECRET_KEY.');
+  let url = process.env.DATABASE_URL || '';
+  // Vercel runs many short copies of the server. Supabase's port 6543 is made for that; 5432 would run out of connections.
+  if (onVercel) url = url.replace(/(\.pooler\.supabase\.com):5432\b/, '$1:6543');
+  const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
+  if (!url || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) throw new NotConnected('Supabase is on, but these settings are missing (.env here, Environment Variables on Vercel): DATABASE_URL, SUPABASE_URL or SUPABASE_SECRET_KEY.');
   const number = { to: 20, from: [20, 1700], serialize: (x: number) => String(x), parse: (x: string) => Number(x) };
   const sql = postgres(url, {
-    max: Number(process.env.DB_POOL) || 6, idle_timeout: 0, max_lifetime: 1800, connect_timeout: 15, ssl: local ? false : 'require',
+    max: Number(process.env.DB_POOL) || (onVercel ? 3 : 6), idle_timeout: onVercel ? 20 : 0, max_lifetime: 1800, connect_timeout: 15, ssl: local ? false : 'require',
     prepare: !/:6543\//.test(url), types: { number }, onnotice: () => {},
   });
   const inside = new AsyncLocalStorage<postgres.TransactionSql>();

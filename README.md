@@ -50,6 +50,10 @@ Office → **Settings & import**: in Google Sheets, download the Lands tab as CS
 3. Stop the system, then run `npm run move-to-supabase`. It copies every row and photo, compares them with the originals, and switches only if all of them match. The files on this computer are not changed.
 4. Start the system again with `npm start`. Everyone logs in again with the same password.
 
+### On Vercel
+
+In the Vercel project, open **Settings > Environment Variables** and add the same three values as in `.env`: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. Then redeploy. Run the move on this computer first, so the tables and accounts exist. Servers run in Mumbai (`vercel.json`), next to the database.
+
 To go back, remove the line `DATABASE=supabase` from `.env`. Changes made in Supabase after the move are not copied back.
 
 Tables are closed to Supabase's public Data API, and photos (including deeds) are in a private bucket. Only the Horizon server can read them.

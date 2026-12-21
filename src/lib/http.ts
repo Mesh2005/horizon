@@ -1,5 +1,6 @@
 import 'server-only';
 import { currentUser } from './auth';
+import { NotConnected } from './db';
 import type { Role, SessionUser } from './types';
 
 export class HttpError extends Error {
@@ -41,6 +42,7 @@ export function route<P = Record<string, string>>(fn: (req: Request, params: P) 
       return await fn(req, (await ctx?.params) ?? ({} as P));
     } catch (e) {
       if (e instanceof HttpError) return fail(e.message, e.status);
+      if (e instanceof NotConnected) { console.error(e.message); return fail('The database is not connected yet. Add the Supabase values to the server settings.', 503); }
       console.error(e);
       return fail('Something went wrong on the server.', 500);
     }

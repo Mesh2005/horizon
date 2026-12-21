@@ -1,4 +1,4 @@
-import { one, run } from '@/lib/db';
+import { one, onVercel, run } from '@/lib/db';
 import { hashPassword, startSession } from '@/lib/auth';
 import { body, fail, isSecure, ok, route } from '@/lib/http';
 import { logActivity } from '@/lib/lands';
@@ -6,6 +6,7 @@ import { clean } from '@/lib/util';
 
 // First run only: create the first admin account.
 export const POST = route(async (req) => {
+  if (onVercel) return fail('Accounts are created on the office computer first.', 403);
   if ((await one<{ n: number }>('SELECT COUNT(*) AS n FROM users'))!.n > 0) return fail('Setup is already done. Please log in.');
   const b = await body(req);
   const name = clean(b.name, 80), username = clean(b.username, 40), password = String(b.password || '');

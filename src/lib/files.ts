@@ -42,7 +42,7 @@ export async function photo(name: string, width?: number): Promise<{ data: Buffe
   try {
     const sharp = (await import('sharp')).default;
     const data = await sharp(full).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 76 }).toBuffer();
-    await fs.mkdir(CACHE, { recursive: true }); await fs.writeFile(file, data);
+    await fs.mkdir(CACHE, { recursive: true }).then(() => fs.writeFile(file, data)).catch(() => {}); // keeping a copy is only a speed-up
     return { data, type: 'image/webp' };
   } catch { return { data: full, type }; } // a format that cannot be made smaller here is sent as it is
 }

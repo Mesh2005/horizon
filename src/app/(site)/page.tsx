@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { getSettings } from '@/lib/db';
+import { DEFAULT_SETTINGS, getSettings } from '@/lib/db';
 import { publicLands, publicStats } from '@/lib/publicLand';
 import SiteProvider from '@/components/site/SiteProvider';
 import Nav from '@/components/site/Nav';
@@ -35,11 +35,13 @@ function SplitTitle() {
 const v = (o: Record<string, string | number>) => o as CSSProperties;
 
 export default async function Home() {
-  const [settings, lands, stats] = await Promise.all([getSettings(), publicLands(), publicStats()]);
+  // Without a database the website still opens, only without listings
+  const [settings, lands, stats] = await Promise.all([getSettings(), publicLands(), publicStats()])
+    .catch((e: Error) => { console.error('Home page without database:', e.message); return [DEFAULT_SETTINGS, [], null] as const; });
   const contacts = contactItems(settings);
 
   return (
-    <SiteProvider lands={lands}>
+    <SiteProvider lands={[...lands]}>
       <Nav company={settings.company_name} />
       <main>
         <Story>
@@ -57,14 +59,14 @@ export default async function Home() {
         </Story>
         {tourReady() && <HomeTour />}
 
-        <section className="stats">
+        {stats && <section className="stats">
           <div className="wrap"><div className="stats-grid">
             <div className="stat"><Counter to={stats.inventory} suffix="+" /><span>Properties in our inventory</span></div>
             <div className="stat"><Counter to={stats.listed} /><span>Verified &amp; listed now</span></div>
             <div className="stat"><Counter to={35} suffix="+" /><span>Years of legal experience</span></div>
             <div className="stat"><Counter to={5} /><span>Main roads around Kurunegala</span></div>
           </div></div>
-        </section>
+        </section>}
 
         <section className="explore" id="explore">
           <div className="wrap">

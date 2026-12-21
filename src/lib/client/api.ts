@@ -40,12 +40,15 @@ export function upload<T = unknown>(url: string, form: FormData, onProgress?: (f
       try { data = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
       if (xhr.status === 401 && onUnauthorized) onUnauthorized();
       if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
-      else reject(new ApiError(xhr.status, data.error || 'Upload failed. Please try again.'));
+      else reject(new ApiError(xhr.status, data.error || (xhr.status === 413 ? 'This photo is too large. Save it as JPG and try again.' : 'Upload failed. Please try again.')));
     };
     xhr.onerror = () => reject(new ApiError(0, 'No connection. Check your internet and try again.'));
     xhr.send(form);
   });
 }
+
+/** Vercel accepts at most 4.5 MB in one request. */
+export const UPLOAD_LIMIT = 4_000_000;
 
 /** Shrinks a phone photo (often 5–10 MB) to ~1–2 MB before upload. Falls back to the original. */
 export async function compressImage(file: File, maxSide = 2000, quality = 0.82): Promise<File> {
@@ -57,7 +60,8 @@ export async function compressImage(file: File, maxSide = 2000, quality = 0.82):
     const canvas = new OffscreenCanvas(w, h);
     canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
     bmp.close();
-    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+    let blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+    for (let q = quality - 0.12; blob.size > UPLOAD_LIMIT && q > 0.4; q -= 0.12) blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: q });
     if (blob.size >= file.size) return file;
     return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch { return file; }
