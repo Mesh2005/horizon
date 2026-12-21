@@ -9,7 +9,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "move-to-supabase": "node --no-warnings scripts/move-to-supabase.mjs",
-    "connect-supabase": "node --no-warnings scripts/connect-supabase.mjs"
+    "connect-supabase": "node --no-warnings scripts/connect-supabase.mjs",
+    "send-to-vercel": "node --no-warnings scripts/send-to-vercel.mjs",
+    "update-database": "node --no-warnings scripts/update-database.mjs"
   },
   "engines": {
     "node": ">=22.13"

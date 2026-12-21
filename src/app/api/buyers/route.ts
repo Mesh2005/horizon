@@ -2,6 +2,7 @@ import { all, run } from '@/lib/db';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 import { landsToMatch, matchesFor, sanitizeBuyer } from '@/lib/buyers';
 import { logActivity } from '@/lib/lands';
+import { findMatches } from '@/lib/alerts';
 import type { Buyer } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,6 @@ export const POST = route(async (req) => {
   if (!d.name) return fail('Enter the buyer name.');
   const keys = Object.keys(d) as (keyof typeof d)[];
   const r = await run(`INSERT INTO buyers (${keys.join(',')}, created_by) VALUES (${keys.map(() => '?').join(',')}, ?)`, ...keys.map((k) => d[k]), u.id);
-  await logActivity(u.id, null, 'Added buyer', d.name);
+  await Promise.all([logActivity(u.id, null, 'Added buyer', d.name), findMatches({ buyer: r.id })]);
   return ok({ ok: true, id: r.id });
 });

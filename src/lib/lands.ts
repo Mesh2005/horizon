@@ -61,14 +61,22 @@ export async function logActivity(userId: number | null | undefined, landId: num
 
 export async function insertLand(data: LandInput, userId: number | null | undefined): Promise<number> {
   const d: LandInput = { ...data };
-  if (!d.land_code) d.land_code = await nextLandCode();
+  const auto = !d.land_code;
+  if (auto) d.land_code = await nextLandCode();
   if (!d.status) d.status = 'New lead';
   if (!d.date_added) d.date_added = today();
   d.total_perches = totalPerches(d.perches as number | null, d.acres as number | null);
   d.created_by = userId ?? null;
   d.updated_by = userId ?? null;
   const keys = Object.keys(d);
-  return (await run(`INSERT INTO lands (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...keys.map((k) => d[k] ?? null))).id;
+  const save = async () => (await run(`INSERT INTO lands (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...keys.map((k) => d[k] ?? null))).id;
+  for (let left = 4; ; left--) {
+    try { return await save(); } catch (e) {
+      // Someone else took this Land ID a moment ago: use the next one
+      if (!auto || !left || !/unique/i.test((e as Error).message)) throw e;
+      d.land_code = await nextLandCode();
+    }
+  }
 }
 
 export const codeTaken = async (code: string | number | null | undefined, exceptId = 0) =>

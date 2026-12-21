@@ -1,6 +1,7 @@
 'use client';
 // Toasts, confirm boxes and the full-screen photo viewer, available anywhere in the staff apps.
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { ApiError, isSaving, watch } from '@/lib/client/api';
 import Modal from './Modal';
 
 type ToastFn = (msg: string, type?: 'ok' | 'err') => void;
@@ -24,6 +25,14 @@ export default function FeedbackProvider({ children }: { children: ReactNode }) 
     }, type === 'err' ? 5000 : 2800);
   }, []);
 
+  // A button that did not work always says so
+  useEffect(() => {
+    const on = (e: PromiseRejectionEvent) => { if (e.reason instanceof ApiError) { e.preventDefault(); if (e.reason.status !== 401) toast(e.reason.message, 'err'); } };
+    addEventListener('unhandledrejection', on);
+    return () => removeEventListener('unhandledrejection', on);
+  }, [toast]);
+  const busy = useSyncExternalStore(watch, isSaving, () => false);
+
   const [ask, setAsk] = useState<{ title: string; text: string; ok: string; danger: boolean; resolve: (v: boolean) => void } | null>(null);
   const confirm = useCallback<ConfirmFn>((title, text, ok = 'Yes, continue', danger = false) =>
     new Promise((resolve) => setAsk({ title, text, ok, danger, resolve })), []);
@@ -32,9 +41,11 @@ export default function FeedbackProvider({ children }: { children: ReactNode }) 
   const [viewer, setViewer] = useState<{ list: { src: string; caption?: string }[]; i: number } | null>(null);
   const viewPhotos = useCallback<ViewerFn>((list, start = 0) => { if (list.length) setViewer({ list, i: start }); }, []);
 
+  const value = useMemo(() => ({ toast, confirm, viewPhotos }), [toast, confirm, viewPhotos]);
   return (
-    <Ctx.Provider value={{ toast, confirm, viewPhotos }}>
+    <Ctx.Provider value={value}>
       {children}
+      {busy && <div className="working" role="status" aria-label="Saving" />}
       <div className="toasts">
         {toasts.map((t) => <div key={t.id} className={`toast${t.type === 'err' ? ' err' : ''}${t.out ? ' out' : ''}`}>{t.type === 'err' ? '⚠️' : '✓'} <span>{t.msg}</span></div>)}
       </div>

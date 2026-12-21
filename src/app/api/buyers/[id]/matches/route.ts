@@ -5,7 +5,7 @@ import type { Buyer } from '@/lib/types';
 
 export const GET = route<{ id: string }>(async (_req, { id }) => {
   await requireUser(...OFFICE);
-  const b = await one<Buyer>('SELECT * FROM buyers WHERE id = ?', Number(id));
+  const [b, lands] = await Promise.all([one<Buyer>('SELECT * FROM buyers WHERE id = ?', Number(id)), landsToMatch()]);
   if (!b) return fail('Buyer not found.', 404);
-  return ok({ buyer: b, matches: matchesFor(b, await landsToMatch()) });
+  return ok({ buyer: b, matches: matchesFor(b, lands) });
 });

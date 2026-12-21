@@ -1,7 +1,7 @@
 'use client';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '@/lib/client/api';
+import { load } from '@/lib/client/api';
 import { freeMap, googleMap, type MapEngine, type MapPin } from '@/lib/client/maps';
 import { money, titleCase } from '@/lib/util';
 import type { LandRow } from '@/lib/types';
@@ -32,7 +32,7 @@ export default function LandMap({ lands, selected, onSelect, placing, draft, onP
     };
     const free = async (why = '') => { if (gone) return; engine?.destroy(); engine = null; setNote(why); start(await freeMap(newBox())); };
     (async () => {
-      const key = await api<{ key: string }>('/api/map-key').then((r) => r.key).catch(() => '');
+      const key = await load<{ key: string }>('/api/map-key').then((r) => r.key).catch(() => '');
       if (gone) return;
       if (!key) return free();
       try { start(await googleMap(newBox(), key, () => { free('Google did not accept the map key, so the free map is shown. Check the key in Settings.'); })); }

@@ -10,6 +10,7 @@ import { useLandForm } from '@/components/admin/LandForm';
 import { exportCSV, FILTER_LABELS, filterLands, loadFilters, loadSort, QUICK, saveFilters, sortLands, type LandFilters, type SortState } from '@/components/admin/filters';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
+import { changeLand, warmLand } from '@/components/admin/landStore';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, StatusPill, TelLinks, v } from '@/components/staff/bits';
 
@@ -18,14 +19,16 @@ const SORT_OPTIONS: [string, string][] = [['id:-1', 'Newest first'], ['id:1', 'O
 
 const Thumb = ({ l }: { l: LandRow }) => l.cover_id ? <img className="thumb" src={`/media/${l.cover_id}?w=160`} alt="" loading="lazy" /> : <div className="thumb"><Icon name="land" size={18} /></div>;
 
+const NONE: LandRow[] = [];
+
 export default function LandsPage() {
   const { data, error } = useApi<LandRow[]>('/api/lands');
-  const { listValues } = useStaff();
+  const lands = data || NONE;
+  const { listValues, refresh } = useStaff();
   const { toast, confirm } = useFeedback();
   const landForm = useLandForm();
   const router = useRouter();
 
-  const [lands, setLands] = useState<LandRow[]>([]);
   const [f, setF] = useState<LandFilters>({});
   const [sort, setSort] = useState<SortState>({ key: 'id', dir: -1 });
   const [panel, setPanel] = useState(false);
@@ -34,11 +37,12 @@ export default function LandsPage() {
 
   useEffect(() => { setF(loadFilters()); setSort(loadSort()); setReady(true); }, []);
   useEffect(() => { if (ready) saveFilters(f, sort); }, [f, sort, ready]);
-  useEffect(() => { if (data) setLands(data); }, [data]);
 
   const fDeferred = useDeferredValue(f);
   const list = useMemo(() => sortLands(filterLands(lands, fDeferred), sort, listValues('status')), [lands, fDeferred, sort, listValues]);
   const shown = list.slice(0, limit);
+  const firstRows = shown.slice(0, 12).map((l) => l.id).join();
+  useEffect(() => { for (const id of firstRows ? firstRows.split(',') : []) router.prefetch(`/admin/lands/${id}`, { kind: 'full' }); }, [firstRows, router]);
   const nFilters = Object.keys(f).filter((k) => FILTER_LABELS[k]).length + (f.sp?.length ? 1 : 0);
 
   const setField = (k: keyof LandFilters, val: string) => setF((cur) => { const n = { ...cur }; if (val.trim()) (n as Record<string, unknown>)[k] = val; else delete n[k]; return n; });
@@ -47,18 +51,20 @@ export default function LandsPage() {
 
   const changeStatus = async (l: LandRow, status: string) => {
     const old = l.status;
-    setLands((ls) => ls.map((x) => (x.id === l.id ? { ...x, status } : x)));
+    changeLand(l.id, { status });
     try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { status } }); toast(`${l.land_code} → ${status}`); }
-    catch (err) { toast((err as Error).message, 'err'); setLands((ls) => ls.map((x) => (x.id === l.id ? { ...x, status: old } : x))); }
+    catch (err) { toast((err as Error).message, 'err'); changeLand(l.id, { status: old }); }
+    refresh();
   };
 
   const setPublic = async (l: LandRow, on: boolean) => {
     const missing = [!l.photo_count && 'photos', !l.total_price && 'a price', !l.total_perches && 'a size'].filter(Boolean);
     if (on && missing.length && !(await confirm(`List ${l.land_code} on the website?`, `This land has no ${missing.join(', no ')}. Visitors will see it without that.`, 'List it anyway'))) return;
-    const mark = (v: number) => setLands((ls) => ls.map((x) => (x.id === l.id ? { ...x, is_public: v } : x)));
+    const mark = (is_public: number) => changeLand(l.id, { is_public });
     mark(on ? 1 : 0);
     try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { is_public: on } }); toast(on ? `${l.land_code} is on the website` : `${l.land_code} is off the website`); }
     catch (err) { toast((err as Error).message, 'err'); mark(on ? 0 : 1); }
+    refresh();
   };
 
   const opts = (name: keyof Lists) => listValues(name).map((x) => <option key={x}>{x}</option>);
@@ -117,7 +123,7 @@ export default function LandsPage() {
               </tr></thead>
               <tbody className="stagger">
                 {shown.length ? shown.map((l, i) => (
-                  <tr key={l.id} style={v({ '--i': i })} onClick={(e) => { if (!(e.target as HTMLElement).closest('select, a, button, label')) router.push(`/admin/lands/${l.id}`); }}>
+                  <tr key={l.id} style={v({ '--i': i })} onPointerEnter={() => { warmLand(l.id); router.prefetch(`/admin/lands/${l.id}`, { kind: 'full' }); }} onClick={(e) => { if (!(e.target as HTMLElement).closest('select, a, button, label')) router.push(`/admin/lands/${l.id}`); }}>
                     <td><Thumb l={l} /></td>
                     <td><div className="cell-main">{l.land_code}</div><div className="cell-sub nowrap">{fmtDate(l.date_added)}</div></td>
                     <td><div className="cell-main">{titleCase(l.town || '—')}</div><div className="cell-sub">{[l.location && l.location.toLowerCase() !== l.town?.toLowerCase() ? titleCase(l.location) : '', l.distance_km != null ? `${l.distance_km} km away` : ''].filter(Boolean).join(', ')}</div></td>
@@ -136,8 +142,8 @@ export default function LandsPage() {
               </tbody>
             </table></div>
             <div className="land-cards" style={{ padding: 10 }}>
-              {shown.length ? shown.map((l, i) => (
-                <Link key={l.id} className="card land-card fade-in" style={{ animationDelay: `${Math.min(i, 15) * 25}ms` }} href={`/admin/lands/${l.id}`}><Thumb l={l} />
+              {shown.length ? shown.map((l) => (
+                <Link key={l.id} className="card land-card fade-in" onPointerDown={() => warmLand(l.id)} href={`/admin/lands/${l.id}`}><Thumb l={l} />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}><b>{l.land_code} · {titleCase(l.town || l.location || '')}</b><StatusPill s={l.status} /></div>
                     <div className="small muted">{l.road_facing || ''} · {sizeLabel(l.total_perches)} · <b style={{ color: 'var(--ink)' }}>{money(l.total_price)}</b></div>

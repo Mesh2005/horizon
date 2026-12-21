@@ -2,6 +2,7 @@ import { one, run } from '@/lib/db';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 import { sanitizeBuyer } from '@/lib/buyers';
 import { logActivity } from '@/lib/lands';
+import { findMatches } from '@/lib/alerts';
 
 type P = { id: string };
 
@@ -12,7 +13,7 @@ export const PUT = route<P>(async (req, { id }) => {
   if (!d.name) return fail('Enter the buyer name.');
   const keys = Object.keys(d) as (keyof typeof d)[];
   await run(`UPDATE buyers SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`, ...keys.map((k) => d[k]), Number(id));
-  await logActivity(u.id, null, 'Updated buyer', d.name);
+  await Promise.all([logActivity(u.id, null, 'Updated buyer', d.name), findMatches({ buyer: Number(id) })]);
   return ok({ ok: true });
 });
 

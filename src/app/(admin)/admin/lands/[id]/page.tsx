@@ -4,12 +4,13 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, withTransition } from '@/lib/client/api';
 import { ago, fmtDate, money, phones, sizeLabel, splitList, statusClass, titleCase } from '@/lib/util';
-import type { Buyer, LandDetail, MatchResult } from '@/lib/types';
+import type { Buyer, LandDetail, LandRow, MatchResult } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
 import { useLandForm } from '@/components/admin/LandForm';
 import { BuyerMatchRow, PhotoSection, VisitModal } from '@/components/admin/LandParts';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
+import { changeLand, landFromList, removeLand } from '@/components/admin/landStore';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, TelLinks } from '@/components/staff/bits';
 
@@ -20,7 +21,8 @@ const Fact = ({ k, children }: { k: string; children?: React.ReactNode }) => <di
 
 export default function LandPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: l, error } = useApi<LandDetail>(`/api/lands/${id}`);
+  const { data: full, error } = useApi<LandDetail>(`/api/lands/${id}`);
+  const { data: rows } = useApi<LandRow[]>('/api/lands');
   const { data: buyers } = useApi<BuyerMatch[]>(`/api/lands/${id}/buyers`);
   const { me, listValues, refresh } = useStaff();
   const { toast, confirm, viewPhotos } = useFeedback();
@@ -31,29 +33,35 @@ export default function LandPage() {
   const isAdmin = me.role === 'admin';
 
   if (error) return <><Topbar title="Land" /><div className="content"><Empty card title="Could not load this page">{error}</Empty></div></>;
+  // The list already knows most of a land, so its page opens at once. Photos, visits and history follow.
+  const row = full ? null : rows?.find((x) => x.id === Number(id)) ?? landFromList(Number(id));
+  const l: LandDetail | null = full ?? (row ? { ...row, photos: [], visits: [], activity: [] } : null);
   if (!l) return <><Topbar title="Land" /><div className="content"><Skeleton /></div></>;
 
   const props = l.photos.filter((p) => p.kind === 'property');
   const deeds = l.photos.filter((p) => p.kind === 'deed');
-  const cover = props.find((p) => p.is_cover) || props[0];
+  const cover = full ? props.find((p) => p.is_cover) || props[0] : l.cover_id ? { id: l.cover_id } : undefined;
   const bm = buyers || [];
   const view = (list: typeof props, i: number) => viewPhotos(list.map((p) => ({ src: `/media/${p.id}` })), i);
 
   const setStatus = async (status: string) => {
-    try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { status } }); toast('Status: ' + status); refresh(); }
-    catch (err) { toast((err as Error).message, 'err'); }
+    const old = l.status;
+    changeLand(l.id, { status });
+    try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { status } }); toast('Status: ' + status); }
+    catch (err) { toast((err as Error).message, 'err'); changeLand(l.id, { status: old }); }
+    refresh();
   };
   const delLand = async () => {
     if (!(await confirm(`Delete ${l.land_code}?`, 'The land, its visits and all its photos will be removed permanently. This cannot be undone.', 'Delete forever', true))) return;
-    await api(`/api/lands/${l.id}`, { method: 'DELETE' }); toast('Land deleted'); refresh(); router.push('/admin/lands');
+    await api(`/api/lands/${l.id}`, { method: 'DELETE' }); toast('Land deleted'); removeLand(l.id); router.push('/admin/lands'); refresh();
   };
   const delVisit = async (vid: number) => {
     if (!(await confirm('Delete visit?', 'The visit note will be removed. Its photos stay on the land.', 'Delete', true))) return;
     await api(`/api/visits/${vid}`, { method: 'DELETE' }); refresh();
   };
 
-  const tabs: [Tab, string, number?][] = [['overview', 'Overview'], ['photos', 'Photos', props.length], ['deeds', 'Deeds', deeds.length],
-    ['visits', 'Visits', l.visits.length], ['buyers', 'Matching buyers', bm.length], ['website', 'Website'], ['history', 'History']];
+  const tabs: [Tab, string, number?][] = [['overview', 'Overview'], ['photos', 'Photos', full ? props.length : l.photo_count], ['deeds', 'Deeds', full ? deeds.length : l.deed_count],
+    ['visits', 'Visits', full ? l.visits.length : l.visit_count], ['buyers', 'Matching buyers', bm.length], ['website', 'Website'], ['history', 'History']];
 
   return (
     <>
@@ -109,20 +117,21 @@ export default function LandPage() {
               <div style={{ display: 'grid', gap: 16 }}>
                 <div className="card card-pad"><h3>Quick look</h3>
                   <div className="counts" style={{ fontSize: '.9rem', gap: 16, flexWrap: 'wrap' }}>
-                    <span><Icon name="visit" size={15} />{props.length} photos</span><span><Icon name="deed" size={15} />{deeds.length} deed photos</span><span><Icon name="pin" size={15} />{l.visits.length} visits</span></div>
+                    <span><Icon name="visit" size={15} />{full ? props.length : l.photo_count} photos</span><span><Icon name="deed" size={15} />{full ? deeds.length : l.deed_count} deed photos</span><span><Icon name="pin" size={15} />{full ? l.visits.length : l.visit_count} visits</span></div>
                   {l.visits[0] ? <p className="small" style={{ margin: '12px 0 0' }}>Last visit {fmtDate(l.visits[0].visit_date)} by {l.visits[0].user_name || '—'}</p>
-                    : <p className="small muted" style={{ margin: '12px 0 0' }}>Not visited yet.</p>}
+                    : !l.visit_count && <p className="small muted" style={{ margin: '12px 0 0' }}>Not visited yet.</p>}
                   {props.length > 0 && <div className="mini-photos" style={{ marginTop: 12 }}>{props.slice(0, 6).map((p, i) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" onClick={() => view(props, i)} />)}</div>}
                 </div>
                 <div className="card card-pad"><h3>Best buyer matches</h3>
-                  {bm.length ? bm.slice(0, 3).map((m) => <BuyerMatchRow key={m.buyer.id} m={m} />) : <p className="small muted" style={{ margin: 0 }}>No active buyer fits this land yet.</p>}</div>
+                  {bm.length ? bm.slice(0, 3).map((m) => <BuyerMatchRow key={m.buyer.id} m={m} />) : buyers && <p className="small muted" style={{ margin: 0 }}>No active buyer fits this land yet.</p>}</div>
                 {isAdmin && <button className="btn btn-danger" onClick={delLand}><Icon name="trash" size={16} />Delete this land</button>}
               </div>
             </div>
           )}
-          {tab === 'photos' && <PhotoSection land={l} kind="property" />}
-          {tab === 'deeds' && <PhotoSection land={l} kind="deed" />}
-          {tab === 'visits' && (
+          {!full && tab !== 'overview' && tab !== 'buyers' && <Skeleton />}
+          {full && tab === 'photos' && <PhotoSection land={l} kind="property" />}
+          {full && tab === 'deeds' && <PhotoSection land={l} kind="deed" />}
+          {full && tab === 'visits' && (
             <div className="card card-pad">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}><h3 style={{ margin: 0 }}>Site visits</h3>
                 <button className="btn btn-primary btn-sm" onClick={() => setVisitOpen(true)}><Icon name="plus" size={15} />Log a visit</button></div>
@@ -145,8 +154,8 @@ export default function LandPage() {
             <div className="card card-pad"><h3>Buyers whose needs fit this land</h3>
               {bm.length ? bm.map((m) => <BuyerMatchRow key={m.buyer.id} m={m} />) : <Empty title="No matching buyers">Add buyers in the Buyers page — matches appear here automatically.</Empty>}</div>
           )}
-          {tab === 'website' && <WebsiteTab land={l} hasWebPhoto={props.some((p) => p.show_public)} hasPhotos={props.length > 0} />}
-          {tab === 'history' && (
+          {full && tab === 'website' && <WebsiteTab land={l} hasWebPhoto={props.some((p) => p.show_public)} hasPhotos={props.length > 0} />}
+          {full && tab === 'history' && (
             <div className="card card-pad">{l.activity.length ? <div className="timeline">{l.activity.map((a) => (
               <div key={a.id} className="tl"><span className="dot" /><div>
                 <b>{a.action}</b> <span className="when">· {a.user_name || 'System'} · {ago(a.created_at)}</span>{a.details && <p className="small">{a.details}</p>}</div></div>

@@ -1,6 +1,7 @@
 import 'server-only';
 // Imports rows in the "Horizon Land Inventory" Google Sheet format (Lands tab, downloaded as CSV).
 import { attempt, one, run, tx } from './db';
+import { findMatches } from './alerts';
 import { insertLand, logActivity, sanitizeLand } from './lands';
 import { parseNum } from './util';
 
@@ -75,5 +76,6 @@ export async function importRows(rows: string[][], opts: { userId?: number; upda
     }
   });
   await logActivity(opts.userId, null, 'Imported sheet', `${added} added, ${updated} updated, ${skipped} skipped`);
+  if (added || updated) await findMatches();
   return { added, updated, skipped, errors };
 }

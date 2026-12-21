@@ -9,6 +9,7 @@ import Icon from '@/components/staff/Icon';
 import Modal, { ModalHead } from '@/components/staff/Modal';
 import { useFeedback } from '@/components/staff/Feedback';
 import { useStaff } from '@/components/staff/Staff';
+import { changePhotos } from './landStore';
 import { Empty, Ring, v } from '@/components/staff/bits';
 import { uploadPhotos } from '@/components/staff/photos';
 
@@ -37,10 +38,14 @@ export function PhotoSection({ land, kind }: { land: LandDetail; kind: 'property
     } catch (err) { toast((err as Error).message, 'err'); }
     setPending(null);
   };
-  const patch = async (p: Photo, body: object, msg?: string) => { await api(`/api/photos/${p.id}`, { method: 'PATCH', body }); if (msg) toast(msg); refresh(); };
+  const patch = async (p: Photo, body: { is_cover?: boolean; show_public?: boolean }, msg?: string) => {
+    changePhotos(land.id, (all) => all.map((x) => (body.is_cover ? { ...x, is_cover: x.id === p.id ? 1 : 0, show_public: x.id === p.id ? 1 : x.show_public } : x.id === p.id ? { ...x, show_public: body.show_public ? 1 : 0 } : x)));
+    try { await api(`/api/photos/${p.id}`, { method: 'PATCH', body }); if (msg) toast(msg); } finally { refresh(); }
+  };
   const del = async (p: Photo) => {
     if (!(await confirm('Delete photo?', 'This photo will be removed permanently.', 'Delete', true))) return;
-    await api(`/api/photos/${p.id}`, { method: 'DELETE' }); toast('Photo deleted'); refresh();
+    changePhotos(land.id, (all) => all.filter((x) => x.id !== p.id));
+    try { await api(`/api/photos/${p.id}`, { method: 'DELETE' }); toast('Photo deleted'); } finally { refresh(); }
   };
 
   return (

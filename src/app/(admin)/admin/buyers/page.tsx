@@ -6,6 +6,7 @@ import type { Buyer } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
 import BuyerForm from '@/components/admin/BuyerForm';
 import Icon from '@/components/staff/Icon';
+import { warm } from '@/lib/client/api';
 import { useApi } from '@/components/staff/Staff';
 import { Empty, Skeleton, TelLinks, v } from '@/components/staff/bits';
 
@@ -23,7 +24,7 @@ export default function BuyersPage() {
             <thead><tr><th>Buyer</th><th>Budget</th><th>Size</th><th>Looking for</th><th>Areas</th><th>Status</th><th>Strong matches</th></tr></thead>
             <tbody className="stagger">
               {buyers.length ? buyers.map((b, i) => (
-                <tr key={b.id} style={v({ '--i': i })} onClick={(e) => { if (!(e.target as HTMLElement).closest('a')) router.push(`/admin/buyers/${b.id}`); }}>
+                <tr key={b.id} style={v({ '--i': i })} onPointerEnter={() => { warm(`/api/buyers/${b.id}/matches`); router.prefetch(`/admin/buyers/${b.id}`, { kind: 'full' }); }} onClick={(e) => { if (!(e.target as HTMLElement).closest('a')) router.push(`/admin/buyers/${b.id}`); }}>
                   <td><div className="cell-main">{b.name}</div><div className="cell-sub"><TelLinks phone={b.phone} /></div></td>
                   <td className="nowrap">{b.budget_min ? money(b.budget_min) + ' – ' : 'Up to '}{money(b.budget_max)}</td>
                   <td className="nowrap">{b.perches_min || b.perches_max ? `${b.perches_min || 0} – ${b.perches_max || '∞'} P` : '—'}</td>

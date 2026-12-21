@@ -5,21 +5,66 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-/** The last answer for each address, so a screen opens at once and then brings itself up to date. Cleared by every change. */
-export const seen = new Map<string, unknown>();
+// The last answer for each address. A screen shows it at once and then brings itself up to date.
+const answers = new Map<string, unknown>();
+const checked = new Map<string, { at: number; round: number }>();
+const running = new Map<string, { round: number; p: Promise<unknown> }>();
+const saving = new Map<string, Promise<unknown>>();
+const watchers = new Set<() => void>();
+let round = 0; // goes up with every change, so an answer from before a change is never taken as the newest
+const tell = () => watchers.forEach((w) => w());
+
+export const watch = (w: () => void) => { watchers.add(w); return () => { watchers.delete(w); }; };
+export const peek = <T>(url: string) => answers.get(url) as T | undefined;
+export const isSaving = () => saving.size > 0;
+/** Changes a remembered answer, to show what staff just did before the server has confirmed it. */
+export function amend<T>(url: string, change: (old: T) => T) { const old = peek<T>(url); if (old !== undefined) { answers.set(url, change(old)); tell(); } }
+/** Forgets everything, for example after logging out. */
+export function forget() { round++; answers.clear(); checked.clear(); tell(); }
+
+/** Loads an address into the store. Screens that ask at the same moment share one request. */
+export function load<T>(url: string): Promise<T> {
+  const c = checked.get(url), r = running.get(url);
+  if (c && c.round === round && Date.now() - c.at < 4000 && answers.has(url)) return Promise.resolve(answers.get(url) as T);
+  if (r && r.round === round) return r.p as Promise<T>;
+  const mine = round;
+  const p = api<T>(url).then((data) => {
+    if (mine !== round) return load<T>(url); // something was changed while this was on its way
+    const old = answers.get(url), same = old !== undefined && JSON.stringify(old) === JSON.stringify(data);
+    checked.set(url, { at: Date.now(), round });
+    if (!same) { answers.set(url, data); tell(); }
+    return same ? (old as T) : data;
+  }).finally(() => { if (running.get(url)?.p === p) running.delete(url); });
+  running.set(url, { round, p });
+  return p;
+}
+/** Loads addresses ahead of time, so the screen that needs them opens at once. */
+export const warm = (...urls: string[]) => { for (const u of urls) load(u).catch(() => {}); };
 
 let onUnauthorized: (() => void) | null = null;
 export const setUnauthorizedHandler = (fn: (() => void) | null) => { onUnauthorized = fn; };
 
-export async function api<T = unknown>(url: string, opts: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+type Opts = { method?: string; body?: unknown; signal?: AbortSignal };
+
+/** A change that is already on its way is not sent twice, so a double click never saves something two times. */
+export function api<T = unknown>(url: string, opts: Opts = {}): Promise<T> {
+  if (!opts.method || opts.method === 'GET') return send<T>(url, opts);
+  const key = `${opts.method} ${url} ${JSON.stringify(opts.body)}`, same = saving.get(key);
+  if (same) return same as Promise<T>;
+  round++;
+  const p = send<T>(url, opts).finally(() => { round++; saving.delete(key); tell(); });
+  saving.set(key, p); tell();
+  return p;
+}
+
+async function send<T>(url: string, opts: Opts): Promise<T> {
   const res = await fetch(url, {
     method: opts.method || 'GET',
     signal: opts.signal,
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'horizon' },
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     cache: 'no-store',
-  });
-  if (opts.method && opts.method !== 'GET') seen.clear();
+  }).catch((e) => { throw (e as Error).name === 'AbortError' ? e : new ApiError(0, 'No connection. Check your internet and try again.'); });
   // A broken or cancelled answer must never pass as an empty one
   const data = await res.json().catch((e) => { if (res.ok) throw e; return {}; });
   if (res.status === 401 && onUnauthorized) onUnauthorized();
@@ -35,7 +80,7 @@ export function upload<T = unknown>(url: string, form: FormData, onProgress?: (f
     xhr.setRequestHeader('X-Requested-With', 'horizon');
     xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
     xhr.onload = () => {
-      seen.clear();
+      round++;
       let data: { error?: string } = {};
       try { data = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
       if (xhr.status === 401 && onUnauthorized) onUnauthorized();

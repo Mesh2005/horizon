@@ -2,6 +2,7 @@ import { all, one } from '@/lib/db';
 import { body, fail, ok, requireUser, route } from '@/lib/http';
 import { codeTaken, insertLand, LIST_SQL, logActivity, sanitizeLand, withCheck } from '@/lib/lands';
 import { locatePending } from '@/lib/locate';
+import { findMatches } from '@/lib/alerts';
 import type { LandRow } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,6 @@ export const POST = route(async (req) => {
   const id = await insertLand(data, u.id);
   const code = (await one<{ land_code: string }>('SELECT land_code FROM lands WHERE id = ?', id))!.land_code;
   await logActivity(u.id, id, 'Added land', code);
-  await locatePending(id);
+  await Promise.all([data.maps_link ? locatePending(id) : null, findMatches({ land: id })]);
   return ok({ ok: true, id, land_code: code });
 });

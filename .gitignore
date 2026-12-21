@@ -5,3 +5,6 @@ data/
 .next/
 _old/
 *.tsbuildinfo
+
+.vercel
+.env*.local

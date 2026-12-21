@@ -126,9 +126,12 @@ dialog.modal[open] { display: flex; flex-direction: column; }
 .empty b { display: block; color: var(--ink); font-size: 1.05rem; margin-bottom: 4px; }
 
 /* Entrance animation for lists */
-.stagger > * { animation: rowIn .5s var(--ease) both; animation-delay: calc(min(var(--i, 0), 20) * 25ms); }
+.stagger > * { animation: rowIn .22s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 12ms); }
 @keyframes rowIn { from { opacity: 0; transform: translateY(8px); } }
-.fade-in { animation: rowIn .45s var(--ease) both; }
+.fade-in { animation: rowIn .2s var(--ease) both; }
+/* A thin line at the top while something is being saved */
+.working { position: fixed; z-index: 1001; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, transparent, var(--green), transparent) 0 0 / 40% 100% no-repeat; animation: working .9s linear .15s infinite both; }
+@keyframes working { from { background-position: -70% 0; } to { background-position: 170% 0; } }
 
 /* Login */
 .auth { min-height: 100dvh; display: grid; grid-template-columns: 1.1fr 1fr; }
@@ -169,7 +172,7 @@ dialog.modal[open] { display: flex; flex-direction: column; }
 .viewer .v-close { top: 16px; right: 16px; } .viewer .v-prev { left: 16px; top: 50%; } .viewer .v-next { right: 16px; top: 50%; }
 .viewer .v-cap { position: fixed; bottom: 16px; left: 50%; translate: -50% 0; color: #fff; font-weight: 600; background: rgba(0, 0, 0, .4); padding: 6px 14px; border-radius: 99px; font-size: .85rem; }
 
-::view-transition-old(main), ::view-transition-new(main) { animation-duration: .28s; }
+::view-transition-old(main), ::view-transition-new(main) { animation-duration: .14s; }
 ::view-transition-old(main) { animation-name: vtOut; }
 ::view-transition-new(main) { animation-name: vtIn; }
 @keyframes vtOut { to { opacity: 0; transform: translateY(-6px); } }

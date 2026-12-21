@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { api } from '@/lib/client/api';
-import type { Inquiry } from '@/lib/types';
+import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { api, load } from '@/lib/client/api';
+import type { Alerts } from '@/lib/types';
 import Icon from '@/components/staff/Icon';
 import Modal, { ModalHead } from '@/components/staff/Modal';
 import { useFeedback } from '@/components/staff/Feedback';
-import { useStaff } from '@/components/staff/Staff';
+import { useApi, useStaff } from '@/components/staff/Staff';
+import Bell, { useNewMatches } from './Bell';
 import PlayMotion from '@/components/PlayMotion';
 import LandFormProvider from './LandForm';
 
@@ -23,24 +24,32 @@ const NAV: ({ href: string; title: string; icon: string; admin?: boolean; badge?
   { href: '/admin/activity', title: 'Activity log', icon: 'log', admin: true },
 ];
 
-const ShellCtx = createContext<{ toggleNav: () => void; refreshBadge: () => void }>({ toggleNav: () => {}, refreshBadge: () => {} });
+const ShellCtx = createContext<{ toggleNav: () => void }>({ toggleNav: () => {} });
 export const useShell = () => useContext(ShellCtx);
 
 export default function Shell({ children }: { children: ReactNode }) {
-  const { me, logout, version } = useStaff();
+  const { me, logout } = useStaff();
   const path = usePathname();
   const [navOpen, setNavOpen] = useState(false);
-  const [newInq, setNewInq] = useState(0);
   const [pwOpen, setPwOpen] = useState(false);
   const isAdmin = me.role === 'admin';
 
-  const refreshBadge = () => { api<{ n: number }>('/api/inquiries?count=new').then((r) => setNewInq(r.n)).catch(() => {}); };
-  useEffect(() => { refreshBadge(); const t = setInterval(() => { if (!document.hidden) refreshBadge(); }, 60000); return () => clearInterval(t); }, [version]);
+  const { data: alerts } = useApi<Alerts>('/api/alerts');
+  const newInq = alerts?.inquiries ?? 0;
+  useNewMatches(alerts);
+  // Looks for news every minute, and at once when staff come back to this tab
+  useEffect(() => {
+    const look = () => { if (!document.hidden || (typeof Notification !== 'undefined' && Notification.permission === 'granted')) load('/api/alerts').catch(() => {}); };
+    const t = setInterval(look, 60000);
+    document.addEventListener('visibilitychange', look);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look); };
+  }, []);
+  const shell = useMemo(() => ({ toggleNav: () => setNavOpen((o) => !o) }), []);
   useEffect(() => { setNavOpen(false); scrollTo({ top: 0 }); }, [path]);
 
   const active = (href: string) => (href === '/admin' ? path === '/admin' : path.startsWith(href));
   return (
-    <ShellCtx.Provider value={{ toggleNav: () => setNavOpen((o) => !o), refreshBadge }}>
+    <ShellCtx.Provider value={shell}>
       <LandFormProvider>
         <div className={`shell${navOpen ? ' nav-open' : ''}`} onClick={(e) => { if ((e.target as HTMLElement).classList.contains('shell')) setNavOpen(false); }}>
           <aside className="side">
@@ -85,6 +94,7 @@ export function Topbar({ title, children }: { title: ReactNode; children?: React
       <button className="icon-btn menu" aria-label="Menu" onClick={toggleNav}><Icon name="menu" size={22} /></button>
       <h1>{title}</h1>
       <div style={{ display: 'flex', gap: 8 }}>{children}</div>
+      <Bell />
     </header>
   );
 }

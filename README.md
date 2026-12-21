@@ -39,6 +39,10 @@ Every change is saved in the activity log with the person's name.
 - Owner names, phone numbers, exact locations and notes **never** go to the public website or the public API.
 - Deed photos are never public. Property photos are public only when "show on website" is on and the land is published and not Sold or Dropped.
 
+## Buyer matches
+
+Every new or changed land is checked against all active buyers, and every new or changed buyer against all lands that are not Sold or Dropped. A pair that scores 70% or more appears under the bell in the office, with a message for everyone who has the office open. Pairs that no longer fit are removed.
+
 ## Importing from the Google Sheet
 
 Office → **Settings & import**: in Google Sheets, download the Lands tab as CSV, then choose that file. Lands whose Land ID already exists are skipped unless you tick "Update lands that already exist".
@@ -53,6 +57,12 @@ Office → **Settings & import**: in Google Sheets, download the Lands tab as CS
 ### On Vercel
 
 In the Vercel project, open **Settings > Environment Variables** and add the same three values as in `.env`: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. Then redeploy. Run the move on this computer first, so the tables and accounts exist. Servers run in Sydney (`vercel.json`), next to the database.
+
+The command `npm run send-to-vercel` copies the three values from `.env` to Vercel and rebuilds the live site.
+
+### After an update
+
+Some new versions need a new table. Run `npm run update-database` before publishing such a version. It only adds what is missing and leaves every row as it is.
 
 To go back, remove the line `DATABASE=supabase` from `.env`. Changes made in Supabase after the move are not copied back.
 

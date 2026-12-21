@@ -1,7 +1,7 @@
 'use client';
 // Login gate + shared state for the staff apps: who is logged in, dropdown lists, and a refresh signal.
-import { createContext, useCallback, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { api, ApiError, seen, setUnauthorizedHandler } from '@/lib/client/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { api, ApiError, forget, load as loadUrl, peek, setUnauthorizedHandler, warm, watch } from '@/lib/client/api';
 import type { Lists, SessionUser } from '@/lib/types';
 import PlayMotion from '@/components/PlayMotion';
 import FeedbackProvider from './Feedback';
@@ -21,6 +21,16 @@ interface StaffCtx {
 const Ctx = createContext<StaffCtx | null>(null);
 export function useStaff() { const c = useContext(Ctx); if (!c) throw new Error('StaffGate missing'); return c; }
 
+/** What the screens need. It is loaded before staff open them, so moving between screens does not wait for the server. */
+const SCREENS = { field: ['/api/lands', '/api/visits?mine=1'], office: ['/api/alerts', '/api/lands', '/api/dashboard', '/api/buyers', '/api/inquiries', '/api/visits', '/api/map-key'], admin: ['/api/users', '/api/activity'] };
+function neededFirst(path: string): string[] {
+  if (path.startsWith('/field')) return ['/api/lands'];
+  const [, , page, id] = path.split('/');
+  if (!page) return ['/api/dashboard', '/api/lands', '/api/map-key'];
+  if (id) return page === 'lands' ? [`/api/lands/${id}`, `/api/lands/${id}/buyers`] : [`/api/buyers/${id}/matches`];
+  return [page === 'team' ? '/api/users' : `/api/${page}`];
+}
+
 export function StaffGate({ appName, subtitle, children, redirectField }: { appName: string; subtitle: string; children: ReactNode; redirectField?: boolean }) {
   const [me, setMe] = useState<SessionUser | null | undefined>(undefined);
   const [lists, setLists] = useState<Lists | null>(null);
@@ -28,7 +38,9 @@ export function StaffGate({ appName, subtitle, children, redirectField }: { appN
 
   const load = useCallback(async () => {
     try {
-      const [u, l] = await Promise.all([api<SessionUser>('/api/me'), api<Lists>('/api/lists')]);
+      const first = Promise.all([api<SessionUser>('/api/me'), api<Lists>('/api/lists')]);
+      warm(...neededFirst(location.pathname)); // together with the login check, not after it
+      const [u, l] = await first;
       if (redirectField && u.role === 'field') { location.href = '/field'; return; }
       setLists(l);
       setMe(u);
@@ -37,18 +49,25 @@ export function StaffGate({ appName, subtitle, children, redirectField }: { appN
 
   useEffect(() => {
     load();
-    setUnauthorizedHandler(() => setMe((cur) => (cur ? null : cur)));
+    setUnauthorizedHandler(() => setMe((cur) => { if (!cur) return cur; queueMicrotask(forget); return null; }));
     return () => setUnauthorizedHandler(null);
   }, [load]);
 
   const refresh = useCallback(() => setVersion((n) => n + 1), []);
-  const logout = useCallback(async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); setMe(null); }, []);
+  const logout = useCallback(async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); setMe(null); forget(); }, []);
+
+  const role = me?.role, field = !redirectField;
+  useEffect(() => { // at a quiet moment after opening, and again after every change
+    if (!role) return;
+    const t = setTimeout(() => warm(...(field ? SCREENS.field : [...SCREENS.office, ...(role === 'admin' ? SCREENS.admin : [])])), 250);
+    return () => clearTimeout(t);
+  }, [role, field, version]);
+  const value = useMemo<StaffCtx | null>(() => (me && lists ? { me, lists, setLists, listValues: (name) => (lists[name] || []).map((x) => x.value), version, refresh, logout } : null), [me, lists, version, refresh, logout]);
 
   if (me === undefined) return <Spinner big />;
-  if (me === null || !lists) return <AuthScreen appName={appName} subtitle={subtitle} onDone={load} />;
-  const listValues = (name: keyof Lists) => (lists[name] || []).map((x) => x.value);
+  if (!value) return <AuthScreen appName={appName} subtitle={subtitle} onDone={load} />;
   return (
-    <Ctx.Provider value={{ me, lists, setLists, listValues, version, refresh, logout }}>
+    <Ctx.Provider value={value}>
       <FeedbackProvider>{children}</FeedbackProvider>
     </Ctx.Provider>
   );
@@ -100,15 +119,16 @@ function AuthScreen({ appName, subtitle, onDone }: { appName: string; subtitle: 
  */
 export function useApi<T>(url: string | null, fresh = false) {
   const { version } = useStaff();
-  const [state, setState] = useState<{ data: T | null; error: string; loading: boolean }>(() => ({ data: (!fresh && url && (seen.get(url) as T)) || null, error: '', loading: true }));
+  const last = useSyncExternalStore(watch, () => (url && !fresh ? peek<T>(url) : undefined) ?? null, () => null);
+  const [own, setOwn] = useState<{ url: string; data: T | null; error: string; gone: boolean } | null>(null);
   useEffect(() => {
     if (!url) return;
-    const ac = new AbortController();
-    setState((s) => ({ ...s, data: (!fresh && (seen.get(url) as T)) || s.data, loading: true }));
-    api<T>(url, { signal: ac.signal })
-      .then((data) => { if (ac.signal.aborted) return; seen.set(url, data); setState({ data, error: '', loading: false }); })
-      .catch((e: Error) => { if (!ac.signal.aborted) setState({ data: null, error: e.message, loading: false }); });
-    return () => ac.abort();
+    let left = false;
+    loadUrl<T>(url).then((data) => { if (!left) setOwn({ url, data: fresh ? data : null, error: '', gone: false }); })
+      .catch((e: Error) => { if (!left) setOwn({ url, data: null, error: e.message || 'Could not connect.', gone: e instanceof ApiError && [403, 404].includes(e.status) }); });
+    return () => { left = true; };
   }, [url, version, fresh]);
-  return state;
+  const mine = own?.url === url ? own : null, data = fresh ? mine?.data ?? null : last;
+  // One failed check does not take away what is already on the screen
+  return { data, error: mine?.error && (!data || mine.gone) ? mine.error : '' };
 }

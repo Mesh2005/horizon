@@ -84,6 +84,13 @@ export interface Buyer {
 
 export interface MatchResult { pct: number; reasons: string[]; misses: string[] }
 
+/** A buyer and a land that fit each other. */
+export interface MatchAlert {
+  id: number; pct: number; created_at: string; buyer_id: number; buyer_name: string; buyer_phone: string | null;
+  land_id: number; land_code: string; town: string | null; location: string | null; total_price: number | null; total_perches: number | null;
+}
+export interface Alerts { inquiries: number; seen: number; items: MatchAlert[] }
+
 export interface Inquiry {
   id: number; kind: 'sell' | 'buy' | 'contact' | 'listing'; name: string; phone: string; email: string | null;
   area: string | null; perches: number | null; price: number | null; property_type: string | null;

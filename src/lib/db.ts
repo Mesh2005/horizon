@@ -83,6 +83,11 @@ CREATE TABLE IF NOT EXISTS activity (
   land_id INTEGER REFERENCES lands(id) ON DELETE SET NULL, action TEXT NOT NULL, details TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS match_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, land_id INTEGER NOT NULL REFERENCES lands(id) ON DELETE CASCADE,
+  buyer_id INTEGER NOT NULL REFERENCES buyers(id) ON DELETE CASCADE, pct INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE (land_id, buyer_id)
+);
 CREATE INDEX IF NOT EXISTS idx_photos_land ON photos(land_id);
 CREATE INDEX IF NOT EXISTS idx_visits_land ON visits(land_id);
 CREATE INDEX IF NOT EXISTS idx_activity_land ON activity(land_id);

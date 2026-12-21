@@ -1,11 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { api } from '@/lib/client/api';
+import { useState } from 'react';
+import { amend, api } from '@/lib/client/api';
 import { ago, money } from '@/lib/util';
 import type { Inquiry } from '@/lib/types';
-import { Topbar, useShell } from '@/components/admin/Shell';
+import { Topbar } from '@/components/admin/Shell';
 import { useFeedback } from '@/components/staff/Feedback';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, TelLinks, v } from '@/components/staff/bits';
@@ -19,15 +19,15 @@ export default function InquiriesPage() {
   const { data, error } = useApi<Inquiry[]>('/api/inquiries');
   const { refresh } = useStaff();
   const { toast } = useFeedback();
-  const { refreshBadge } = useShell();
   const router = useRouter();
-  const [all, setAll] = useState<Inquiry[]>([]);
+  const all = data || [];
   const [show, setShow] = useState('New');
-  useEffect(() => { if (data) setAll(data); }, [data]);
 
   const setStatus = async (i: Inquiry, status: string) => {
-    await api(`/api/inquiries/${i.id}`, { method: 'PATCH', body: { status } });
-    setAll((l) => l.map((x) => (x.id === i.id ? { ...x, status } : x))); refreshBadge();
+    const mark = (st: string) => amend<Inquiry[]>('/api/inquiries', (l) => l.map((x) => (x.id === i.id ? { ...x, status: st } : x)));
+    mark(status);
+    try { await api(`/api/inquiries/${i.id}`, { method: 'PATCH', body: { status } }); } catch (err) { mark(i.status); toast((err as Error).message, 'err'); }
+    refresh();
   };
   const convert = async (i: Inquiry) => {
     try {

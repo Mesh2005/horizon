@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { api } from '@/lib/client/api';
+import { amend, api } from '@/lib/client/api';
 import { splitList } from '@/lib/util';
 import type { Buyer } from '@/lib/types';
 import Modal, { ModalHead } from '@/components/staff/Modal';
@@ -32,7 +32,8 @@ function Body({ b, onClose }: { b?: Buyer; onClose: () => void }) {
   };
   const del = async () => {
     if (!b || !(await confirm('Delete buyer?', `${b.name} will be removed permanently.`, 'Delete', true))) return;
-    await api(`/api/buyers/${b.id}`, { method: 'DELETE' }); onClose(); refresh(); router.push('/admin/buyers');
+    await api(`/api/buyers/${b.id}`, { method: 'DELETE' }); onClose(); toast('Buyer deleted');
+    amend<Buyer[]>('/api/buyers', (l) => l.filter((x) => x.id !== b.id)); router.push('/admin/buyers'); refresh();
   };
 
   return (
