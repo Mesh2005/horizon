@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "move-to-supabase": "node --no-warnings scripts/move-to-supabase.mjs"
+    "move-to-supabase": "node --no-warnings scripts/move-to-supabase.mjs",
+    "connect-supabase": "node --no-warnings scripts/connect-supabase.mjs"
   },
   "engines": {
     "node": ">=22.13"

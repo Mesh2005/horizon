@@ -48,6 +48,7 @@ try {
 
   console.log('3/4 Copying and checking the data...');
   await sql.begin(async (tx) => {
+    await tx.unsafe('SET LOCAL extra_float_digits = 1'); // Supabase rounds long numbers when showing them; compare the exact ones
     for (const t of TABLES) {
       const rows = lite.prepare(`SELECT * FROM ${t} ORDER BY 1`).all().map((r) => ({ ...r }));
       for (const r of rows) {

@@ -52,7 +52,7 @@ Office → **Settings & import**: in Google Sheets, download the Lands tab as CS
 
 ### On Vercel
 
-In the Vercel project, open **Settings > Environment Variables** and add the same three values as in `.env`: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. Then redeploy. Run the move on this computer first, so the tables and accounts exist. Servers run in Mumbai (`vercel.json`), next to the database.
+In the Vercel project, open **Settings > Environment Variables** and add the same three values as in `.env`: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`. Then redeploy. Run the move on this computer first, so the tables and accounts exist. Servers run in Sydney (`vercel.json`), next to the database.
 
 To go back, remove the line `DATABASE=supabase` from `.env`. Changes made in Supabase after the move are not copied back.
 
