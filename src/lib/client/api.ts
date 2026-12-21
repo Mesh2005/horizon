@@ -1,0 +1,65 @@
+'use client';
+// Browser-side fetch helper: JSON in/out, the anti-CSRF header, friendly errors.
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+let onUnauthorized: (() => void) | null = null;
+export const setUnauthorizedHandler = (fn: (() => void) | null) => { onUnauthorized = fn; };
+
+export async function api<T = unknown>(url: string, opts: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  const res = await fetch(url, {
+    method: opts.method || 'GET',
+    signal: opts.signal,
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'horizon' },
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+    cache: 'no-store',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && onUnauthorized) onUnauthorized();
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string }).error || 'Something went wrong. Please try again.');
+  return data as T;
+}
+
+/** Multipart upload with progress (fetch cannot report upload progress yet). */
+export function upload<T = unknown>(url: string, form: FormData, onProgress?: (fraction: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.setRequestHeader('X-Requested-With', 'horizon');
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total); };
+    xhr.onload = () => {
+      let data: { error?: string } = {};
+      try { data = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
+      if (xhr.status === 401 && onUnauthorized) onUnauthorized();
+      if (xhr.status >= 200 && xhr.status < 300) resolve(data as T);
+      else reject(new ApiError(xhr.status, data.error || 'Upload failed. Please try again.'));
+    };
+    xhr.onerror = () => reject(new ApiError(0, 'No connection. Check your internet and try again.'));
+    xhr.send(form);
+  });
+}
+
+/** Shrinks a phone photo (often 5–10 MB) to ~1–2 MB before upload. Falls back to the original. */
+export async function compressImage(file: File, maxSide = 2000, quality = 0.82): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 900_000) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const canvas = new OffscreenCanvas(w, h);
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
+    bmp.close();
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+    if (blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch { return file; }
+}
+
+/** Runs a DOM update inside a View Transition when the browser supports it. */
+export function withTransition(update: () => void) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  if (doc.startViewTransition && document.documentElement.dataset.motion !== 'reduced') doc.startViewTransition(update);
+  else update();
+}

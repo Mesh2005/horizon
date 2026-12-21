@@ -1,0 +1,11 @@
+import { all } from '@/lib/db';
+import { OFFICE, ok, requireUser, route } from '@/lib/http';
+import type { Inquiry } from '@/lib/types';
+
+export const dynamic = 'force-dynamic';
+
+export const GET = route(async () => {
+  await requireUser(...OFFICE);
+  return ok(all<Inquiry>(`SELECT i.*, l.land_code AS converted_land_code FROM inquiries i
+    LEFT JOIN lands l ON l.id = i.converted_land_id ORDER BY CASE i.status WHEN 'New' THEN 0 ELSE 1 END, i.id DESC LIMIT 500`));
+});

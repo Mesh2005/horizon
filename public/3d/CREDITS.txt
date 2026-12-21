@@ -1,0 +1,2 @@
+Skies, surface textures and plant scans: Poly Haven (polyhaven.com), CC0 public domain. Reduced for the web.
+leafy_grass, sparse_grass, aerial_grass_rock, asphalt_02, clay_roof_tiles_02, white_plaster_02, wood_planks, rock_face_03, bark_brown_02, island_tree_02, shrub_02, grass_bermuda_01, citrus_orchard_road_puresky, kloofendal_48d_partly_cloudy_puresky

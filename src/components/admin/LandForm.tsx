@@ -1,0 +1,142 @@
+'use client';
+// "Add land" / "Edit land" form, opened from anywhere in the office app via useLandForm().open(land?).
+import { useRouter } from 'next/navigation';
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { api } from '@/lib/client/api';
+import { money, parseLKR, splitList, today } from '@/lib/util';
+import type { Land, Lists } from '@/lib/types';
+import Modal, { ModalHead } from '@/components/staff/Modal';
+import { useFeedback } from '@/components/staff/Feedback';
+import { useStaff } from '@/components/staff/Staff';
+
+const Ctx = createContext<{ open: (land?: Land) => void }>({ open: () => {} });
+export const useLandForm = () => useContext(Ctx);
+
+export default function LandFormProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<{ open: boolean; land?: Land; key: number }>({ open: false, key: 0 });
+  return (
+    <Ctx.Provider value={{ open: (land) => setState((s) => ({ open: true, land, key: s.key + 1 })) }}>
+      {children}
+      <Modal open={state.open} onClose={() => setState((s) => ({ ...s, open: false }))} size="wide">
+        <LandFormBody key={state.key} land={state.land} onClose={() => setState((s) => ({ ...s, open: false }))} />
+      </Modal>
+    </Ctx.Provider>
+  );
+}
+
+type Vals = Record<string, string>;
+const FIELDS = ['owner_phone', 'owner_name', 'lead_source', 'status', 'date_added', 'land_code', 'road_facing', 'town', 'city', 'location',
+  'distance_km', 'maps_link', 'perches', 'acres', 'price_per_perch', 'price_per_acre', 'total_price', 'property_type', 'deed_type', 'notes'];
+
+function blank(): Vals {
+  return Object.fromEntries(FIELDS.map((k) => [k, ''])) as Vals;
+}
+
+function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
+  const { listValues, setLists, refresh } = useStaff();
+  const { toast } = useFeedback();
+  const router = useRouter();
+  const first = useRef<HTMLInputElement>(null);
+
+  const initial = (): Vals => {
+    const v = blank();
+    if (land) for (const k of FIELDS) v[k] = land[k as keyof Land] == null ? '' : String(land[k as keyof Land]);
+    else Object.assign(v, { status: 'New lead', date_added: today(), city: 'Kurunegala' });
+    return v;
+  };
+  const [v, setV] = useState<Vals>(initial);
+  const [sp, setSp] = useState<Set<string>>(() => new Set(splitList(land?.selling_points)));
+  const [extraSp, setExtraSp] = useState<string[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
+  const allSp = [...new Set([...listValues('selling_point'), ...sp, ...extraSp])];
+
+  // Live checks, same rule as the sheet's "Price check" column.
+  const p = parseFloat(v.perches) || 0, a = parseFloat(v.acres) || 0, tp = p + a * 160;
+  const pp = parseLKR(v.price_per_perch), pa = parseLKR(v.price_per_acre), tot = parseLKR(v.total_price);
+  const expected = pp && tp ? pp * tp : pa && tp ? (pa * tp) / 160 : null;
+  const mismatch = !!(tot && expected && Math.abs(expected - tot) / tot > 0.01);
+  const useCalc = (e: React.MouseEvent) => { e.preventDefault(); setV((s) => ({ ...s, total_price: String(Math.round(expected!)) })); };
+
+  const opts = (name: keyof Lists, empty: string | null) => <>
+    {empty !== null && <option value="">{empty}</option>}
+    {listValues(name).map((x) => <option key={x}>{x}</option>)}
+  </>;
+
+  const addSp = async () => {
+    const name = prompt('New selling point (e.g. "Paddy field view")')?.trim();
+    if (!name) return;
+    try { setLists((await api<{ lists: Lists }>('/api/lists', { method: 'POST', body: { list_name: 'selling_point', value: name } })).lists); } catch { /* keep it local */ }
+    setExtraSp((x) => [...x, name]);
+    setSp((s) => new Set(s).add(name));
+  };
+
+  const save = async (another: boolean) => {
+    setBusy(true); setError('');
+    const body = { ...v, selling_points: [...sp] };
+    try {
+      if (land) {
+        await api(`/api/lands/${land.id}`, { method: 'PUT', body });
+        toast('Saved'); refresh(); onClose();
+      } else {
+        const r = await api<{ id: number; land_code: string }>('/api/lands', { method: 'POST', body });
+        toast(`Added ${r.land_code}`); refresh();
+        if (another) { setV({ ...blank(), status: 'New lead', date_added: today(), city: 'Kurunegala', lead_source: v.lead_source }); setSp(new Set()); first.current?.focus(); }
+        else { onClose(); router.push(`/admin/lands/${r.id}`); }
+      }
+    } catch (err) { setError((err as Error).message); }
+    setBusy(false);
+  };
+
+  return (
+    <form noValidate onSubmit={(e) => { e.preventDefault(); save(false); }}>
+      <ModalHead title={land ? `Edit ${land.land_code}` : 'Add a new land'} onClose={onClose} />
+      <div className="modal-body">
+        <fieldset><legend><span className="n">1</span>Owner &amp; lead</legend><div className="grid-3">
+          <div className="field"><label>Owner phone</label><input ref={first} autoFocus value={v.owner_phone} onChange={set('owner_phone')} inputMode="tel" placeholder="07X XXX XXXX" /><span className="hint">Several? Separate with /</span></div>
+          <div className="field"><label>Owner name</label><input value={v.owner_name} onChange={set('owner_name')} /></div>
+          <div className="field"><label>Lead source</label><input value={v.lead_source} onChange={set('lead_source')} placeholder="e.g. December land ad" /></div>
+          <div className="field"><label>Status</label><select value={v.status} onChange={set('status')}>{opts('status', null)}</select></div>
+          <div className="field"><label>Date added</label><input type="date" value={v.date_added} onChange={set('date_added')} /></div>
+          <div className="field"><label>Land ID</label><input value={v.land_code} onChange={set('land_code')} placeholder="Auto (e.g. L013)" /></div>
+        </div></fieldset>
+        <fieldset><legend><span className="n">2</span>Location</legend><div className="grid-3">
+          <div className="field"><label>Road facing</label><select value={v.road_facing} onChange={set('road_facing')}>{opts('road', 'Choose…')}</select></div>
+          <div className="field"><label>Town / area</label><input value={v.town} onChange={set('town')} placeholder="e.g. Millawa" /></div>
+          <div className="field"><label>City</label><input value={v.city} onChange={set('city')} /></div>
+          <div className="field"><label>Exact location / landmark</label><input value={v.location} onChange={set('location')} placeholder="Village, junction, near temple…" /></div>
+          <div className="field"><label>Km from Kurunegala</label><input value={v.distance_km} onChange={set('distance_km')} inputMode="decimal" /></div>
+          <div className="field"><label>Google Maps link</label><input value={v.maps_link} onChange={set('maps_link')} inputMode="url" placeholder="https://maps.app.goo.gl/…" /></div>
+        </div></fieldset>
+        <fieldset><legend><span className="n">3</span>Size &amp; price</legend><div className="grid-3">
+          <div className="field"><label>Perches</label><input value={v.perches} onChange={set('perches')} inputMode="decimal" /></div>
+          <div className="field"><label>Acres (big lands)</label><input value={v.acres} onChange={set('acres')} inputMode="decimal" /><span className="calc">{a ? `Total: ${+tp.toFixed(2)} perches` : ''}</span></div>
+          <div className="field"><label>Per perch price (Rs.)</label><input value={v.price_per_perch} onChange={set('price_per_perch')} inputMode="decimal" placeholder="e.g. 450000" /><span className="calc">{pp ? money(pp, false) : ''}</span></div>
+          <div className="field"><label>Per acre price (Rs.)</label><input value={v.price_per_acre} onChange={set('price_per_acre')} inputMode="decimal" /><span className="calc">{pa ? money(pa, false) : ''}</span></div>
+          <div className="field span-2"><label>Total price (Rs.)</label><input value={v.total_price} onChange={set('total_price')} inputMode="decimal" placeholder="e.g. 12750000 or 12.75 Mn" />
+            <span className={`calc${mismatch ? ' bad' : ''}`}>
+              {mismatch ? <>{money(tot, false)} — doesn&apos;t match size × price ({money(Math.round(expected!), false)}). <a href="#" onClick={useCalc}>Use {money(Math.round(expected!))}</a></>
+                : tot ? `${money(tot, false)}${expected ? ' ✓ matches' : ''}`
+                : expected ? <>Size × price = {money(Math.round(expected), false)} <a href="#" onClick={useCalc}>Use it</a></> : ''}
+            </span></div>
+        </div></fieldset>
+        <fieldset><legend><span className="n">4</span>Property</legend><div className="grid-2">
+          <div className="field"><label>Property type</label><select value={v.property_type} onChange={set('property_type')}>{opts('property_type', 'Choose…')}</select></div>
+          <div className="field"><label>Deed type</label><select value={v.deed_type} onChange={set('deed_type')}>{opts('deed_type', 'Choose…')}</select></div>
+          <div className="field span-all"><label>Selling points</label><div className="sp-picker">
+            {allSp.map((s) => <button key={s} type="button" className={`chip${sp.has(s) ? ' on' : ''}`}
+              onClick={() => setSp((cur) => { const n = new Set(cur); if (n.has(s)) n.delete(s); else n.add(s); return n; })}>{s}</button>)}
+            <button type="button" className="chip add" onClick={addSp}>+ New</button></div></div>
+          <div className="field span-all"><label>Notes</label><textarea rows={3} value={v.notes} onChange={set('notes')} /></div>
+        </div></fieldset>
+        <div className="err-msg">{error}</div>
+      </div>
+      <div className="modal-foot">
+        <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        {!land && <button type="button" className="btn btn-line" disabled={busy} onClick={() => save(true)}>Save &amp; add another</button>}
+        <button type="submit" className="btn btn-primary" disabled={busy}>{land ? 'Save changes' : 'Save land'}</button>
+      </div>
+    </form>
+  );
+}

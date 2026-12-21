@@ -1,0 +1,29 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { ago } from '@/lib/util';
+import type { Activity } from '@/lib/types';
+import { Topbar } from '@/components/admin/Shell';
+import { useApi } from '@/components/staff/Staff';
+import { Empty, Skeleton, v } from '@/components/staff/bits';
+
+export default function ActivityPage() {
+  const { data: rows, error } = useApi<Activity[]>('/api/activity');
+  const router = useRouter();
+  return (
+    <>
+      <Topbar title="Activity log" />
+      <div className="content">
+        {error ? <Empty card title="Could not load this page">{error}</Empty> : !rows ? <Skeleton /> : (
+          <div className="card"><div className="table-wrap"><table className="data">
+            <thead><tr><th>When</th><th>Who</th><th>What</th><th>Land</th><th>Details</th></tr></thead>
+            <tbody className="stagger">{rows.map((a, i) => (
+              <tr key={a.id} style={v({ '--i': i, cursor: a.land_id ? 'pointer' : 'default' })} onClick={() => a.land_id && router.push(`/admin/lands/${a.land_id}`)}>
+                <td className="nowrap small">{ago(a.created_at)}</td><td>{a.user_name || 'System'}</td><td><b>{a.action}</b></td>
+                <td>{a.land_code && <span className="code">{a.land_code}</span>}</td><td className="small" style={{ maxWidth: 480 }}>{a.details || ''}</td>
+              </tr>))}</tbody>
+          </table></div></div>
+        )}
+      </div>
+    </>
+  );
+}

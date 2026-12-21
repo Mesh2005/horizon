@@ -1,0 +1,198 @@
+'use client';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { api, withTransition } from '@/lib/client/api';
+import { ago, fmtDate, money, phones, sizeLabel, splitList, statusClass, titleCase } from '@/lib/util';
+import type { Buyer, LandDetail, MatchResult } from '@/lib/types';
+import { Topbar } from '@/components/admin/Shell';
+import { useLandForm } from '@/components/admin/LandForm';
+import { BuyerMatchRow, PhotoSection, VisitModal } from '@/components/admin/LandParts';
+import Icon from '@/components/staff/Icon';
+import { useFeedback } from '@/components/staff/Feedback';
+import { useApi, useStaff } from '@/components/staff/Staff';
+import { Empty, Skeleton, TelLinks } from '@/components/staff/bits';
+
+type Tab = 'overview' | 'photos' | 'deeds' | 'visits' | 'buyers' | 'website' | 'history';
+type BuyerMatch = MatchResult & { buyer: Buyer };
+const num = (n: number | null) => (n == null ? '' : n.toLocaleString('en-LK'));
+const Fact = ({ k, children }: { k: string; children?: React.ReactNode }) => <div><small>{k}</small><b>{children || '—'}</b></div>;
+
+export default function LandPage() {
+  const { id } = useParams<{ id: string }>();
+  const { data: l, error } = useApi<LandDetail>(`/api/lands/${id}`);
+  const { data: buyers } = useApi<BuyerMatch[]>(`/api/lands/${id}/buyers`);
+  const { me, listValues, refresh } = useStaff();
+  const { toast, confirm, viewPhotos } = useFeedback();
+  const landForm = useLandForm();
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('overview');
+  const [visitOpen, setVisitOpen] = useState(false);
+  const isAdmin = me.role === 'admin';
+
+  if (error) return <><Topbar title="Land" /><div className="content"><Empty card title="Could not load this page">{error}</Empty></div></>;
+  if (!l) return <><Topbar title="Land" /><div className="content"><Skeleton /></div></>;
+
+  const props = l.photos.filter((p) => p.kind === 'property');
+  const deeds = l.photos.filter((p) => p.kind === 'deed');
+  const cover = props.find((p) => p.is_cover) || props[0];
+  const bm = buyers || [];
+  const view = (list: typeof props, i: number) => viewPhotos(list.map((p) => ({ src: `/media/${p.id}` })), i);
+
+  const setStatus = async (status: string) => {
+    try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { status } }); toast('Status: ' + status); refresh(); }
+    catch (err) { toast((err as Error).message, 'err'); }
+  };
+  const delLand = async () => {
+    if (!(await confirm(`Delete ${l.land_code}?`, 'The land, its visits and all its photos will be removed permanently. This cannot be undone.', 'Delete forever', true))) return;
+    await api(`/api/lands/${l.id}`, { method: 'DELETE' }); toast('Land deleted'); refresh(); router.push('/admin/lands');
+  };
+  const delVisit = async (vid: number) => {
+    if (!(await confirm('Delete visit?', 'The visit note will be removed. Its photos stay on the land.', 'Delete', true))) return;
+    await api(`/api/visits/${vid}`, { method: 'DELETE' }); refresh();
+  };
+
+  const tabs: [Tab, string, number?][] = [['overview', 'Overview'], ['photos', 'Photos', props.length], ['deeds', 'Deeds', deeds.length],
+    ['visits', 'Visits', l.visits.length], ['buyers', 'Matching buyers', bm.length], ['website', 'Website'], ['history', 'History']];
+
+  return (
+    <>
+      <Topbar title={`Land ${l.land_code}`}>
+        <Link className="btn btn-ghost" href="/admin/lands"><Icon name="back" />All lands</Link>
+        <button className="btn btn-line" onClick={() => landForm.open(l)}><Icon name="edit" size={16} />Edit</button>
+      </Topbar>
+      <div className="content">
+        <div className="detail-head">
+          {cover ? <img className="cover" src={`/media/${cover.id}`} alt="" /> : <div className="cover"><Icon name="land" size={30} /></div>}
+          <div style={{ minWidth: 0 }}>
+            <h2>{titleCase(l.town || l.location || 'Unknown area')}{l.road_facing && <span className="muted" style={{ fontWeight: 600 }}> · {l.road_facing}</span>}</h2>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="code">{l.land_code}</span>
+              <select className={`status-select ${statusClass(l.status)}`} value={l.status} onChange={(e) => setStatus(e.target.value)}>{listValues('status').map((s) => <option key={s}>{s}</option>)}</select>
+              <b className="mono" style={{ fontSize: '1.1rem' }}>{money(l.total_price)}</b><span className="muted">· {sizeLabel(l.total_perches)}</span>
+              {l.price_check === 'Check price' && <span className="pill warn">Check price</span>}
+              {!!l.is_public && <span className="pill" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}>On website</span>}
+            </div>
+            <div className="small muted" style={{ marginTop: 6 }}>Added {fmtDate(l.date_added)}{l.created_by_name ? ' by ' + l.created_by_name : ''} · Updated {ago(l.updated_at)}{l.updated_by_name ? ' by ' + l.updated_by_name : ''}</div>
+          </div>
+          <div className="actions">
+            {l.owner_phone && <a className="btn btn-primary" href={`tel:${phones(l.owner_phone)[0]?.replace(/\s/g, '')}`}><Icon name="phone" size={16} />Call owner</a>}
+            {l.maps_link && <a className="btn btn-line" href={l.maps_link} target="_blank" rel="noopener"><Icon name="map" size={16} />Map</a>}
+          </div>
+        </div>
+
+        <div className="tabs" role="tablist">
+          {tabs.map(([k, t, n]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => withTransition(() => setTab(k))}>{t}{n !== undefined && <span className="n">{n}</span>}</button>)}
+        </div>
+
+        <div className="fade-in" key={tab}>
+          {tab === 'overview' && (
+            <div className="two-col">
+              <div className="card">
+                <div className="facts">
+                  <Fact k="Owner">{titleCase(l.owner_name)}</Fact><Fact k="Owner phone">{l.owner_phone && <TelLinks phone={l.owner_phone} />}</Fact><Fact k="Lead source">{l.lead_source}</Fact>
+                  <Fact k="Road facing">{l.road_facing}</Fact><Fact k="Town / area">{titleCase(l.town)}</Fact><Fact k="City">{titleCase(l.city)}</Fact>
+                  <Fact k="Exact location">{titleCase(l.location)}</Fact><Fact k="Km from Kurunegala">{l.distance_km != null ? l.distance_km + ' km' : ''}</Fact>
+                  <Fact k="Google Maps">{l.maps_link && <a href={l.maps_link} target="_blank" rel="noopener">Open map ↗</a>}</Fact>
+                  <Fact k="Map pin"><Link href={`/admin?place=${l.id}`}>{l.lat != null ? 'Move pin' : 'Set on map'}</Link></Fact>
+                  <Fact k="Perches">{num(l.perches)}</Fact><Fact k="Acres">{num(l.acres)}</Fact><Fact k="Total perches">{num(l.total_perches)}</Fact>
+                  <Fact k="Per perch price">{l.price_per_perch ? money(l.price_per_perch, false) : ''}</Fact><Fact k="Per acre price">{l.price_per_acre ? money(l.price_per_acre, false) : ''}</Fact>
+                  <Fact k="Total price">{l.total_price ? money(l.total_price, false) : ''}</Fact>
+                  <Fact k="Price check">{l.price_check && <span className={`pill ${l.price_check === 'OK' ? 'ok' : 'warn'}`}>{l.price_check}</span>}</Fact>
+                  <Fact k="Property type">{l.property_type}</Fact><Fact k="Deed type">{l.deed_type}</Fact>
+                </div>
+                {l.selling_points && <div style={{ padding: 16 }}><small className="muted" style={{ fontWeight: 700, fontSize: '.74rem', textTransform: 'uppercase' }}>Selling points</small>
+                  <div className="chips" style={{ marginTop: 8 }}>{splitList(l.selling_points).map((s) => <span key={s} className="pill plain ok">{s}</span>)}</div></div>}
+                {l.notes && <div style={{ padding: '0 16px 16px' }}><small className="muted" style={{ fontWeight: 700, fontSize: '.74rem', textTransform: 'uppercase' }}>Notes</small>
+                  <p style={{ whiteSpace: 'pre-line', margin: '6px 0 0' }}>{l.notes}</p></div>}
+              </div>
+              <div style={{ display: 'grid', gap: 16 }}>
+                <div className="card card-pad"><h3>Quick look</h3>
+                  <div className="counts" style={{ fontSize: '.9rem', gap: 16, flexWrap: 'wrap' }}>
+                    <span><Icon name="visit" size={15} />{props.length} photos</span><span><Icon name="deed" size={15} />{deeds.length} deed photos</span><span><Icon name="pin" size={15} />{l.visits.length} visits</span></div>
+                  {l.visits[0] ? <p className="small" style={{ margin: '12px 0 0' }}>Last visit {fmtDate(l.visits[0].visit_date)} by {l.visits[0].user_name || '—'}</p>
+                    : <p className="small muted" style={{ margin: '12px 0 0' }}>Not visited yet.</p>}
+                  {props.length > 0 && <div className="mini-photos" style={{ marginTop: 12 }}>{props.slice(0, 6).map((p, i) => <img key={p.id} src={`/media/${p.id}`} alt="" onClick={() => view(props, i)} />)}</div>}
+                </div>
+                <div className="card card-pad"><h3>Best buyer matches</h3>
+                  {bm.length ? bm.slice(0, 3).map((m) => <BuyerMatchRow key={m.buyer.id} m={m} />) : <p className="small muted" style={{ margin: 0 }}>No active buyer fits this land yet.</p>}</div>
+                {isAdmin && <button className="btn btn-danger" onClick={delLand}><Icon name="trash" size={16} />Delete this land</button>}
+              </div>
+            </div>
+          )}
+          {tab === 'photos' && <PhotoSection land={l} kind="property" />}
+          {tab === 'deeds' && <PhotoSection land={l} kind="deed" />}
+          {tab === 'visits' && (
+            <div className="card card-pad">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}><h3 style={{ margin: 0 }}>Site visits</h3>
+                <button className="btn btn-primary btn-sm" onClick={() => setVisitOpen(true)}><Icon name="plus" size={15} />Log a visit</button></div>
+              {l.visits.length ? <div className="timeline">{l.visits.map((x) => {
+                const ph = l.photos.filter((p) => p.visit_id === x.id);
+                return (
+                  <div key={x.id} className="tl"><span className="dot" /><div>
+                    <b>{x.user_name || 'Someone'}</b> <span className="when">· {fmtDate(x.visit_date)}</span>
+                    {x.lat != null && <> <a className="small" href={`https://www.google.com/maps?q=${x.lat},${x.lng}`} target="_blank" rel="noopener">GPS ↗</a></>}
+                    <p>{x.notes || 'No notes'}</p>
+                    {ph.length > 0 && <div className="mini-photos">{ph.map((p) => <img key={p.id} src={`/media/${p.id}`} alt="" title={p.kind}
+                      onClick={() => viewPhotos(l.photos.map((q) => ({ src: `/media/${q.id}`, caption: q.kind })), l.photos.findIndex((q) => q.id === p.id))} />)}</div>}
+                    {isAdmin && <button className="btn btn-ghost btn-sm" style={{ marginTop: 6 }} onClick={() => delVisit(x.id)}>Delete visit</button>}
+                  </div></div>
+                );
+              })}</div> : <Empty title="No visits yet">The field team logs visits from the field app.</Empty>}
+            </div>
+          )}
+          {tab === 'buyers' && (
+            <div className="card card-pad"><h3>Buyers whose needs fit this land</h3>
+              {bm.length ? bm.map((m) => <BuyerMatchRow key={m.buyer.id} m={m} />) : <Empty title="No matching buyers">Add buyers in the Buyers page — matches appear here automatically.</Empty>}</div>
+          )}
+          {tab === 'website' && <WebsiteTab land={l} hasWebPhoto={props.some((p) => p.show_public)} hasPhotos={props.length > 0} />}
+          {tab === 'history' && (
+            <div className="card card-pad">{l.activity.length ? <div className="timeline">{l.activity.map((a) => (
+              <div key={a.id} className="tl"><span className="dot" /><div>
+                <b>{a.action}</b> <span className="when">· {a.user_name || 'System'} · {ago(a.created_at)}</span>{a.details && <p className="small">{a.details}</p>}</div></div>
+            ))}</div> : <Empty title="No history" />}</div>
+          )}
+        </div>
+      </div>
+      <VisitModal land={l} open={visitOpen} onClose={() => setVisitOpen(false)} />
+    </>
+  );
+}
+
+function WebsiteTab({ land: l, hasPhotos, hasWebPhoto }: { land: LandDetail; hasPhotos: boolean; hasWebPhoto: boolean }) {
+  const { toast } = useFeedback();
+  const { refresh } = useStaff();
+  const [pub, setPub] = useState(!!l.is_public);
+  const [title, setTitle] = useState(l.public_title || '');
+  const [desc, setDesc] = useState(l.public_description || '');
+  useEffect(() => { setPub(!!l.is_public); }, [l.is_public]);
+
+  const save = async () => {
+    try {
+      await api(`/api/lands/${l.id}`, { method: 'PUT', body: { is_public: pub, public_title: title, public_description: desc } });
+      toast(pub ? 'Published on website' : 'Saved (not on website)'); refresh();
+    } catch (err) { toast((err as Error).message, 'err'); }
+  };
+  const checks: [boolean, string][] = [[hasPhotos, 'Has property photos'], [hasWebPhoto, 'At least one photo marked "Web"'], [!!l.total_price, 'Total price is set'],
+    [!!l.total_perches, 'Size is set'], [l.price_check !== 'Check price', 'Price check is OK'], [!!l.deed_type, 'Deed type is set'], [!['Sold', 'Dropped'].includes(l.status), 'Status is not Sold / Dropped']];
+  return (
+    <div className="two-col">
+      <div className="card card-pad">
+        <h3>Show this land on the public website</h3>
+        <label className="switch" style={{ marginBottom: 18 }}><input type="checkbox" checked={pub} onChange={(e) => setPub(e.target.checked)} /><span className="track" />Published on website</label>
+        <div className="field" style={{ marginBottom: 12 }}><label>Website title</label>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Automatic, e.g. ${sizeLabel(l.total_perches)} Land — ${titleCase(l.town || '')}`} /></div>
+        <div className="field" style={{ marginBottom: 12 }}><label>Description for buyers</label>
+          <textarea rows={6} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Describe the land for buyers. Do not include the owner's name or phone." /></div>
+        <button className="btn btn-primary" onClick={save}>Save website details</button>
+        {!!l.is_public && <> <a className="btn btn-line" href={`/land/${encodeURIComponent(l.land_code)}`} target="_blank">View on website ↗</a></>}
+      </div>
+      <div className="card card-pad"><h3>Before publishing</h3>
+        {checks.map(([ok, t]) => (
+          <div key={t} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '6px 0' }}>
+            <span style={{ color: ok ? 'var(--green)' : 'var(--red)' }}><Icon name={ok ? 'check' : 'x'} size={17} sw={2.6} /></span>{t}</div>))}
+        <p className="small muted">The website never shows the owner&apos;s name, phone, exact location, notes or deed photos.</p>
+      </div>
+    </div>
+  );
+}

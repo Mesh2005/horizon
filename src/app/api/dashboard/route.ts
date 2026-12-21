@@ -1,0 +1,26 @@
+import { all, one } from '@/lib/db';
+import { OFFICE, ok, requireUser, route } from '@/lib/http';
+import type { Dashboard } from '@/lib/types';
+
+export const dynamic = 'force-dynamic';
+
+export const GET = route(async () => {
+  await requireUser(...OFFICE);
+  const data: Dashboard = {
+    byStatus: all('SELECT status, COUNT(*) AS n FROM lands GROUP BY status'),
+    byRoad: all("SELECT COALESCE(road_facing, 'Not set') AS road, COUNT(*) AS n FROM lands GROUP BY road ORDER BY n DESC"),
+    totals: one(`SELECT COUNT(*) AS lands,
+        COALESCE(SUM(CASE WHEN date_added >= date('now', '-7 day') THEN 1 ELSE 0 END), 0) AS week,
+        COALESCE(SUM(CASE WHEN is_public = 1 AND status NOT IN ('Sold','Dropped') THEN 1 ELSE 0 END), 0) AS published,
+        (SELECT COUNT(*) FROM inquiries WHERE status = 'New') AS new_inquiries,
+        (SELECT COUNT(*) FROM buyers WHERE status = 'Active') AS buyers,
+        (SELECT COUNT(*) FROM visits WHERE visit_date >= date('now', '-7 day')) AS visits_week,
+        COALESCE(SUM(CASE WHEN status NOT IN ('Sold','Dropped') THEN total_price END), 0) AS pipeline_value
+      FROM lands`)!,
+    perDay: all("SELECT date_added AS d, COUNT(*) AS n FROM lands WHERE date_added >= date('now', '-29 day') GROUP BY date_added ORDER BY date_added"),
+    recent: all('SELECT id, land_code, town, location, road_facing, status, total_price, total_perches, date_added FROM lands ORDER BY id DESC LIMIT 6'),
+    visits: all(`SELECT v.id, v.visit_date, v.notes, u.name AS user_name, l.id AS land_id, l.land_code, l.town
+      FROM visits v JOIN lands l ON l.id = v.land_id LEFT JOIN users u ON u.id = v.user_id ORDER BY v.id DESC LIMIT 6`),
+  };
+  return ok(data);
+});

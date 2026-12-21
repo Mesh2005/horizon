@@ -1,0 +1,155 @@
+'use client';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { api } from '@/lib/client/api';
+import { fmtDate, money, phones, sizeLabel, statusClass, titleCase, today } from '@/lib/util';
+import type { LandRow, Lists } from '@/lib/types';
+import { Topbar } from '@/components/admin/Shell';
+import { useLandForm } from '@/components/admin/LandForm';
+import { exportCSV, FILTER_LABELS, filterLands, loadFilters, loadSort, QUICK, saveFilters, sortLands, type LandFilters, type SortState } from '@/components/admin/filters';
+import Icon from '@/components/staff/Icon';
+import { useFeedback } from '@/components/staff/Feedback';
+import { useApi, useStaff } from '@/components/staff/Staff';
+import { Empty, Skeleton, StatusPill, TelLinks, v } from '@/components/staff/bits';
+
+const SORT_OPTIONS: [string, string][] = [['id:-1', 'Newest first'], ['id:1', 'Oldest first'], ['total_price:1', 'Price: low → high'], ['total_price:-1', 'Price: high → low'],
+  ['total_perches:-1', 'Size: largest'], ['total_perches:1', 'Size: smallest'], ['price_per_perch:1', 'Per perch: lowest']];
+
+const Thumb = ({ l }: { l: LandRow }) => l.cover_id ? <img className="thumb" src={`/media/${l.cover_id}`} alt="" loading="lazy" /> : <div className="thumb"><Icon name="land" size={18} /></div>;
+
+export default function LandsPage() {
+  const { data, error } = useApi<LandRow[]>('/api/lands');
+  const { listValues } = useStaff();
+  const { toast, confirm } = useFeedback();
+  const landForm = useLandForm();
+  const router = useRouter();
+
+  const [lands, setLands] = useState<LandRow[]>([]);
+  const [f, setF] = useState<LandFilters>({});
+  const [sort, setSort] = useState<SortState>({ key: 'id', dir: -1 });
+  const [panel, setPanel] = useState(false);
+  const [limit, setLimit] = useState(60);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => { setF(loadFilters()); setSort(loadSort()); setReady(true); }, []);
+  useEffect(() => { if (ready) saveFilters(f, sort); }, [f, sort, ready]);
+  useEffect(() => { if (data) setLands(data); }, [data]);
+
+  const fDeferred = useDeferredValue(f);
+  const list = useMemo(() => sortLands(filterLands(lands, fDeferred), sort, listValues('status')), [lands, fDeferred, sort, listValues]);
+  const shown = list.slice(0, limit);
+  const nFilters = Object.keys(f).filter((k) => FILTER_LABELS[k]).length + (f.sp?.length ? 1 : 0);
+
+  const setField = (k: keyof LandFilters, val: string) => setF((cur) => { const n = { ...cur }; if (val.trim()) (n as Record<string, unknown>)[k] = val; else delete n[k]; return n; });
+  const toggleSp = (s: string) => setF((cur) => { const sp = cur.sp || []; return { ...cur, sp: sp.includes(s) ? sp.filter((x) => x !== s) : [...sp, s] }; });
+  const sortBy = (k: string) => setSort((s) => ({ key: k, dir: s.key === k ? (-s.dir as 1 | -1) : k === 'id' ? -1 : 1 }));
+
+  const changeStatus = async (l: LandRow, status: string) => {
+    const old = l.status;
+    setLands((ls) => ls.map((x) => (x.id === l.id ? { ...x, status } : x)));
+    try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { status } }); toast(`${l.land_code} → ${status}`); }
+    catch (err) { toast((err as Error).message, 'err'); setLands((ls) => ls.map((x) => (x.id === l.id ? { ...x, status: old } : x))); }
+  };
+
+  const setPublic = async (l: LandRow, on: boolean) => {
+    const missing = [!l.photo_count && 'photos', !l.total_price && 'a price', !l.total_perches && 'a size'].filter(Boolean);
+    if (on && missing.length && !(await confirm(`List ${l.land_code} on the website?`, `This land has no ${missing.join(', no ')}. Visitors will see it without that.`, 'List it anyway'))) return;
+    const mark = (v: number) => setLands((ls) => ls.map((x) => (x.id === l.id ? { ...x, is_public: v } : x)));
+    mark(on ? 1 : 0);
+    try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { is_public: on } }); toast(on ? `${l.land_code} is on the website` : `${l.land_code} is off the website`); }
+    catch (err) { toast((err as Error).message, 'err'); mark(on ? 0 : 1); }
+  };
+
+  const opts = (name: keyof Lists) => listValues(name).map((x) => <option key={x}>{x}</option>);
+  const Th = ({ k, children, cls }: { k: string; children: React.ReactNode; cls?: string }) =>
+    <th className={`${cls || ''}${sort.key === k ? ' sorted' : ''}`} onClick={() => sortBy(k)}>{children} <span className="arr">↕</span></th>;
+
+  return (
+    <>
+      <Topbar title="Lands">
+        <button className="btn btn-line" title="Download the filtered list" onClick={() => { exportCSV(list, today()); toast(`Exported ${list.length} lands`); }}><Icon name="download" /><span className="hide-sm">Export</span></button>
+        <button className="btn btn-primary" onClick={() => landForm.open()}><Icon name="plus" />Add land</button>
+      </Topbar>
+      <div className="content">
+        {error ? <Empty card title="Could not load this page">{error}</Empty> : !data ? <Skeleton /> : <>
+          <div className="toolbar">
+            <label className="search field" style={{ gap: 0 }}><Icon name="search" size={17} />
+              <input className="input" placeholder="Search ID, owner, phone, area, notes…" value={f.q || ''} autoComplete="off" onChange={(e) => { setField('q', e.target.value); setLimit(60); }} /></label>
+            <button className="btn btn-line" onClick={() => setPanel((p) => !p)}><Icon name="filter" size={16} />Filters {nFilters > 0 && <span className="pill plain ok">{nFilters}</span>}</button>
+            <select className="input" style={{ width: 'auto' }} value={`${sort.key}:${sort.dir}`} onChange={(e) => { const [k, d] = e.target.value.split(':'); setSort({ key: k, dir: +d as 1 | -1 }); }}>
+              {SORT_OPTIONS.map(([val, t]) => <option key={val} value={val}>{t}</option>)}
+            </select>
+          </div>
+          <div className="quick">{QUICK.map(([val, t]) => <button key={t} className={`chip${(f.quick || '') === val ? ' on' : ''}`} onClick={() => setField('quick', val)}>{t}</button>)}</div>
+          {panel && (
+            <div className="card filter-panel">
+              <div className="field"><label>Property type</label><select value={f.type || ''} onChange={(e) => setField('type', e.target.value)}><option value="">Any</option>{opts('property_type')}</select></div>
+              <div className="field"><label>Road facing</label><select value={f.road || ''} onChange={(e) => setField('road', e.target.value)}><option value="">Any</option>{opts('road')}</select></div>
+              <div className="field"><label>Size (perches)</label><div className="range">
+                <input inputMode="decimal" placeholder="Min" value={f.smin || ''} onChange={(e) => setField('smin', e.target.value)} />
+                <input inputMode="decimal" placeholder="Max" value={f.smax || ''} onChange={(e) => setField('smax', e.target.value)} /></div></div>
+              <div className="field"><label>Total price (Rs. Mn)</label><div className="range">
+                <input inputMode="decimal" placeholder="Min" value={f.pmin || ''} onChange={(e) => setField('pmin', e.target.value)} />
+                <input inputMode="decimal" placeholder="Max" value={f.pmax || ''} onChange={(e) => setField('pmax', e.target.value)} /></div></div>
+              <div className="field"><label>Status</label><select value={f.status || ''} onChange={(e) => setField('status', e.target.value)}><option value="">Any</option>{opts('status')}</select></div>
+              <div className="field"><label>Deed type</label><select value={f.deed || ''} onChange={(e) => setField('deed', e.target.value)}><option value="">Any</option>{opts('deed_type')}</select></div>
+              <div className="field"><label>Town / area</label><input value={f.town || ''} onChange={(e) => setField('town', e.target.value)} placeholder="e.g. Millawa" /></div>
+              <div className="field"><label>Max per perch (Rs.)</label><input inputMode="numeric" placeholder="e.g. 500000" value={f.ppmax || ''} onChange={(e) => setField('ppmax', e.target.value)} /></div>
+              <div className="field"><label>Max km from Kurunegala</label><input inputMode="decimal" value={f.dist || ''} onChange={(e) => setField('dist', e.target.value)} /></div>
+              <div className="field"><label>Lead source</label><input value={f.source || ''} onChange={(e) => setField('source', e.target.value)} placeholder="e.g. facebook" /></div>
+              <div className="field"><label>Added from</label><input type="date" value={f.from || ''} onChange={(e) => setField('from', e.target.value)} /></div>
+              <div className="field"><label>Added to</label><input type="date" value={f.to || ''} onChange={(e) => setField('to', e.target.value)} /></div>
+              <div className="field sp-chips"><label>Must have (selling points)</label><div className="chips">
+                {listValues('selling_point').map((s) => <button key={s} className={`chip${(f.sp || []).includes(s) ? ' on' : ''}`} onClick={() => toggleSp(s)}>{s}</button>)}</div></div>
+              <div className="span-all" style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn btn-ghost btn-sm" onClick={() => setF({})}>Clear all filters</button></div>
+            </div>
+          )}
+          <div className="active-filters">
+            {Object.entries(f).filter(([k]) => FILTER_LABELS[k]).map(([k, val]) => <button key={k} onClick={() => setField(k as keyof LandFilters, '')}>{FILTER_LABELS[k]}: {String(val)} ✕</button>)}
+            {(f.sp || []).map((s) => <button key={s} onClick={() => toggleSp(s)}>Has: {s} ✕</button>)}
+          </div>
+          <div className="card">
+            <div className="table-wrap lands"><table className="data">
+              <thead><tr>
+                <th style={{ width: '1%' }} /><Th k="id">Land</Th><Th k="town">Area</Th><Th k="road_facing">Road</Th><Th k="total_perches">Size</Th>
+                <Th k="total_price">Price</Th><th className="opt">Type / deed</th><Th k="status">Status</Th><Th k="owner">Owner</Th><Th k="visits" cls="opt-wide">Visits</Th><th style={{ cursor: 'default' }}>Website</th><th style={{ cursor: 'default' }}><span className="sr-only">Actions</span></th>
+              </tr></thead>
+              <tbody className="stagger">
+                {shown.length ? shown.map((l, i) => (
+                  <tr key={l.id} style={v({ '--i': i })} onClick={(e) => { if (!(e.target as HTMLElement).closest('select, a, button, label')) router.push(`/admin/lands/${l.id}`); }}>
+                    <td><Thumb l={l} /></td>
+                    <td><div className="cell-main">{l.land_code}</div><div className="cell-sub nowrap">{fmtDate(l.date_added)}</div></td>
+                    <td><div className="cell-main">{titleCase(l.town || '—')}</div><div className="cell-sub">{[l.location && l.location.toLowerCase() !== l.town?.toLowerCase() ? titleCase(l.location) : '', l.distance_km != null ? `${l.distance_km} km away` : ''].filter(Boolean).join(', ')}</div></td>
+                    <td className="nowrap">{l.road_facing || '—'}</td>
+                    <td className="nowrap mono">{sizeLabel(l.total_perches)}</td>
+                    <td className="nowrap"><div className="cell-main mono">{money(l.total_price)}</div><div className="cell-sub mono">{l.price_per_perch ? money(l.price_per_perch, false) + '/P' : ''}</div>
+                      {l.price_check === 'Check price' && <span className="pill warn plain" title="Size × per perch price does not match total price">Check price</span>}</td>
+                    <td className="opt"><div>{l.property_type || '—'}</div><div className="cell-sub">{l.deed_type || ''}</div></td>
+                    <td><select className={`status-select ${statusClass(l.status)}`} aria-label="Status" value={l.status} onChange={(e) => changeStatus(l, e.target.value)}>{opts('status')}</select></td>
+                    <td>{l.owner_name && <div className="cell-main">{titleCase(l.owner_name)}</div>}<div className="cell-sub nowrap" title={l.owner_phone || ''}><TelLinks phone={phones(l.owner_phone)[0]} />{phones(l.owner_phone).length > 1 && ` +${phones(l.owner_phone).length - 1}`}</div></td>
+                    <td className="opt-wide"><div className="counts"><span title="Visits"><Icon name="pin" size={13} />{l.visit_count}</span><span title="Photos"><Icon name="visit" size={13} />{l.photo_count}</span><span title="Deed photos"><Icon name="deed" size={13} />{l.deed_count}</span></div></td>
+                    <td><label className="switch web-switch" title={l.is_public ? 'Listed on the website' : 'Not on the website'}><input type="checkbox" aria-label={`Show ${l.land_code} on the website`} checked={!!l.is_public} onChange={(e) => setPublic(l, e.target.checked)} /><span className="track" /></label></td>
+                    <td><div className="row-actions"><button className="btn btn-line btn-sm" onClick={() => landForm.open(l)}><Icon name="edit" size={14} />Edit</button></div></td>
+                  </tr>
+                )) : <tr><td colSpan={12}><Empty title="No lands match">Try removing some filters.</Empty></td></tr>}
+              </tbody>
+            </table></div>
+            <div className="land-cards" style={{ padding: 10 }}>
+              {shown.length ? shown.map((l, i) => (
+                <Link key={l.id} className="card land-card fade-in" style={{ animationDelay: `${Math.min(i, 15) * 25}ms` }} href={`/admin/lands/${l.id}`}><Thumb l={l} />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}><b>{l.land_code} · {titleCase(l.town || l.location || '')}</b><StatusPill s={l.status} /></div>
+                    <div className="small muted">{l.road_facing || ''} · {sizeLabel(l.total_perches)} · <b style={{ color: 'var(--ink)' }}>{money(l.total_price)}</b></div>
+                    <div className="small">{titleCase(l.owner_name || '')} {l.owner_phone || ''}</div></div>
+                </Link>
+              )) : <Empty title="No lands match" />}
+            </div>
+            <div className="pager"><span>Showing {shown.length} of {list.length} (total {lands.length})</span>
+              {list.length > shown.length && <button className="btn btn-line btn-sm" onClick={() => setLimit((n) => n + 60)}>Show more</button>}</div>
+          </div>
+        </>}
+      </div>
+    </>
+  );
+}

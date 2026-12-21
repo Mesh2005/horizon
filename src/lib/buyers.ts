@@ -1,0 +1,30 @@
+import 'server-only';
+import { all } from './db';
+import { matchLand } from './matching';
+import { clean, parseLKR, parseNum, priceCheck } from './util';
+import type { Buyer, Land, LandRow, MatchResult } from './types';
+
+export function sanitizeBuyer(b: Record<string, unknown>) {
+  const list = (v: unknown) => (Array.isArray(v) ? v.join(', ') : v);
+  return {
+    name: clean(b.name, 100), phone: clean(b.phone, 40), email: clean(b.email, 120),
+    budget_min: parseLKR(b.budget_min), budget_max: parseLKR(b.budget_max),
+    perches_min: parseNum(b.perches_min), perches_max: parseNum(b.perches_max),
+    property_types: clean(list(b.property_types), 200), areas: clean(b.areas, 300),
+    max_distance_km: parseNum(b.max_distance_km), must_have: clean(list(b.must_have), 500),
+    status: clean(b.status, 30) || 'Active', source: clean(b.source, 100), notes: clean(b.notes, 5000),
+  };
+}
+
+export type BuyerMatch = MatchResult & { land: Land & { cover_id: number | null; price_check: LandRow['price_check'] } };
+
+export function matchesFor(buyer: Buyer, limit = 30): BuyerMatch[] {
+  const lands = all<Land & { cover_id: number | null }>(`SELECT l.*, (SELECT id FROM photos p WHERE p.land_id = l.id AND p.kind = 'property'
+    ORDER BY is_cover DESC, id LIMIT 1) AS cover_id FROM lands l`);
+  const out: BuyerMatch[] = [];
+  for (const l of lands) {
+    const m = matchLand(buyer, l);
+    if (m && m.pct >= 40) out.push({ ...m, land: { ...l, price_check: priceCheck(l) } });
+  }
+  return out.sort((a, b) => b.pct - a.pct).slice(0, limit);
+}

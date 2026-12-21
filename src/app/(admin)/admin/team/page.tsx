@@ -1,0 +1,75 @@
+'use client';
+import { useEffect, useState, type FormEvent } from 'react';
+import { api } from '@/lib/client/api';
+import type { TeamMember } from '@/lib/types';
+import { Topbar } from '@/components/admin/Shell';
+import Icon from '@/components/staff/Icon';
+import Modal, { ModalHead } from '@/components/staff/Modal';
+import { useFeedback } from '@/components/staff/Feedback';
+import { useApi, useStaff } from '@/components/staff/Staff';
+import { Empty, Skeleton, v } from '@/components/staff/bits';
+
+const ROLE: Record<string, string> = { admin: 'Admin — everything', office: 'Office — leads, lands, buyers', field: 'Field — visits & photos only' };
+
+export default function TeamPage() {
+  const { data: users, error } = useApi<TeamMember[]>('/api/users');
+  const [edit, setEdit] = useState<{ open: boolean; user?: TeamMember }>({ open: false });
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(location.origin), []);
+  return (
+    <>
+      <Topbar title="Team"><button className="btn btn-primary" onClick={() => setEdit({ open: true })}><Icon name="plus" />Add team member</button></Topbar>
+      <div className="content">
+        {error ? <Empty card title="Could not load this page">{error}</Empty> : !users ? <Skeleton /> : <>
+          <div className="card"><div className="table-wrap"><table className="data">
+            <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Lands added</th><th>Visits</th><th>Status</th><th /></tr></thead>
+            <tbody className="stagger">{users.map((u, i) => (
+              <tr key={u.id} style={v({ '--i': i, cursor: 'default' })}>
+                <td><div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div className="avatar" style={{ width: 32, height: 32 }}>{u.name[0]?.toUpperCase()}</div>
+                  <div><div className="cell-main">{u.name}</div><div className="cell-sub">{u.phone || ''}</div></div></div></td>
+                <td>{u.username}</td><td>{ROLE[u.role]}</td><td>{u.lands_added}</td><td>{u.visits}</td>
+                <td><span className={`pill${u.active ? ' ok' : ''}`}>{u.active ? 'Active' : 'Turned off'}</span></td>
+                <td><button className="btn btn-line btn-sm" onClick={() => setEdit({ open: true, user: u })}>Edit</button></td>
+              </tr>))}</tbody></table></div></div>
+          <p className="small muted">Field staff open <b>{origin}/field</b> on their phones. Every change is recorded with the person&apos;s name in the activity log.</p>
+        </>}
+      </div>
+      <Modal open={edit.open} onClose={() => setEdit({ open: false })}>
+        {edit.open && <UserForm user={edit.user} onClose={() => setEdit({ open: false })} />}
+      </Modal>
+    </>
+  );
+}
+
+function UserForm({ user: u, onClose }: { user?: TeamMember; onClose: () => void }) {
+  const { refresh } = useStaff();
+  const { toast } = useFeedback();
+  const [pw, setPw] = useState('');
+  const [error, setError] = useState('');
+  const gen = () => setPw(Array.from(crypto.getRandomValues(new Uint8Array(10)), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''));
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const body: Record<string, unknown> = Object.fromEntries(fd);
+    if (u) body.active = fd.get('active') === 'on';
+    try { await api(u ? `/api/users/${u.id}` : '/api/users', { method: u ? 'PUT' : 'POST', body }); toast('Saved'); refresh(); onClose(); }
+    catch (err) { setError((err as Error).message); }
+  };
+  return (
+    <form onSubmit={submit}>
+      <ModalHead title={u ? `Edit ${u.name}` : 'Add team member'} onClose={onClose} />
+      <div className="modal-body"><div className="grid-2">
+        <div className="field"><label>Full name</label><input name="name" defaultValue={u?.name} required autoFocus /></div>
+        <div className="field"><label>Phone</label><input name="phone" defaultValue={u?.phone || ''} /></div>
+        <div className="field"><label>Username</label><input name="username" defaultValue={u?.username} disabled={!!u} required={!u} autoCapitalize="none" /></div>
+        <div className="field"><label>Role</label><select name="role" defaultValue={u?.role || 'field'}>{Object.entries(ROLE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
+        <div className="field span-all"><label>{u ? 'New password (leave empty to keep)' : 'Password'}</label>
+          <div style={{ display: 'flex', gap: 8 }}><input name="password" value={pw} onChange={(e) => setPw(e.target.value)} required={!u} autoComplete="new-password" />
+            <button type="button" className="btn btn-line" onClick={gen}>Generate</button></div>
+          <span className="hint">At least 8 characters. Share it with the person privately.</span></div>
+        {u && <label className="switch span-all"><input type="checkbox" name="active" defaultChecked={!!u.active} /><span className="track" />Account active (turn off when someone leaves)</label>}
+      </div><div className="err-msg">{error}</div></div>
+      <div className="modal-foot"><button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary" type="submit">Save</button></div>
+    </form>
+  );
+}
