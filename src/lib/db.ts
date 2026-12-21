@@ -16,6 +16,22 @@ export const usesSupabase = process.env.DATABASE === 'supabase' || onVercel;
 
 export class NotConnected extends Error {}
 
+/** A server setting without what often slips in when pasting: spaces, quotes, or the name itself. */
+export const setting = (name: string) => (process.env[name] || '').trim().replace(new RegExp(`^${name}\\s*=\\s*`), '').replace(/^(["'])(.*)\1$/, '$2').trim();
+
+/** Says in plain words why the database cannot be opened, never showing an address or password. Null for any other error. */
+export function connectionProblem(e: unknown): string | null {
+  const x = e as { code?: string; message?: string } | null, code = x?.code || '', text = x?.message || '';
+  if (e instanceof NotConnected) return text;
+  if (code === '28P01' || /password authentication|SASL/i.test(text)) return 'The database password in DATABASE_URL is wrong.';
+  if (/tenant|user not found/i.test(text)) return 'DATABASE_URL points to a project or region that does not exist.';
+  if (code === 'ERR_INVALID_URL' || /invalid url|URI malformed/i.test(text)) return 'DATABASE_URL is not a complete address.';
+  if (['ENOTFOUND', 'ENETUNREACH', 'EHOSTUNREACH', 'EAI_AGAIN', 'EADDRNOTAVAIL', 'ECONNREFUSED', 'CONNECT_TIMEOUT', 'ETIMEDOUT'].includes(code)) return `The address in DATABASE_URL cannot be reached (${code}).`;
+  if (code === '42P01') return 'The database is empty. Is DATABASE_URL from the right project?';
+  if (code === '3D000') return 'DATABASE_URL names a database that does not exist.';
+  return null;
+}
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -148,11 +164,15 @@ export function toPostgres(sql: string): string {
 }
 
 function supabaseEngine(): Engine {
-  let url = process.env.DATABASE_URL || '';
+  let url = setting('DATABASE_URL');
   // Vercel runs many short copies of the server. Supabase's port 6543 is made for that; 5432 would run out of connections.
   if (onVercel) url = url.replace(/(\.pooler\.supabase\.com):5432\b/, '$1:6543');
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-  if (!url || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) throw new NotConnected('Supabase is on, but these settings are missing (.env here, Environment Variables on Vercel): DATABASE_URL, SUPABASE_URL or SUPABASE_SECRET_KEY.');
+  const missing = ['DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_SECRET_KEY'].filter((k) => !setting(k));
+  if (missing.length) throw new NotConnected(`Missing server settings: ${missing.join(', ')}.`);
+  if (/\[?YOUR-(DATABASE-)?PASSWORD\]?/i.test(url)) throw new NotConnected('DATABASE_URL still has the example password in it.');
+  if (!/^postgres(ql)?:\/\//.test(url)) throw new NotConnected('DATABASE_URL must start with postgresql://');
+  if (/@db\.[a-z0-9]+\.supabase\.co/.test(url) && onVercel) throw new NotConnected('DATABASE_URL is the direct address. Vercel needs the Session pooler address.');
   const number = { to: 20, from: [20, 1700], serialize: (x: number) => String(x), parse: (x: string) => Number(x) };
   const sql = postgres(url, {
     max: Number(process.env.DB_POOL) || (onVercel ? 3 : 6), idle_timeout: onVercel ? 20 : 0, max_lifetime: 1800, connect_timeout: 15, ssl: local ? false : 'require',

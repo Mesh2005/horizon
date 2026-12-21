@@ -2,7 +2,7 @@ import 'server-only';
 // Uploaded photos: a private Supabase Storage bucket, or the data/uploads folder while the system runs locally.
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { DATA_DIR, UPLOAD_DIR, usesSupabase } from './db';
+import { DATA_DIR, setting, UPLOAD_DIR, usesSupabase } from './db';
 
 export const BUCKET = 'horizon-photos';
 export const TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif' };
@@ -10,7 +10,7 @@ const CACHE = path.join(DATA_DIR, 'cache');
 const safe = (name: string) => path.basename(name);
 
 async function storage(name: string, init: RequestInit = {}) {
-  const key = process.env.SUPABASE_SECRET_KEY!, base = process.env.SUPABASE_URL!.replace(/\/+$/, '');
+  const key = setting('SUPABASE_SECRET_KEY'), base = setting('SUPABASE_URL').replace(/\/+$/, '');
   return fetch(`${base}/storage/v1/object/${BUCKET}/${safe(name)}`, { ...init, cache: 'no-store', signal: AbortSignal.timeout(60_000), headers: { ...init.headers, apikey: key, Authorization: `Bearer ${key}` } });
 }
 

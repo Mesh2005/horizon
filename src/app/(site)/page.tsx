@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { DEFAULT_SETTINGS, getSettings } from '@/lib/db';
+import { connectionProblem, DEFAULT_SETTINGS, getSettings } from '@/lib/db';
 import { publicLands, publicStats } from '@/lib/publicLand';
 import SiteProvider from '@/components/site/SiteProvider';
 import Nav from '@/components/site/Nav';
@@ -37,7 +37,7 @@ const v = (o: Record<string, string | number>) => o as CSSProperties;
 export default async function Home() {
   // Without a database the website still opens, only without listings
   const [settings, lands, stats] = await Promise.all([getSettings(), publicLands(), publicStats()])
-    .catch((e: Error) => { console.error('Home page without database:', e.message); return [DEFAULT_SETTINGS, [], null] as const; });
+    .catch((e: Error) => { console.error('Home page without database:', connectionProblem(e) ?? e.message); return [DEFAULT_SETTINGS, [], null] as const; });
   const contacts = contactItems(settings);
 
   return (

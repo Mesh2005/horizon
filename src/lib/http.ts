@@ -1,6 +1,6 @@
 import 'server-only';
 import { currentUser } from './auth';
-import { NotConnected } from './db';
+import { connectionProblem } from './db';
 import type { Role, SessionUser } from './types';
 
 export class HttpError extends Error {
@@ -42,9 +42,11 @@ export function route<P = Record<string, string>>(fn: (req: Request, params: P) 
       return await fn(req, (await ctx?.params) ?? ({} as P));
     } catch (e) {
       if (e instanceof HttpError) return fail(e.message, e.status);
-      if (e instanceof NotConnected) { console.error(e.message); return fail('The database is not connected yet. Add the Supabase values to the server settings.', 503); }
+      const why = connectionProblem(e);
+      if (why) { console.error('Database:', why); return fail(`The database is not connected. ${why}`, 503); }
       console.error(e);
-      return fail('Something went wrong on the server.', 500);
+      const code = (e as { code?: unknown } | null)?.code; // a short code such as 57014 helps to find the cause and reveals nothing
+      return fail('Something went wrong on the server.' + (typeof code === 'string' && /^[A-Z0-9_]{3,40}$/.test(code) ? ` (${code})` : ''), 500);
     }
   };
 }
