@@ -49,9 +49,9 @@ export default function InquiriesPage() {
               <div key={i.id} className="card card-pad" style={v({ '--i': n })}>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 240 }}>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><b style={{ fontSize: '1.05rem' }}>{i.name}</b>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><b style={{ fontSize: '1.05rem' }}>{i.name || 'Land owner'}</b>
                       <span className={`pill ${KIND[i.kind][1]}`}>{KIND[i.kind][0]}</span><span className="small muted">{ago(i.created_at)}</span></div>
-                    <div style={{ marginTop: 4 }}><TelLinks phone={i.phone} />{i.email && <> · <a href={`mailto:${i.email}`}>{i.email}</a></>}</div>
+                    <div style={{ marginTop: 4 }}>{i.phone ? <TelLinks phone={i.phone} /> : <span className="small muted">Only the super admin sees the name and phone</span>}{i.email && <> · <a href={`mailto:${i.email}`}>{i.email}</a></>}</div>
                     <div className="small" style={{ marginTop: 8, display: 'flex', gap: 14, flexWrap: 'wrap', color: 'var(--ink-2)' }}>
                       {i.land_code && <span>Listing: <b>{i.land_code}</b></span>}{i.area && <span>Area: <b>{i.area}</b></span>}
                       {i.property_type && <span>Type: <b>{i.property_type}</b></span>}{i.perches ? <span>Size: <b>{i.perches} P</b></span> : null}

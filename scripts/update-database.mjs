@@ -1,4 +1,4 @@
-// Adds tables that a newer version of Horizon needs to your Supabase project. It only adds: no row is changed or removed.
+// Adds tables and columns that a newer version of Horizon needs to your Supabase project. It only adds: no row is changed or removed.
 import fs from 'node:fs';
 import postgres from 'postgres';
 
@@ -17,6 +17,7 @@ try {
     if (await count(tx) !== before) throw new Error('the number of rows changed, so everything was undone.');
     const [t] = await tx`SELECT c.relrowsecurity AS locked FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'match_alerts'`;
     if (!t?.locked) throw new Error('the new table is not locked for outsiders, so everything was undone.');
+    if (!(await tx`SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'is_super'`).length) throw new Error('the super admin column is missing, so everything was undone.');
     console.log('Your data is unchanged: ' + before);
   });
   console.log('Done. The database is ready for the new version.');

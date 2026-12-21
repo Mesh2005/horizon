@@ -55,11 +55,11 @@ export async function currentUser(): Promise<SessionUser | null> {
   if (!token) return null;
   const hash = sha(token), hit = known.get(hash);
   if (hit && hit.until > Date.now()) return hit.user;
-  const row = await one<SessionUser & { active: number; expires_at: number }>(
-    `SELECT u.id, u.name, u.username, u.role, u.active, s.expires_at
+  const row = await one<Omit<SessionUser, 'super'> & { active: number; is_super?: number; expires_at: number }>(
+    `SELECT u.*, s.expires_at
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`, hash);
   if (!row || !row.active || row.expires_at <= Date.now()) return null;
-  const user = { id: row.id, name: row.name, username: row.username, role: row.role as Role };
+  const user: SessionUser = { id: row.id, name: row.name, username: row.username, role: row.role as Role, super: row.role === 'admin' && row.is_super === 1 };
   if (known.size > 500) known.clear();
   known.set(hash, { user, until: Math.min(Date.now() + 20_000, row.expires_at) });
   return user;

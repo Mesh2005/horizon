@@ -72,12 +72,12 @@ export function sortLands(list: LandRow[], s: SortState, statuses: string[]): La
   return [...list].sort((a, b) => { const x = fn(a), y = fn(b); return (x > y ? 1 : x < y ? -1 : 0) * s.dir; });
 }
 
-export function exportCSV(list: LandRow[], day: string) {
-  const cols: [string, keyof LandRow][] = [['Land ID', 'land_code'], ['Road facing', 'road_facing'], ['Perches', 'perches'], ['Acres', 'acres'], ['Total perches', 'total_perches'],
+export function exportCSV(list: LandRow[], day: string, owners: boolean) {
+  const cols = ([['Land ID', 'land_code'], ['Road facing', 'road_facing'], ['Perches', 'perches'], ['Acres', 'acres'], ['Total perches', 'total_perches'],
     ['Per perch price (LKR)', 'price_per_perch'], ['Per Acres Price (LKR)', 'price_per_acre'], ['Total price (LKR)', 'total_price'], ['Property type', 'property_type'],
     ['Deed type', 'deed_type'], ['Km from Kurunegala', 'distance_km'], ['Town / area', 'town'], ['City', 'city'], ['Owner name', 'owner_name'], ['Owner phone', 'owner_phone'],
     ['Exact location / area', 'location'], ['Google Maps link', 'maps_link'], ['Selling points', 'selling_points'], ['Status', 'status'], ['Date added', 'date_added'],
-    ['Lead source', 'lead_source'], ['Price check', 'price_check'], ['Notes', 'notes'], ['Visits', 'visit_count'], ['Photos', 'photo_count'], ['On website', 'is_public']];
+    ['Lead source', 'lead_source'], ['Price check', 'price_check'], ['Notes', 'notes'], ['Visits', 'visit_count'], ['Photos', 'photo_count'], ['On website', 'is_public']] as [string, keyof LandRow][]).filter(([, k]) => owners || !k.startsWith('owner_'));
   const q = (v: unknown) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   // Zero-width space keeps Excel from turning phone numbers into numbers.
   const csv = [cols.map((c) => c[0]).join(','), ...list.map((l) => cols.map(([, k]) => q(k === 'owner_phone' && l[k] ? '\u200B' + l[k] : l[k])).join(','))].join('\n');

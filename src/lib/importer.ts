@@ -42,7 +42,7 @@ const normalizeCode = (v?: string) => {
 
 export interface ImportResult { added: number; updated: number; skipped: number; errors: string[] }
 
-export async function importRows(rows: string[][], opts: { userId?: number; updateExisting?: boolean } = {}): Promise<ImportResult> {
+export async function importRows(rows: string[][], opts: { userId?: number; updateExisting?: boolean; seesOwner?: boolean } = {}): Promise<ImportResult> {
   if (!rows.length) return { added: 0, updated: 0, skipped: 0, errors: ['The file is empty.'] };
   const cols = rows[0].map((h) => HEADER_MAP[String(h).trim().toLowerCase()] || null);
   if (!cols.includes('land_code') && !cols.includes('owner_phone')) {
@@ -64,7 +64,7 @@ export async function importRows(rows: string[][], opts: { userId?: number; upda
         const existing = d.land_code ? await one<{ id: number }>('SELECT id FROM lands WHERE land_code = ?', String(d.land_code)) : undefined;
         if (existing) {
           if (!opts.updateExisting) { skipped++; return; }
-          const keys = Object.keys(d).filter((k) => k !== 'land_code');
+          const keys = Object.keys(d).filter((k) => k !== 'land_code' && (opts.seesOwner || !k.startsWith('owner_')));
           const cur = (await one<{ perches: number | null; acres: number | null }>('SELECT perches, acres FROM lands WHERE id = ?', existing.id))!;
           const p = ('perches' in d ? d.perches : cur.perches) as number | null;
           const a = ('acres' in d ? d.acres : cur.acres) as number | null;

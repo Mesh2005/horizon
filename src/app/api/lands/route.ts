@@ -1,6 +1,7 @@
 import { all, one } from '@/lib/db';
 import { body, fail, ok, requireUser, route } from '@/lib/http';
 import { codeTaken, insertLand, LIST_SQL, logActivity, sanitizeLand, withCheck } from '@/lib/lands';
+import { hideOwner } from '@/lib/owner';
 import { locatePending } from '@/lib/locate';
 import { findMatches } from '@/lib/alerts';
 import type { LandRow } from '@/lib/types';
@@ -8,8 +9,8 @@ import type { LandRow } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export const GET = route(async () => {
-  await requireUser();
-  return ok((await all<Omit<LandRow, 'price_check'>>(LIST_SQL + ' ORDER BY l.id DESC')).map(withCheck));
+  const u = await requireUser();
+  return ok((await all<Omit<LandRow, 'price_check'>>(LIST_SQL + ' ORDER BY l.id DESC')).map((l) => withCheck(hideOwner(u, l))));
 });
 
 export const POST = route(async (req) => {

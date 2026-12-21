@@ -39,6 +39,14 @@ Every change is saved in the activity log with the person's name.
 - Owner names, phone numbers, exact locations and notes **never** go to the public website or the public API.
 - Deed photos are never public. Property photos are public only when "show on website" is on and the land is published and not Sold or Dropped.
 
+## Super admin
+
+Only a super admin sees the name and phone number of land owners: on lands, in the activity log, in the export and on "wants to sell" inquiries. Everyone else can enter the owner of a new land, but not see or change it afterwards. Only a super admin can change a super admin account.
+
+To create one, or to set a new password for one, run `npm run super-admin` and type the password. The username is `sadmin`; for another one use `npm run super-admin -- name`.
+
+Deed photos and notes stay visible to staff, so do not write owner details in notes.
+
 ## Buyer matches
 
 Every new or changed land is checked against all active buyers, and every new or changed buyer against all lands that are not Sold or Dropped. A pair that scores 70% or more appears under the bell in the office, with a message for everyone who has the office open. Pairs that no longer fit are removed.

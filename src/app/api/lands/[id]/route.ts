@@ -2,6 +2,7 @@ import { all, one, run } from '@/lib/db';
 import { removePhoto } from '@/lib/files';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 import { codeTaken, LAND_LABELS, LIST_SQL, logActivity, sanitizeLand, withCheck } from '@/lib/lands';
+import { hideInLog, hideOwner, OWNER_FIELDS } from '@/lib/owner';
 import { locatePending } from '@/lib/locate';
 import { findMatches, MATCH_FIELDS } from '@/lib/alerts';
 import { totalPerches } from '@/lib/util';
@@ -20,7 +21,7 @@ export const GET = route<P>(async (_req, { id }) => {
     u.role === 'field' ? [] : all<Activity>(`SELECT a.*, u.name AS user_name FROM activity a
     LEFT JOIN users u ON u.id = a.user_id WHERE a.land_id = ? ORDER BY a.id DESC LIMIT 50`, n)]);
   if (!l) return fail('Land not found.', 404);
-  return ok({ ...withCheck(l), photos, visits, activity });
+  return ok({ ...withCheck(hideOwner(u, l)), photos, visits, activity: hideInLog(u, activity) });
 });
 
 export const PUT = route<P>(async (req, { id }) => {
@@ -28,6 +29,7 @@ export const PUT = route<P>(async (req, { id }) => {
   const old = await one<Land>('SELECT * FROM lands WHERE id = ?', Number(id));
   if (!old) return fail('Land not found.', 404);
   const data = sanitizeLand(await body(req));
+  if (!u.super) for (const k of OWNER_FIELDS) delete data[k]; // they cannot see it, so they cannot change or empty it
   if ('land_code' in data && !data.land_code) delete data.land_code;
   if (data.land_code !== old.land_code && await codeTaken(data.land_code, old.id)) return fail(`Land ID ${data.land_code} is already used.`);
   if ('status' in data && !data.status) delete data.status;

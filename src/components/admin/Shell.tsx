@@ -67,7 +67,7 @@ export default function Shell({ children }: { children: ReactNode }) {
             <PlayMotion className="nav-item play-side" />
             <div className="me">
               <div className="avatar">{(me.name[0] || '?').toUpperCase()}</div>
-              <div style={{ minWidth: 0 }}><b>{me.name}</b><small>{me.role}</small></div>
+              <div style={{ minWidth: 0 }}><b>{me.name}</b><small>{me.super ? 'super admin' : me.role}</small></div>
               <button className="icon-btn" title="Change password" onClick={() => setPwOpen(true)}><Icon name="gear" size={17} /></button>
               <button className="icon-btn" title="Log out" onClick={logout}><Icon name="out" size={17} /></button>
             </div>

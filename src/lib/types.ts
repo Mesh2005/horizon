@@ -2,7 +2,7 @@
 
 export type Role = 'admin' | 'office' | 'field';
 
-export interface SessionUser { id: number; name: string; username: string; role: Role }
+export interface SessionUser { id: number; name: string; username: string; role: Role; /** Sees the owner of each land. A super admin has the role "admin". */ super: boolean }
 
 export interface Land {
   id: number;
@@ -100,7 +100,7 @@ export interface Inquiry {
 }
 
 export interface TeamMember {
-  id: number; name: string; username: string; role: Role; phone: string | null; active: number;
+  id: number; name: string; username: string; role: Role; phone: string | null; active: number; is_super: number;
   created_at: string; visits: number; lands_added: number;
 }
 

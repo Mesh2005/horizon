@@ -7,7 +7,7 @@ import { useFeedback } from '@/components/staff/Feedback';
 import { useStaff } from '@/components/staff/Staff';
 
 export default function NewLand() {
-  const { listValues, refresh } = useStaff();
+  const { me, listValues, refresh } = useStaff();
   const { toast } = useFeedback();
   const router = useRouter();
   const [err, setErr] = useState('');
@@ -29,7 +29,7 @@ export default function NewLand() {
       <header className="f-head"><div className="row"><div style={{ flex: 1 }}><div className="hello">Found a new land?</div><h1>Add land</h1></div></div></header>
       <form className="f-form" onSubmit={submit} noValidate>
         <div className="field"><label>Owner phone</label><input name="owner_phone" type="tel" inputMode="tel" placeholder="07X XXX XXXX" /></div>
-        <div className="field"><label>Owner name</label><input name="owner_name" /></div>
+        <div className="field"><label>Owner name</label><input name="owner_name" />{!me.super && <span className="hint">Only the super admin sees the owner after saving</span>}</div>
         <div className="field"><label>Village / exact location</label><input name="location" placeholder="Near temple, junction…" /></div>
         <div className="grid-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
           <div className="field"><label>Town / area</label><input name="town" /></div>

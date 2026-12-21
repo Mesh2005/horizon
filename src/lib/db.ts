@@ -36,7 +36,8 @@ const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
   password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('admin','office','field')),
-  phone TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  phone TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  is_super INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
@@ -114,6 +115,7 @@ function upgrade(d: DatabaseSync) {
   const have = new Set((d.prepare('PRAGMA table_info(lands)').all() as { name: string }[]).map((c) => c.name));
   // Map position. pin_from: 'map' = clicked by staff, 'link' = read from the Google link, 'none' = the link holds no position.
   for (const [name, type] of [['lat', 'REAL'], ['lng', 'REAL'], ['pin_from', 'TEXT']]) if (!have.has(name)) d.exec(`ALTER TABLE lands ADD COLUMN ${name} ${type}`);
+  if (!(d.prepare('PRAGMA table_info(users)').all() as { name: string }[]).some((c) => c.name === 'is_super')) d.exec('ALTER TABLE users ADD COLUMN is_super INTEGER NOT NULL DEFAULT 0');
   // A changed link is read again, unless staff already placed the pin by hand.
   d.exec(`CREATE TRIGGER IF NOT EXISTS lands_link_changed AFTER UPDATE OF maps_link ON lands
     WHEN OLD.maps_link IS NOT NEW.maps_link AND NEW.pin_from IS NOT 'map'

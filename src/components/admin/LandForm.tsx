@@ -33,7 +33,7 @@ function blank(): Vals {
 }
 
 function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
-  const { listValues, setLists, refresh } = useStaff();
+  const { me, listValues, setLists, refresh } = useStaff();
   const { toast } = useFeedback();
   const router = useRouter();
   const first = useRef<HTMLInputElement>(null);
@@ -44,6 +44,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
     else Object.assign(v, { status: 'New lead', date_added: today(), city: 'Kurunegala' });
     return v;
   };
+  const hidden = !!land && !me.super; // a new land needs its owner, but afterwards only the super admin sees them
   const [v, setV] = useState<Vals>(initial);
   const [sp, setSp] = useState<Set<string>>(() => new Set(splitList(land?.selling_points)));
   const [extraSp, setExtraSp] = useState<string[]>([]);
@@ -74,7 +75,8 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
 
   const save = async (another: boolean) => {
     setBusy(true); setError('');
-    const body = { ...v, selling_points: [...sp] };
+    const body: Record<string, unknown> = { ...v, selling_points: [...sp] };
+    if (hidden) { delete body.owner_phone; delete body.owner_name; }
     try {
       if (land) {
         await api(`/api/lands/${land.id}`, { method: 'PUT', body });
@@ -93,9 +95,9 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
     <form noValidate onSubmit={(e) => { e.preventDefault(); save(false); }}>
       <ModalHead title={land ? `Edit ${land.land_code}` : 'Add a new land'} onClose={onClose} />
       <div className="modal-body">
-        <fieldset><legend><span className="n">1</span>Owner &amp; lead</legend><div className="grid-3">
-          <div className="field"><label>Owner phone</label><input ref={first} autoFocus value={v.owner_phone} onChange={set('owner_phone')} inputMode="tel" placeholder="07X XXX XXXX" /><span className="hint">Several? Separate with /</span></div>
-          <div className="field"><label>Owner name</label><input value={v.owner_name} onChange={set('owner_name')} /></div>
+        <fieldset><legend><span className="n">1</span>{hidden ? 'Lead' : <>Owner &amp; lead</>}</legend><div className="grid-3">
+          {!hidden && <><div className="field"><label>Owner phone</label><input ref={first} autoFocus value={v.owner_phone} onChange={set('owner_phone')} inputMode="tel" placeholder="07X XXX XXXX" /><span className="hint">Several? Separate with /</span></div>
+          <div className="field"><label>Owner name</label><input value={v.owner_name} onChange={set('owner_name')} />{!me.super && <span className="hint">Only the super admin sees the owner after saving</span>}</div></>}
           <div className="field"><label>Lead source</label><input value={v.lead_source} onChange={set('lead_source')} placeholder="e.g. December land ad" /></div>
           <div className="field"><label>Status</label><select value={v.status} onChange={set('status')}>{opts('status', null)}</select></div>
           <div className="field"><label>Date added</label><input type="date" value={v.date_added} onChange={set('date_added')} /></div>

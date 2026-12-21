@@ -24,7 +24,7 @@ const NONE: LandRow[] = [];
 export default function LandsPage() {
   const { data, error } = useApi<LandRow[]>('/api/lands');
   const lands = data || NONE;
-  const { listValues, refresh } = useStaff();
+  const { me, listValues, refresh } = useStaff();
   const { toast, confirm } = useFeedback();
   const landForm = useLandForm();
   const router = useRouter();
@@ -74,14 +74,14 @@ export default function LandsPage() {
   return (
     <>
       <Topbar title="Lands">
-        <button className="btn btn-line" title="Download the filtered list" onClick={() => { exportCSV(list, today()); toast(`Exported ${list.length} lands`); }}><Icon name="download" /><span className="hide-sm">Export</span></button>
+        <button className="btn btn-line" title="Download the filtered list" onClick={() => { exportCSV(list, today(), me.super); toast(`Exported ${list.length} lands`); }}><Icon name="download" /><span className="hide-sm">Export</span></button>
         <button className="btn btn-primary" onClick={() => landForm.open()}><Icon name="plus" />Add land</button>
       </Topbar>
       <div className="content">
         {error ? <Empty card title="Could not load this page">{error}</Empty> : !data ? <Skeleton /> : <>
           <div className="toolbar">
             <label className="search field" style={{ gap: 0 }}><Icon name="search" size={17} />
-              <input className="input" placeholder="Search ID, owner, phone, area, notes…" value={f.q || ''} autoComplete="off" onChange={(e) => { setField('q', e.target.value); setLimit(60); }} /></label>
+              <input className="input" placeholder={me.super ? 'Search ID, owner, phone, area, notes…' : 'Search ID, area, notes…'} value={f.q || ''} autoComplete="off" onChange={(e) => { setField('q', e.target.value); setLimit(60); }} /></label>
             <button className="btn btn-line" onClick={() => setPanel((p) => !p)}><Icon name="filter" size={16} />Filters {nFilters > 0 && <span className="pill plain ok">{nFilters}</span>}</button>
             <select className="input" style={{ width: 'auto' }} value={`${sort.key}:${sort.dir}`} onChange={(e) => { const [k, d] = e.target.value.split(':'); setSort({ key: k, dir: +d as 1 | -1 }); }}>
               {SORT_OPTIONS.map(([val, t]) => <option key={val} value={val}>{t}</option>)}
@@ -119,7 +119,7 @@ export default function LandsPage() {
             <div className="table-wrap lands"><table className="data">
               <thead><tr>
                 <th style={{ width: '1%' }} /><Th k="id">Land</Th><Th k="town">Area</Th><Th k="road_facing">Road</Th><Th k="total_perches">Size</Th>
-                <Th k="total_price">Price</Th><th className="opt">Type / deed</th><Th k="status">Status</Th><Th k="owner">Owner</Th><Th k="visits" cls="opt-wide">Visits</Th><th style={{ cursor: 'default' }}>Website</th><th style={{ cursor: 'default' }}><span className="sr-only">Actions</span></th>
+                <Th k="total_price">Price</Th><th className="opt">Type / deed</th><Th k="status">Status</Th>{me.super && <Th k="owner">Owner</Th>}<Th k="visits" cls="opt-wide">Visits</Th><th style={{ cursor: 'default' }}>Website</th><th style={{ cursor: 'default' }}><span className="sr-only">Actions</span></th>
               </tr></thead>
               <tbody className="stagger">
                 {shown.length ? shown.map((l, i) => (
@@ -133,7 +133,7 @@ export default function LandsPage() {
                       {l.price_check === 'Check price' && <span className="pill warn plain" title="Size × per perch price does not match total price">Check price</span>}</td>
                     <td className="opt"><div>{l.property_type || '—'}</div><div className="cell-sub">{l.deed_type || ''}</div></td>
                     <td><select className={`status-select ${statusClass(l.status)}`} aria-label="Status" value={l.status} onChange={(e) => changeStatus(l, e.target.value)}>{opts('status')}</select></td>
-                    <td>{l.owner_name && <div className="cell-main">{titleCase(l.owner_name)}</div>}<div className="cell-sub nowrap" title={l.owner_phone || ''}><TelLinks phone={phones(l.owner_phone)[0]} />{phones(l.owner_phone).length > 1 && ` +${phones(l.owner_phone).length - 1}`}</div></td>
+                    {me.super && <td>{l.owner_name && <div className="cell-main">{titleCase(l.owner_name)}</div>}<div className="cell-sub nowrap" title={l.owner_phone || ''}><TelLinks phone={phones(l.owner_phone)[0]} />{phones(l.owner_phone).length > 1 && ` +${phones(l.owner_phone).length - 1}`}</div></td>}
                     <td className="opt-wide"><div className="counts"><span title="Visits"><Icon name="pin" size={13} />{l.visit_count}</span><span title="Photos"><Icon name="visit" size={13} />{l.photo_count}</span><span title="Deed photos"><Icon name="deed" size={13} />{l.deed_count}</span></div></td>
                     <td><label className="switch web-switch" title={l.is_public ? 'Listed on the website' : 'Not on the website'}><input type="checkbox" aria-label={`Show ${l.land_code} on the website`} checked={!!l.is_public} onChange={(e) => setPublic(l, e.target.checked)} /><span className="track" /></label></td>
                     <td><div className="row-actions"><button className="btn btn-line btn-sm" onClick={() => landForm.open(l)}><Icon name="edit" size={14} />Edit</button></div></td>
@@ -147,7 +147,7 @@ export default function LandsPage() {
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}><b>{l.land_code} · {titleCase(l.town || l.location || '')}</b><StatusPill s={l.status} /></div>
                     <div className="small muted">{l.road_facing || ''} · {sizeLabel(l.total_perches)} · <b style={{ color: 'var(--ink)' }}>{money(l.total_price)}</b></div>
-                    <div className="small">{titleCase(l.owner_name || '')} {l.owner_phone || ''}</div></div>
+                    {me.super && <div className="small">{titleCase(l.owner_name || '')} {l.owner_phone || ''}</div>}</div>
                 </Link>
               )) : <Empty title="No lands match" />}
             </div>

@@ -26,7 +26,7 @@ function Figure({ label, value, href }: { label: string; value: string | number;
 export default function DashboardPage() {
   const { data: d, error } = useApi<Dashboard>('/api/dashboard');
   const { data: lands, error: landsError } = useApi<LandRow[]>('/api/lands');
-  const { listValues, refresh } = useStaff();
+  const { me, listValues, refresh } = useStaff();
   const { toast } = useFeedback();
   const landForm = useLandForm();
   const router = useRouter();
@@ -129,7 +129,7 @@ export default function DashboardPage() {
           <div className="explorer-bar">
             <span className="count" aria-live="polite"><b>{plural(shown.length, 'land')}</b>, {located} on the map</span>
             {Object.keys(f).length > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setF({})}>Clear filters</button>}
-            <input className="input" type="search" aria-label="Search lands" placeholder="Search ID, area, owner, phone" value={f.q || ''} autoComplete="off" onChange={(e) => set('q', e.target.value)} />
+            <input className="input" type="search" aria-label="Search lands" placeholder={me.super ? 'Search ID, area, owner, phone' : 'Search ID, area, notes'} value={f.q || ''} autoComplete="off" onChange={(e) => set('q', e.target.value)} />
             <select className="input" aria-label="Status" value={f.status || ''} onChange={(e) => set('status', e.target.value)}><option value="">All for sale</option>{opts('status')}</select>
             <button className="btn btn-line btn-sm" onClick={() => openLands(f)}>Open in Lands</button>
           </div>
@@ -144,7 +144,7 @@ export default function DashboardPage() {
                   </button>
                   {l.id === selected && !placing && (
                     <div className="land-more">
-                      <p><StatusPill s={l.status} /> <span>{titleCase(l.owner_name) || 'Owner not set'}{l.owner_phone && <>, <a href={`tel:${phones(l.owner_phone)[0]?.replace(/\s/g, '')}`}>{phones(l.owner_phone)[0]}</a></>}</span></p>
+                      <p><StatusPill s={l.status} /> {me.super && <span>{titleCase(l.owner_name) || 'Owner not set'}{l.owner_phone && <>, <a href={`tel:${phones(l.owner_phone)[0]?.replace(/\s/g, '')}`}>{phones(l.owner_phone)[0]}</a></>}</span>}</p>
                       <div>
                         <Link className="btn btn-primary btn-sm" href={`/admin/lands/${l.id}`}>Open</Link>
                         <button className="btn btn-line btn-sm" onClick={() => landForm.open(l)}>Edit</button>

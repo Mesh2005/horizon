@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS public.users (
   password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('admin','office','field')),
   phone TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL DEFAULT public.hz_now()
 );
+-- 1 = super admin, the only one who sees land owners
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS is_super INTEGER NOT NULL DEFAULT 0;
 CREATE UNIQUE INDEX IF NOT EXISTS users_username ON public.users (lower(username));
 CREATE TABLE IF NOT EXISTS public.sessions (
   token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES public.users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL

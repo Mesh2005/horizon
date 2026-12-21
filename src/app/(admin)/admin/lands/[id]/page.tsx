@@ -98,7 +98,7 @@ export default function LandPage() {
             <div className="two-col">
               <div className="card">
                 <div className="facts">
-                  <Fact k="Owner">{titleCase(l.owner_name)}</Fact><Fact k="Owner phone">{l.owner_phone && <TelLinks phone={l.owner_phone} />}</Fact><Fact k="Lead source">{l.lead_source}</Fact>
+                  {me.super && <><Fact k="Owner">{titleCase(l.owner_name)}</Fact><Fact k="Owner phone">{l.owner_phone && <TelLinks phone={l.owner_phone} />}</Fact></>}<Fact k="Lead source">{l.lead_source}</Fact>
                   <Fact k="Road facing">{l.road_facing}</Fact><Fact k="Town / area">{titleCase(l.town)}</Fact><Fact k="City">{titleCase(l.city)}</Fact>
                   <Fact k="Exact location">{titleCase(l.location)}</Fact><Fact k="Km from Kurunegala">{l.distance_km != null ? l.distance_km + ' km' : ''}</Fact>
                   <Fact k="Google Maps">{l.maps_link && <a href={l.maps_link} target="_blank" rel="noopener">Open map ↗</a>}</Fact>

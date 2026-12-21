@@ -6,11 +6,12 @@ import { fmtDate, money, phones, sizeLabel, titleCase } from '@/lib/util';
 import type { LandDetail, Photo } from '@/lib/types';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
-import { useApi } from '@/components/staff/Staff';
+import { useApi, useStaff } from '@/components/staff/Staff';
 import { StatusPill, TelLinks } from '@/components/staff/bits';
 import { FieldError, FieldSkeleton } from '@/components/field/FieldShell';
 
 export default function FieldLand() {
+  const { me } = useStaff();
   const { id } = useParams<{ id: string }>();
   const { data: l, error } = useApi<LandDetail>(`/api/lands/${id}`);
   const { viewPhotos } = useFeedback();
@@ -39,12 +40,12 @@ export default function FieldLand() {
         <h2>{titleCase(l.town || l.location || 'Unknown area')}</h2>
         <div className="muted" style={{ fontWeight: 600 }}>{titleCase(l.location || '')}{l.road_facing ? ' · ' + l.road_facing : ''}{l.distance_km != null ? ` · ${l.distance_km} km` : ''}</div>
         <div className="f-actions">
-          {firstPhone ? <a className="btn btn-primary" href={`tel:${firstPhone.replace(/\s/g, '')}`}><Icon name="phone" size={18} />Call owner</a>
-            : <span className="btn btn-line" style={{ opacity: 0.5 }}>No phone</span>}
+          {me.super && (firstPhone ? <a className="btn btn-primary" href={`tel:${firstPhone.replace(/\s/g, '')}`}><Icon name="phone" size={18} />Call owner</a>
+            : <span className="btn btn-line" style={{ opacity: 0.5 }}>No phone</span>)}
           <a className="btn btn-line" href={l.maps_link || mapSearch} target="_blank" rel="noopener"><Icon name="map" size={18} />{l.maps_link ? 'Directions' : 'Find on map'}</a>
         </div>
         <div className="f-kv">
-          <div><small>Owner</small><b>{titleCase(l.owner_name || '—')}</b></div><div><small>Phone</small><b><TelLinks phone={l.owner_phone} /></b></div>
+          {me.super && <><div><small>Owner</small><b>{titleCase(l.owner_name || '—')}</b></div><div><small>Phone</small><b><TelLinks phone={l.owner_phone} /></b></div></>}
           <div><small>Size</small><b>{sizeLabel(l.total_perches)}</b></div><div><small>Price</small><b>{money(l.total_price)}</b></div>
           <div><small>Type</small><b>{l.property_type || '—'}</b></div><div><small>Deed</small><b>{l.deed_type || '—'}</b></div>
         </div>

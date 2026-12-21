@@ -13,7 +13,7 @@ export const POST = route(async (req) => {
   if (!name || !username) return fail('Enter your name and a username.');
   if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username)) return fail('Username: 3+ letters or numbers, no spaces.');
   if (password.length < 8) return fail('Password must be at least 8 characters.');
-  const { id } = await run("INSERT INTO users (name, username, password_hash, role) VALUES (?, ?, ?, 'admin')", name, username, hashPassword(password));
+  const { id } = await run("INSERT INTO users (name, username, password_hash, role, is_super) VALUES (?, ?, ?, 'admin', 1)", name, username, hashPassword(password));
   await logActivity(id, null, 'Created first admin account');
   await startSession(id, isSecure(req));
   return ok({ ok: true });

@@ -48,7 +48,7 @@ export default function FieldHome() {
           {me.role !== 'field' && <a className="icon-btn" href="/admin" title="Office system"><Icon name="dash" size={19} /></a>}
           <button className="icon-btn" title="Log out" onClick={logout}><Icon name="out" size={19} /></button></div>
         <label className="f-search"><Icon name="search" size={18} />
-          <input type="search" placeholder="Search ID, village, owner, phone…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" /></label>
+          <input type="search" placeholder={me.super ? 'Search ID, village, owner, phone…' : 'Search ID, village, road…'} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" /></label>
       </header>
       <div className="f-chips">{CHIPS.map(([k, t]) => <button key={k} className={`chip${chip === k ? ' on' : ''}`} onClick={() => setChip(k)}>{t}</button>)}</div>
       {error ? <FieldError msg={error} /> : !lands ? <FieldSkeleton /> : (

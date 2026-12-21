@@ -9,9 +9,12 @@ import { useFeedback } from '@/components/staff/Feedback';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, v } from '@/components/staff/bits';
 
-const ROLE: Record<string, string> = { admin: 'Admin — everything', office: 'Office — leads, lands, buyers', field: 'Field — visits & photos only' };
+const ROLE: Record<string, string> = { super: 'Super admin — everything, with land owners', admin: 'Admin — everything except land owners', office: 'Office — leads, lands, buyers', field: 'Field — visits & photos only' };
+
+const roleOf = (u: TeamMember) => (u.is_super ? 'super' : u.role);
 
 export default function TeamPage() {
+  const { me } = useStaff();
   const { data: users, error } = useApi<TeamMember[]>('/api/users');
   const [edit, setEdit] = useState<{ open: boolean; user?: TeamMember }>({ open: false });
   const [origin, setOrigin] = useState('');
@@ -27,9 +30,9 @@ export default function TeamPage() {
               <tr key={u.id} style={v({ '--i': i, cursor: 'default' })}>
                 <td><div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div className="avatar" style={{ width: 32, height: 32 }}>{u.name[0]?.toUpperCase()}</div>
                   <div><div className="cell-main">{u.name}</div><div className="cell-sub">{u.phone || ''}</div></div></div></td>
-                <td>{u.username}</td><td>{ROLE[u.role]}</td><td>{u.lands_added}</td><td>{u.visits}</td>
+                <td>{u.username}</td><td>{ROLE[roleOf(u)]}</td><td>{u.lands_added}</td><td>{u.visits}</td>
                 <td><span className={`pill${u.active ? ' ok' : ''}`}>{u.active ? 'Active' : 'Turned off'}</span></td>
-                <td><button className="btn btn-line btn-sm" onClick={() => setEdit({ open: true, user: u })}>Edit</button></td>
+                <td>{(me.super || !u.is_super) && <button className="btn btn-line btn-sm" onClick={() => setEdit({ open: true, user: u })}>Edit</button>}</td>
               </tr>))}</tbody></table></div></div>
           <p className="small muted">Field staff open <b>{origin}/field</b> on their phones. Every change is recorded with the person&apos;s name in the activity log.</p>
         </>}
@@ -42,7 +45,7 @@ export default function TeamPage() {
 }
 
 function UserForm({ user: u, onClose }: { user?: TeamMember; onClose: () => void }) {
-  const { refresh } = useStaff();
+  const { me, refresh } = useStaff();
   const { toast } = useFeedback();
   const [pw, setPw] = useState('');
   const [error, setError] = useState('');
@@ -62,7 +65,7 @@ function UserForm({ user: u, onClose }: { user?: TeamMember; onClose: () => void
         <div className="field"><label>Full name</label><input name="name" defaultValue={u?.name} required autoFocus /></div>
         <div className="field"><label>Phone</label><input name="phone" defaultValue={u?.phone || ''} /></div>
         <div className="field"><label>Username</label><input name="username" defaultValue={u?.username} disabled={!!u} required={!u} autoCapitalize="none" /></div>
-        <div className="field"><label>Role</label><select name="role" defaultValue={u?.role || 'field'}>{Object.entries(ROLE).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
+        <div className="field"><label>Role</label><select name="role" defaultValue={u ? roleOf(u) : 'field'}>{Object.entries(ROLE).filter(([k]) => me.super || k !== 'super').map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
         <div className="field span-all"><label>{u ? 'New password (leave empty to keep)' : 'Password'}</label>
           <div style={{ display: 'flex', gap: 8 }}><input name="password" value={pw} onChange={(e) => setPw(e.target.value)} required={!u} autoComplete="new-password" />
             <button type="button" className="btn btn-line" onClick={gen}>Generate</button></div>
