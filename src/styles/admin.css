@@ -11,8 +11,7 @@
 .nav-item .count { margin-left: auto; background: var(--sun); color: #2a1600; font-size: .72rem; font-weight: 800; padding: 1px 8px; border-radius: 99px; }
 .side .me { margin-top: auto; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); display: flex; align-items: center; gap: 10px; }
 .avatar { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; color: #0c1a15; background: linear-gradient(135deg, #6ef0b5, #f2d27a); flex: none; }
-.side .me b { color: #fff; display: block; font-size: .9rem; }
-.side .me small { color: #8aa197; text-transform: capitalize; }
+.side .me b { color: #fff; display: block; font-size: .9rem; text-transform: capitalize; }
 .side .me .icon-btn { color: #8aa197; margin-left: auto; }
 .side .me .icon-btn:hover { background: rgba(255, 255, 255, .08); color: #fff; }
 
