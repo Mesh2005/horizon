@@ -161,7 +161,7 @@ dialog.modal[open] { display: flex; flex-direction: column; }
 .photo .flag span { background: rgba(12, 26, 21, .75); color: #fff; font-size: .68rem; font-weight: 700; padding: 3px 7px; border-radius: 6px; }
 .photo.pending { display: grid; place-items: center; }
 .photo .prog { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--green); transition: width .2s; }
-.dropzone { border: 2px dashed var(--line-2); border-radius: 14px; padding: 22px; text-align: center; color: var(--muted); transition: all .25s var(--ease); cursor: pointer; }
+.dropzone { display: block; border: 2px dashed var(--line-2); border-radius: 14px; padding: 22px; text-align: center; color: var(--muted); transition: all .25s var(--ease); cursor: pointer; }
 .dropzone:hover, .dropzone.over { border-color: var(--green); background: var(--green-soft); color: var(--green); }
 .viewer { border: 0; padding: 0; background: transparent; width: 100vw; height: 100dvh; max-width: none; max-height: none; }
 .viewer::backdrop { background: rgba(5, 12, 9, .92); }
