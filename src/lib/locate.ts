@@ -1,30 +1,12 @@
 import 'server-only';
 // Finds where a land is from the Google Maps link staff pasted, so it can be shown as a pin.
-import { all, run } from './db';
-
-export interface LatLng { lat: number; lng: number }
-
-/** Sri Lanka only: anything else is a wrong link or swapped numbers. */
-export const inSriLanka = (lat: number, lng: number) => lat > 5.7 && lat < 10 && lng > 79.3 && lng < 82.1;
-
-const NUM = '(-?\\d{1,3}\\.\\d+)';
-// Most exact first: the marked place, then a searched point, then the middle of the map view.
-const PATTERNS = [`!3d${NUM}!4d${NUM}`, `[?&](?:q|query|ll|destination|center)=(?:loc:)?${NUM},[\\s+]*${NUM}`, `/(?:search|place|dir)/${NUM},[\\s+]*${NUM}`, `@${NUM},${NUM}`].map((p) => new RegExp(p));
-
-export function readLatLng(link: string): LatLng | null {
-  let s = link;
-  try { s = decodeURIComponent(link); } catch { /* keep as it is */ }
-  for (const p of PATTERNS) {
-    const m = s.match(p);
-    if (m && inSriLanka(+m[1], +m[2])) return { lat: +m[1], lng: +m[2] };
-  }
-  return null;
-}
+import { all, one, run } from './db';
+import { readLatLng } from './maps-link';
 
 const isGoogle = (u: URL) => u.protocol === 'https:' && /^(maps\.app\.goo\.gl|goo\.gl|([a-z0-9-]+\.)*google\.(com|lk))$/.test(u.hostname);
 
 /** Follows a short link step by step, and only ever to Google. Throws when there is no connection. */
-async function fromLink(link: string): Promise<LatLng | null> {
+export async function fromLink(link: string): Promise<ReturnType<typeof readLatLng>> {
   let url = link;
   for (let hop = 0; hop < 5; hop++) {
     const at = readLatLng(url);
@@ -33,25 +15,38 @@ async function fromLink(link: string): Promise<LatLng | null> {
     try { u = new URL(url); } catch { return null; }
     if (u.protocol === 'http:') u.protocol = 'https:';
     if (!isGoogle(u)) return null;
-    const res = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(6000) });
+    const ask = () => fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(6000) });
+    const res = await ask().catch(ask); // the first connection to Google sometimes fails
     await res.body?.cancel();
     if (res.status >= 500 || res.status === 429) throw new Error('Google Maps is busy');
     const next = res.headers.get('location');
-    if (!next) return null;
+    if (!next) return null; // Google's page itself is no help: for a place it does not know it shows the middle of town
     url = new URL(next, u).href;
   }
   return null;
 }
 
-/** Reads every link that has not been read yet. A link that holds no position is marked, so it is tried only once. */
-export async function locatePending(landId?: number): Promise<number> {
-  const rows = await all<{ id: number; maps_link: string }>(
-    `SELECT id, maps_link FROM lands WHERE maps_link IS NOT NULL AND pin_from IS NULL ${landId ? 'AND id = ?' : ''} LIMIT 25`, ...(landId ? [landId] : []));
+/** Reads the new link of one land. A spot found in it replaces the old pin, also one placed by hand; a link without a spot leaves that pin alone. */
+export async function locateLand(id: number): Promise<void> {
+  const r = await one<{ maps_link: string | null }>('SELECT maps_link FROM lands WHERE id = ?', id);
+  if (!r?.maps_link) return;
+  try {
+    const at = await fromLink(r.maps_link);
+    // The link may have been changed while we were reading it
+    if (at) await run("UPDATE lands SET lat = ?, lng = ?, pin_from = 'link' WHERE id = ? AND maps_link = ?", at.lat, at.lng, id, r.maps_link);
+    else await run("UPDATE lands SET pin_from = 'none' WHERE id = ? AND maps_link = ? AND pin_from IS NULL", id, r.maps_link);
+  } catch { /* no connection: the dashboard tries again */ }
+}
+
+/** Reads every link that has no pin yet. Google is asked only once for a link; one marked 'none' is only looked at here. */
+export async function locatePending(): Promise<number> {
+  const rows = await all<{ id: number; maps_link: string; pin_from: string | null }>(
+    "SELECT id, maps_link, pin_from FROM lands WHERE maps_link IS NOT NULL AND lat IS NULL AND (pin_from IS NULL OR pin_from = 'none') ORDER BY pin_from IS NOT NULL, id DESC LIMIT 25");
   const found = await Promise.all(rows.map(async (r) => {
     try {
-      const at = await fromLink(r.maps_link);
-      // The link may have been changed while we were reading it
-      await run('UPDATE lands SET lat = ?, lng = ?, pin_from = ? WHERE id = ? AND maps_link = ? AND pin_from IS NULL', at?.lat ?? null, at?.lng ?? null, at ? 'link' : 'none', r.id, r.maps_link);
+      const at = r.pin_from ? readLatLng(r.maps_link) : await fromLink(r.maps_link);
+      if (!at && r.pin_from) return 0;
+      await run("UPDATE lands SET lat = ?, lng = ?, pin_from = ? WHERE id = ? AND maps_link = ? AND (pin_from IS NULL OR pin_from = 'none')", at?.lat ?? null, at?.lng ?? null, at ? 'link' : 'none', r.id, r.maps_link);
       return at ? 1 : 0;
     } catch { return 0; }
   }));

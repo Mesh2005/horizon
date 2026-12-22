@@ -52,7 +52,7 @@ export default function DashboardPage() {
   const stopPlacing = () => { setPlacing(null); setDraft(null); };
 
   // Google links that came in without a position (sheet import) are read once per visit
-  const unread = !!lands?.some((l) => l.maps_link && !l.pin_from);
+  const unread = !!lands?.some((l) => l.maps_link && !onMap(l));
   const tried = useRef(false);
   useEffect(() => {
     if (!unread || tried.current) return;

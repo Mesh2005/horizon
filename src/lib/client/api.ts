@@ -57,7 +57,8 @@ export function api<T = unknown>(url: string, opts: Opts = {}): Promise<T> {
   return p;
 }
 
-async function send<T>(url: string, opts: Opts): Promise<T> {
+/** Sends without marking anything as changed: for a question that needs a POST. */
+export async function send<T>(url: string, opts: Opts): Promise<T> {
   const res = await fetch(url, {
     method: opts.method || 'GET',
     signal: opts.signal,

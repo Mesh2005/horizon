@@ -1,8 +1,8 @@
 'use client';
 // "Add land" / "Edit land" form, opened from anywhere in the office app via useLandForm().open(land?).
 import { useRouter } from 'next/navigation';
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
-import { api } from '@/lib/client/api';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { api, send } from '@/lib/client/api';
 import { money, parseLKR, splitList, today } from '@/lib/util';
 import type { Land, Lists } from '@/lib/types';
 import Modal, { ModalHead } from '@/components/staff/Modal';
@@ -30,6 +30,30 @@ const FIELDS = ['owner_phone', 'owner_name', 'lead_source', 'status', 'date_adde
 
 function blank(): Vals {
   return Object.fromEntries(FIELDS.map((k) => [k, ''])) as Vals;
+}
+
+type Spot = { lat: number; lng: number; exact: boolean };
+const NO_SPOT = 'In Google Maps, press and hold the exact spot until a red pin appears, then share that link.';
+
+/** Says right away whether the land will be on the dashboard map. */
+function LinkCheck({ value, pinned }: { value: string; pinned: boolean }) {
+  const [res, setRes] = useState<{ for: string; link?: string | null; at?: Spot | null; error?: boolean } | null>(null);
+  const text = value.trim();
+  useEffect(() => {
+    if (!text) return;
+    const stop = new AbortController();
+    const t = setTimeout(() => {
+      send<{ link: string | null; at: Spot | null }>('/api/lands/locate/check', { method: 'POST', body: { link: text }, signal: stop.signal })
+        .then((r) => setRes({ for: text, ...r })).catch(() => { if (!stop.signal.aborted) setRes({ for: text, error: true }); });
+    }, 400);
+    return () => { clearTimeout(t); stop.abort(); };
+  }, [text]);
+  if (!text) return <span className="hint">Paste it and the land goes on the dashboard map by itself</span>;
+  if (res?.for !== text) return <span className="hint" role="status">Finding the location…</span>;
+  if (res.error) return <span className="hint" role="status">Could not check the link now. It is tried again after saving.</span>;
+  if (!res.link) return <span className="calc bad" role="status">This is not a Google Maps link, so it will not be saved.</span>;
+  if (!res.at) return <span className="calc bad" role="status">No exact location in this link{pinned ? ', so the pin stays where it is' : ''}. {NO_SPOT}</span>;
+  return <span className="calc" role="status">✓ {res.at.exact ? 'Location found' : 'Approximate location found'}. <a href={`https://www.google.com/maps?q=${res.at.lat},${res.at.lng}`} target="_blank" rel="noopener">Check it ↗</a></span>;
 }
 
 function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
@@ -109,7 +133,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
           <div className="field"><label>City</label><input value={v.city} onChange={set('city')} /></div>
           <div className="field"><label>Exact location / landmark</label><input value={v.location} onChange={set('location')} placeholder="Village, junction, near temple…" /></div>
           <div className="field"><label>Km from Kurunegala</label><input value={v.distance_km} onChange={set('distance_km')} inputMode="decimal" /></div>
-          <div className="field"><label>Google Maps link</label><input value={v.maps_link} onChange={set('maps_link')} inputMode="url" placeholder="https://maps.app.goo.gl/…" /></div>
+          <div className="field"><label>Google Maps link</label><input value={v.maps_link} onChange={set('maps_link')} inputMode="url" placeholder="https://maps.app.goo.gl/…" /><LinkCheck value={v.maps_link} pinned={land?.pin_from === 'map'} /></div>
         </div></fieldset>
         <fieldset><legend><span className="n">3</span>Size &amp; price</legend><div className="grid-3">
           <div className="field"><label>Perches</label><input value={v.perches} onChange={set('perches')} inputMode="decimal" /></div>

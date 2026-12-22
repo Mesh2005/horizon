@@ -120,6 +120,6 @@ Use a plan that runs Node.js apps (Cloud or VPS; basic shared hosting cannot run
 `_old/` holds the earlier plain HTML/JavaScript version, kept for reference only. It can be deleted once you are happy with this one.
 
 ## Map on the office home screen
-- Shows every land for sale that has an exact position: read from its Google Maps link, or clicked by staff ("Set on map").
+- Shows every land for sale that has an exact position: read from its Google Maps link, or clicked by staff ("Set on map"). The newest of the two counts. The land form says right away whether a pasted link holds a location.
 - Uses the free OpenStreetMap. Add a Google Maps key in **Settings & import** to switch to Google Maps. The key is only sent to logged-in office staff.
 - Main filters, in the order the owner asked for: property type, road facing, perches, total price.

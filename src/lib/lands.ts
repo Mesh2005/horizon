@@ -1,6 +1,7 @@
 import 'server-only';
 import { all, one, run } from './db';
-import { clean, parseLKR, parseNum, priceCheck, safeUrl, today, totalPerches } from './util';
+import { clean, parseLKR, parseNum, priceCheck, today, totalPerches } from './util';
+import { mapsLink } from './maps-link';
 import type { LandRow } from './types';
 
 type FieldType = 'code' | 'text' | 'num' | 'lkr' | 'url' | 'list' | 'date' | 'long' | 'bool';
@@ -35,7 +36,7 @@ export function sanitizeLand(b: Record<string, unknown>): LandInput {
       case 'num': out[k] = parseNum(v); break;
       case 'lkr': out[k] = parseLKR(v); break;
       case 'bool': out[k] = v === true || v === 1 || v === '1' || v === 'true' ? 1 : 0; break;
-      case 'url': out[k] = safeUrl(v); break;
+      case 'url': out[k] = mapsLink(v); break;
       case 'long': out[k] = clean(v, 5000); break;
       case 'list': out[k] = Array.isArray(v) ? clean(v.map((x) => String(x).trim()).filter(Boolean).join(', '), 1000) : clean(v, 1000); break;
       case 'date': { const s = clean(v, 10); out[k] = s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; break; }

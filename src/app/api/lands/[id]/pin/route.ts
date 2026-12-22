@@ -1,7 +1,7 @@
 import { one, run } from '@/lib/db';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 import { logActivity } from '@/lib/lands';
-import { inSriLanka } from '@/lib/locate';
+import { inSriLanka } from '@/lib/maps-link';
 
 /** Saves the exact spot that staff clicked on the map. */
 export const PUT = route<{ id: string }>(async (req, { id }) => {

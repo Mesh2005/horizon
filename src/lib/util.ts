@@ -32,11 +32,6 @@ export function parseLKR(v: unknown): number | null {
   return Math.round(n);
 }
 
-export function safeUrl(v: unknown): string | null {
-  const s = clean(v, 1000);
-  return s && /^https?:\/\//i.test(s) ? s : null;
-}
-
 export function splitList(v: string | null | undefined): string[] {
   if (!v) return [];
   return String(v).split(',').map((x) => x.trim()).filter(Boolean);

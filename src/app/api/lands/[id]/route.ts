@@ -3,7 +3,7 @@ import { removePhoto } from '@/lib/files';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 import { codeTaken, LAND_LABELS, LIST_SQL, logActivity, sanitizeLand, withCheck } from '@/lib/lands';
 import { hideInLog, hideOwner, OWNER_FIELDS } from '@/lib/owner';
-import { locatePending } from '@/lib/locate';
+import { locateLand } from '@/lib/locate';
 import { findMatches, MATCH_FIELDS } from '@/lib/alerts';
 import { totalPerches } from '@/lib/util';
 import type { Activity, Land, LandRow, Photo, Visit } from '@/lib/types';
@@ -47,7 +47,7 @@ export const PUT = route<P>(async (req, { id }) => {
     return `${LAND_LABELS[k] || k}: ${fmt(prev[k])} → ${fmt(data[k])}`;
   }).join('; ');
   await logActivity(u.id, old.id, 'Updated land', details);
-  await Promise.all([changed.includes('maps_link') ? locatePending(old.id) : null, changed.some((k) => MATCH_FIELDS.includes(k)) ? findMatches({ land: old.id }) : null]);
+  await Promise.all([changed.includes('maps_link') ? locateLand(old.id) : null, changed.some((k) => MATCH_FIELDS.includes(k)) ? findMatches({ land: old.id }) : null]);
   return ok({ ok: true, changed });
 });
 
