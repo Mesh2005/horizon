@@ -93,7 +93,8 @@ h2 { font-weight: 500; text-wrap: balance; }
 .door { position: relative; display: block; min-height: clamp(330px, 46svh, 470px); padding: 0; border: 0; overflow: hidden; border-radius: 6px 130px; background: #17281f; color: #fff; text-align: left; text-decoration: none; cursor: pointer; }
 .door:nth-child(2) { border-radius: 130px 6px; }
 .door > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.door:first-child > img { object-position: 60% 40%; }
+.door:first-child > img { object-position: 80% 60%; }
+.door:first-child small { max-width: 25ch; }
 .door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 18, 13, .88), rgba(5, 18, 13, .45) 42%, transparent 72%); }
 .door-words { position: absolute; z-index: 1; inset: auto 44px 34px; display: grid; justify-items: start; gap: 6px; }
 .door:nth-child(1) .door-words { left: 72px; }
