@@ -91,11 +91,12 @@ To back up, stop the server and copy the whole `data/` folder somewhere safe (a 
 
 The home page opens with a film that follows the scroll position: an empty plot of land with its boundary, then a house being built on it. It was made from five short AI-made clips and sharpened to full HD.
 
-- `public/film/5/`: `d` for computers and `m` for phones (five H.264 tracks and six stage pictures each), `still` for the pictures lower on the page, `leaf` for the photos in the leaf transition
+- `public/film/5/`: `d` for computers and `m` for phones (five H.264 tracks and six stage pictures each)
 - `src/components/site/Film.tsx` plays the film. `src/lib/film.json` holds the size of every picture in the tracks, so it must always match them.
-- `src/components/site/LeafPass.tsx` is the leaf that opens the next section. Put `<LeafPass photo="..." />` between two sections of the home page.
+- `src/components/site/LeafPass.tsx` is the leaf that opens the next section. Put `<LeafPass look="lime" plot={4} />` between two sections of the home page.
 - Browsers keep these files for a year. After changing one, use a new folder number.
-- The leaf photos are from Unsplash (free for business use).
+- Apart from the film, the website shows only the photos of your own properties. `src/components/site/LandPlan.tsx` draws the land plan used everywhere else.
+- To open without the house film, set `OPENING` to `'plan'` in `src/lib/opening.ts`.
 
 Animations are on for every visitor of the website, also when Windows has "Animation effects" switched off. The link **Stop animations** at the bottom of the page turns them off. The office and the field app still follow the setting of the device.
 
