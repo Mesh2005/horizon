@@ -9,6 +9,9 @@ import Doors from '@/components/site/Doors';
 import Listings from '@/components/site/Listings';
 import LeadForm from '@/components/site/LeadForm';
 import Story from '@/components/site/Story';
+import LandHero from '@/components/site/LandHero';
+import LandPlan from '@/components/site/LandPlan';
+import { OPENING } from '@/lib/opening';
 import fs from 'node:fs';
 import path from 'node:path';
 import HomeTour from '@/components/site/HomeTour';
@@ -36,18 +39,28 @@ export default async function Home() {
     <SiteProvider lands={[...lands]}>
       <Nav company={settings.company_name} />
       <main>
-        <Story />
+        {OPENING === 'house' ? <Story /> : <LandHero />}
         {tourReady() && <HomeTour />}
-        <LeafPass photo="/film/5/leaf/homes.webp" />
+        <LeafPass look="green" plot={4} />
 
         <section className="explore" id="explore">
           <div className="wrap">
             <div className="section-head reveal">
               <Heading>Buying land or selling land?</Heading>
-              <p>Choose one to start. It is the same team for both.</p>
+              <p>Search what is for sale, or tell us about the land you own.</p>
             </div>
+            {OPENING === 'house' && <div className="explore-search"><HeroSearch /></div>}
             <Doors />
-            <div className="explore-search"><HeroSearch /></div>
+          </div>
+        </section>
+
+        <section id="listings">
+          <div className="wrap">
+            <div className="section-head reveal">
+              <Heading>Land for sale around Kurunegala</Heading>
+              <p>Houses and buildings are here too. Every listing is checked by our team. Ask us for the full details, deed information and a site visit.</p>
+            </div>
+            <Listings />
           </div>
         </section>
 
@@ -60,17 +73,7 @@ export default async function Home() {
           </div></div>
         </section>}
 
-        <section id="listings">
-          <div className="wrap">
-            <div className="section-head reveal">
-              <Heading>Land for sale around Kurunegala</Heading>
-              <p>Houses and buildings are here too. Every listing is checked by our team. Ask us for the full details, deed information and a site visit.</p>
-            </div>
-            <Listings />
-          </div>
-        </section>
-
-        <LeafPass photo="/film/5/leaf/dusk.webp" />
+        <LeafPass look="lime" plot={14} />
         <section className="match" id="how">
           <div className="wrap match-grid">
             <div>
@@ -98,7 +101,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <LeafPass photo="/film/5/leaf/villa.webp" />
+        <LeafPass look="green" plot={38} />
         <Journey />
 
         <section id="services">
@@ -146,12 +149,12 @@ export default async function Home() {
           </div>
         </section>
 
-        <LeafPass photo="/film/5/leaf/living.webp" />
+        <LeafPass look="lime" plot={5} />
         <section className="forms" id="contact">
           <div className="wrap">
             <div className="form-shell reveal">
               <aside className="form-side">
-                <img className="form-pic" src="/film/5/still/evening.webp" alt="" width={1600} height={900} loading="lazy" />
+                <div className="form-pic"><LandPlan plot={4} view="420 60 620 760" /></div>
                 <Heading>{"Selling land, or looking for some?"}</Heading>
                 <p>Leave your details and our team will call you back. It takes less than a minute.</p>
                 <ul className="contact-list">

@@ -1,8 +1,9 @@
 'use client';
-// The change from one section to the next: a photo grows out of the middle in the shape of a leaf until it fills the screen,
+// The change from one section to the next: a land plan grows out of the middle in the shape of a leaf until it fills the screen,
 // then a leaf-shaped opening shows the next section. It follows the scroll position, forwards and backwards.
 import { useEffect, useRef } from 'react';
 import { isReduced } from '@/lib/client/motion';
+import LandPlan from './LandPlan';
 import { glideTo, isGliding } from './SmoothScroll';
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -14,8 +15,8 @@ function leaf(w: number, h: number, size: number) {
   return `M${at(-1, -1)}C${at(0.5, -1)} ${at(1, -0.5)} ${at(1, 1)}C${at(-0.5, 1)} ${at(-1, 0.5)} ${at(-1, -1)}Z`;
 }
 
-export default function LeafPass({ photo, focus = '50% 50%' }: { photo: string; focus?: string }) {
-  const root = useRef<HTMLDivElement>(null), pane = useRef<HTMLDivElement>(null), rim = useRef<SVGPathElement>(null), img = useRef<HTMLImageElement>(null), cut = useRef<HTMLDivElement>(null);
+export default function LeafPass({ look, plot }: { look: 'green' | 'lime'; plot: number }) {
+  const root = useRef<HTMLDivElement>(null), pane = useRef<HTMLDivElement>(null), rim = useRef<SVGPathElement>(null), img = useRef<HTMLDivElement>(null), cut = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = root.current!, box = pane.current!, pic = img.current!, edge = rim.current!, frame = cut.current!;
@@ -48,23 +49,20 @@ export default function LeafPass({ photo, focus = '50% 50%' }: { photo: string; 
     };
     const press = () => { touching = true; }, release = (e: TouchEvent) => { touching = e.touches.length > 0; if (!touching) on(); };
     draw();
-    // The photo is fetched while the visitor is still a few screens away
-    const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { pic.loading = 'eager'; near.disconnect(); } }, { rootMargin: '300% 0px' });
-    near.observe(el);
     addEventListener('scroll', on, { passive: true }); addEventListener('resize', on);
     addEventListener('touchstart', press, { passive: true }); addEventListener('touchend', release); addEventListener('touchcancel', release);
     return () => {
-      cancelAnimationFrame(raf); clearTimeout(idle); near.disconnect();
+      cancelAnimationFrame(raf); clearTimeout(idle);
       removeEventListener('scroll', on); removeEventListener('resize', on);
       removeEventListener('touchstart', press); removeEventListener('touchend', release); removeEventListener('touchcancel', release);
     };
   }, []);
 
   return (
-    <div ref={root} className="pass" aria-hidden="true">
+    <div ref={root} className={`pass on-${look}`} aria-hidden="true">
       <div ref={pane} className="pass-in">
         <svg><path ref={rim} fillRule="evenodd" /></svg>
-        <div ref={cut}><img ref={img} src={photo} alt="" loading="lazy" decoding="async" style={{ objectPosition: focus }} /></div>
+        <div ref={cut} className="pass-cut"><div ref={img} className="pass-pic"><LandPlan look={look} plot={plot} /></div></div>
       </div>
     </div>
   );

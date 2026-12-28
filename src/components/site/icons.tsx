@@ -1,12 +1,15 @@
 // Small inline icons for the public website.
+import LandPlan from './LandPlan';
+
 const s = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
 export const PinIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" {...s} strokeWidth="2.2"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>;
 export const SizeIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" {...s} strokeWidth="2.2"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6" /></svg>;
 export const RoadIcon = () => <svg width="15" height="15" viewBox="0 0 24 24" {...s} strokeWidth="2.2"><path d="M8 3L4 21M16 3l4 18M12 5v3M12 11v3M12 17v3" /></svg>;
 export const CameraIcon = () => <svg width="13" height="13" viewBox="0 0 24 24" {...s} strokeWidth="2.4"><path d="M4 8h3l2-3h6l2 3h3v12H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
-/** Shown until a property has its own photos; says so, because the picture is not that property. */
-export const NoPhoto = () => <><img src="/film/5/still/trees.webp" alt="" loading="lazy" /><span>Photos coming soon</span></>;
+/** Shown until a property has its own photos. */
+const PLANS = [[4, '330 60 760 560'], [39, '520 380 760 560'], [7, '820 -30 760 560'], [37, '120 420 760 560']] as const;
+export const NoPhoto = ({ index = 0 }: { index?: number }) => <><LandPlan look="pale" plot={PLANS[index % 4][0]} view={PLANS[index % 4][1]} /><span>Photos coming soon</span></>;
 export const ArrowRight = () => <svg width="18" height="18" viewBox="0 0 24 24" {...s} strokeWidth="2.4"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 export const SearchIcon = () => <svg width="18" height="18" viewBox="0 0 24 24" {...s} strokeWidth="2.4"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>;
 export const CheckIcon = () => <svg width="36" height="36" viewBox="0 0 24 24" {...s} strokeWidth="3"><path d="M5 12l5 5 9-10" /></svg>;
