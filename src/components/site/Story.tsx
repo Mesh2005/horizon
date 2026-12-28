@@ -4,15 +4,16 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { isReduced, setMotion } from '@/lib/client/motion';
 import { TabLink } from './Effects';
 import Film from './Film';
+import { Words } from './Heading';
 import { glideTo } from './SmoothScroll';
 
 const STAGES: { nav: string; title: string; text: string; action?: ReactNode }[] = [
-  { nav: 'Plan', title: '', text: '' },
+  { nav: 'Land', title: '', text: '' },
   { nav: 'Foundation', title: 'Foundation', text: 'Clear deed, firm ground. We check both before you buy.' },
-  { nav: 'Structure', title: 'Structure', text: 'Columns, beams and slab. Good road access brings every delivery to the site.' },
-  { nav: 'Roof', title: 'Walls and roof', text: 'Brick by brick, then tiles overhead before the monsoon arrives.' },
-  { nav: 'Finish', title: 'Finishing', text: 'White walls, timber doors and a garden that is starting to grow.' },
-  { nav: 'Home', title: 'Home', text: 'It all began with the right piece of land. Let us help you find yours.', action: <><a className="btn btn-gold" href="#listings">Browse properties</a><TabLink className="btn btn-clear" tab="buy">Tell us what you need</TabLink></> },
+  { nav: 'Structure', title: 'Structure', text: 'Good road access brings every delivery to the site. We tell you about the road before you visit.' },
+  { nav: 'Roof', title: 'Walls and roof', text: 'Do you own a plot like this? Someone is looking for a place to build.' },
+  { nav: 'Finish', title: 'Finishing', text: 'The right size, the right road and a clear deed. That is the land we look for.' },
+  { nav: 'Home', title: 'Home', text: 'It all began with a piece of land. Buy yours, or sell the one you have.', action: <><a className="btn btn-gold" href="#listings">Buy land</a><TabLink className="btn btn-clear" tab="sell">Sell my land</TabLink></> },
 ];
 const LAST = STAGES.length - 1;
 
@@ -46,12 +47,12 @@ export default function Story() {
         <div className="story-shade" />
         <div className="story-words">
           <div className={`stage-copy intro${current === 0 ? ' on' : ''}`} inert={current !== 0}>
-            <span className="stage-label">Land and homes in Kurunegala</span>
-            <h1>Every home starts with the right land.</h1>
-            <p>We find it, check the deed and help you buy it. Scroll to watch one plot become a home.</p>
+            <h1 className="rise first"><Words>Buy and sell land in Kurunegala.</Words></h1>
+            <p>Find a plot with a checked deed, or let us find a buyer for the land you own.</p>
             <div className="stage-actions">
-              <button type="button" className="btn btn-gold" onClick={watch}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor" /></svg>Watch it being built</button>
-              <a className="btn btn-clear" href="#listings">Browse properties</a>
+              <a className="btn btn-gold" href="#listings">Buy land</a>
+              <TabLink className="btn btn-clear" tab="sell">Sell my land</TabLink>
+              <button type="button" className="stage-watch" onClick={watch}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor" /></svg>Watch a home being built</button>
             </div>
           </div>
           {STAGES.slice(1).map((s, k) => (

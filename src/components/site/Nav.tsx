@@ -17,7 +17,7 @@ export default function Nav({ company, solid = false, home = true }: { company: 
     return () => removeEventListener('scroll', onScroll);
   }, [solid]);
 
-  const links = [['services', 'Services'], ['sell', 'Selling'], ['listings', 'Properties'], ['about', 'About us'], ['contact', 'Contact']];
+  const links = [['listings', 'Buy land'], ['sell', 'Sell land'], ['services', 'Services'], ['about', 'About us'], ['contact', 'Contact']];
   return (
     <header className={`nav${scrolled ? ' scrolled' : ''}${open ? ' open' : ''}`}>
       <div className="wrap">

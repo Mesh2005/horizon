@@ -32,7 +32,7 @@ export default function Journey() {
   return (
     <section className="journey" id="sell">
       <div className="wrap journey-grid">
-        <figure className="journey-pic"><img src="/film/5/still/day.webp" alt="A finished two-storey house with a tiled roof and garden" width={1000} height={1000} loading="lazy" /></figure>
+        <figure className="journey-pic"><img src="/film/5/still/plot.webp" alt="An empty plot of land with coconut palms behind the wall" width={1000} height={1038} loading="lazy" /></figure>
         <div>
         <div className="section-head"><Heading>{"Selling your land? Here's how it goes."}</Heading><p>Five steps from your first call to the signed deed, with one team the whole way.</p></div>
         <ol ref={root} className="journey-steps">{STOPS.map(([t, d], i) => (

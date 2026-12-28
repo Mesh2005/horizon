@@ -10,8 +10,8 @@ const display = Outfit({ subsets: ['latin'], weight: ['400', '500', '600'], vari
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-sans', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Horizon — Land, Houses & Commercial Property in Kurunegala',
-  description: 'Horizon helps you buy and sell land, houses, apartments and commercial buildings in Kurunegala, Sri Lanka. Our smart matching system finds land that fits your needs.',
+  title: 'Horizon: buy and sell land in Kurunegala',
+  description: 'Land for sale in Kurunegala, Sri Lanka, with deeds checked by our own legal team. Sell your land with us too. Houses and commercial buildings also available.',
   icons: { icon: '/brand/horizon-mark.svg', apple: '/brand/apple-icon.png' },
 };
 export const viewport: Viewport = { themeColor: '#0c1f19' };

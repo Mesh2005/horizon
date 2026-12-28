@@ -73,7 +73,7 @@ export function FloatingButtons({ phone, wa, home = true }: { phone: string; wa:
 }
 
 /** Link that also switches the lead form tab. */
-export function TabLink({ tab, className, children }: { tab: 'sell' | 'buy' | 'contact'; className?: string; children: React.ReactNode }) {
+export function TabLink({ tab, className, style, children }: { tab: 'sell' | 'buy' | 'contact'; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
   const site = useSite();
-  return <a className={className} href="#contact" onClick={() => site?.setTab(tab)}>{children}</a>;
+  return <a className={className} style={style} href="#contact" onClick={() => site?.setTab(tab)}>{children}</a>;
 }

@@ -5,13 +5,14 @@ import SiteProvider from '@/components/site/SiteProvider';
 import Nav from '@/components/site/Nav';
 import Footer from '@/components/site/Footer';
 import HeroSearch from '@/components/site/HeroSearch';
-import TypeCards from '@/components/site/TypeCards';
+import Doors from '@/components/site/Doors';
 import Listings from '@/components/site/Listings';
 import LeadForm from '@/components/site/LeadForm';
 import Story from '@/components/site/Story';
 import fs from 'node:fs';
 import path from 'node:path';
 import HomeTour from '@/components/site/HomeTour';
+import Arrivals from '@/components/site/Arrivals';
 import Heading from '@/components/site/Heading';
 import LeafPass from '@/components/site/LeafPass';
 import Journey from '@/components/site/Journey';
@@ -42,11 +43,11 @@ export default async function Home() {
         <section className="explore" id="explore">
           <div className="wrap">
             <div className="section-head reveal">
-              <Heading>What are you looking for?</Heading>
-              <p>Land, houses and commercial buildings around Kurunegala. Pick a type to see what&apos;s available right now.</p>
+              <Heading>Buying land or selling land?</Heading>
+              <p>Choose one to start. It is the same team for both.</p>
             </div>
+            <Doors />
             <div className="explore-search"><HeroSearch /></div>
-            <TypeCards />
           </div>
         </section>
 
@@ -59,25 +60,13 @@ export default async function Home() {
           </div></div>
         </section>}
 
-        <section id="services">
+        <section id="listings">
           <div className="wrap">
             <div className="section-head reveal">
-              <Heading>Everything property, under one roof.</Heading>
-              <p>Whether you are buying your first plot or selling a commercial building, our team handles the search, the paperwork and the negotiation.</p>
+              <Heading>Land for sale around Kurunegala</Heading>
+              <p>Houses and buildings are here too. Every listing is checked by our team. Ask us for the full details, deed information and a site visit.</p>
             </div>
-            <div className="services">
-              {[
-                ['Buy property', 'Land, houses and apartments matched to your budget, size and location — checked by our team before you visit.', <><path key="a" d="M3 20h18M5 20V10l7-5 7 5v10" /><path key="b" d="M10 20v-5h4v5" /></>],
-                ['Sell your land', 'We bring serious buyers through targeted digital marketing and handle the process from first call to deed transfer.', <path key="a" d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />],
-                ['Brokering', 'Trusted, transparent brokering for land and other property, backed by a lawyer with 35+ years in this industry.', <><path key="a" d="M8 13l3 3 5-6" /><path key="b" d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /></>],
-                ['Commercial buildings', "Shops, offices and buildings along Kurunegala's main roads, with the details investors need.", <><rect key="a" x="4" y="3" width="16" height="18" rx="2" /><path key="b" d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1" /></>],
-              ].map(([title, text, icon], i) => (
-                <article key={String(title)} className="service reveal" style={v({ '--i': i })}>
-                  <div className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{icon}</svg></div>
-                  <h3>{title}</h3><p>{text}</p>
-                </article>
-              ))}
-            </div>
+            <Listings />
           </div>
         </section>
 
@@ -86,7 +75,7 @@ export default async function Home() {
           <div className="wrap match-grid">
             <div>
               <div className="section-head reveal">
-                <Heading>Tell us what you need. We find the land that fits.</Heading>
+                <Heading>Tell us the land you need. We find it.</Heading>
                 <p>Our system compares every property in our inventory with your requirements and ranks the best matches — no endless scrolling.</p>
               </div>
               <div className="steps">
@@ -109,16 +98,28 @@ export default async function Home() {
           </div>
         </section>
 
+        <LeafPass photo="/film/5/leaf/villa.webp" />
         <Journey />
 
-        <LeafPass photo="/film/5/leaf/villa.webp" />
-        <section id="listings">
+        <section id="services">
           <div className="wrap">
             <div className="section-head reveal">
-              <Heading>Available now around Kurunegala</Heading>
-              <p>Every listing is checked by our team. Ask us for the full details, deed information and a site visit.</p>
+              <Heading>One team, from first visit to signed deed.</Heading>
+              <p>We search, check the papers and negotiate, for buyers and for owners.</p>
             </div>
-            <Listings />
+            <div className="services">
+              {[
+                ['Buy land', 'Plots matched to your budget, size and location, and checked by our team before you visit.', <><path key="a" d="M3 20h18M5 20V10l7-5 7 5v10" /><path key="b" d="M10 20v-5h4v5" /></>],
+                ['Sell your land', 'We bring serious buyers through targeted digital marketing and handle the process from first call to deed transfer.', <path key="a" d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />],
+                ['Brokering', 'Trusted, transparent brokering for land and other property, backed by a lawyer with 35+ years in this industry.', <><path key="a" d="M8 13l3 3 5-6" /><path key="b" d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /></>],
+                ['Houses and commercial', "Homes with land, shops and offices along Kurunegala's main roads.", <><rect key="a" x="4" y="3" width="16" height="18" rx="2" /><path key="b" d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1" /></>],
+              ].map(([title, text, icon], i) => (
+                <article key={String(title)} className="service reveal" style={v({ '--i': i })}>
+                  <div className="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{icon}</svg></div>
+                  <h3>{title}</h3><p>{text}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -151,7 +152,7 @@ export default async function Home() {
             <div className="form-shell reveal">
               <aside className="form-side">
                 <img className="form-pic" src="/film/5/still/evening.webp" alt="" width={1600} height={900} loading="lazy" />
-                <Heading>{"Selling or searching? Let's start."}</Heading>
+                <Heading>{"Selling land, or looking for some?"}</Heading>
                 <p>Leave your details and our team will call you back. It takes less than a minute.</p>
                 <ul className="contact-list">
                   {contacts.map((c) => c.href
@@ -167,6 +168,7 @@ export default async function Home() {
       <Footer settings={settings} />
       <FloatingButtons phone={settings.phone} wa={waNumber(settings)} />
       <Tilt />
+      <Arrivals />
     </SiteProvider>
   );
 }

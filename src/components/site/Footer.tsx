@@ -10,11 +10,11 @@ export default function Footer({ settings, home = true }: { settings: Settings; 
       <div className="wrap">
         <div>
           <Link className="brand" href="/"><img className="logo" src="/brand/horizon-logo-light.svg" alt={settings.company_name} width={176} height={52} /></Link>
-          <p style={{ maxWidth: 340, marginTop: 14 }}>Real estate in Kurunegala, Sri Lanka. Buying, selling and brokering land, houses, apartments and commercial buildings.</p>
+          <p style={{ maxWidth: 340, marginTop: 14 }}>Real estate in Kurunegala, Sri Lanka. We help people buy and sell land, houses and commercial buildings.</p>
         </div>
         <div><h4>Explore</h4>
-          <a href={`${base}#services`}>Services</a><a href={`${base}#how`}>Smart matching</a>
-          <a href={`${base}#listings`}>Properties</a><a href={`${base}#about`}>About us</a></div>
+          <a href={`${base}#listings`}>Buy land</a><a href={`${base}#sell`}>Sell land</a>
+          <a href={`${base}#services`}>Services</a><a href={`${base}#about`}>About us</a></div>
         <div><h4>Contact</h4>
           {contactItems(settings).map((c) => c.href
             ? <a key={c.key} href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener' } : {})}>{c.label}</a>

@@ -74,7 +74,7 @@ h2 { font-weight: 500; text-wrap: balance; }
 .form-side p { color: #d5e2d9; }
 .form-side h2 { margin-top: 0; }
 
-.explore-search { margin: -14px 0 44px; }
+.explore-search { margin: 26px 0 0; }
 .explore-search .quick-search { margin-top: 0; }
 .explore-search .popular button { background: #fff; color: var(--ink); border-color: var(--line); }
 
@@ -88,16 +88,22 @@ h2 { font-weight: 500; text-wrap: balance; }
 .pillar { transition: rotate .35s var(--ease), translate .45s var(--ease), box-shadow .45s; }
 .pillar:hover { box-shadow: var(--shadow-lg); }
 
-/* ---------- Pictures in the type cards ---------- */
-.type-card { min-height: 0; aspect-ratio: 8 / 9; background: #17281f; color: #fff; }
-.type-card:hover { transform: none; }
-.type-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 18, 13, .82), rgba(5, 18, 13, .3) 34%, transparent 58%); }
-.type-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; transition: transform 1.1s var(--ease); }
-html[data-motion="full"] .type-card:hover .type-pic { transform: scale(1.05); }
-.type-body { z-index: 1; top: auto; bottom: 24px; grid-template-columns: 1fr auto; align-items: end; }
-.type-body b { font-weight: 500; font-size: 2.1rem; line-height: 1.15; }
-.type-body small { color: #e3ece4; grid-row: 2; font-size: .95rem; }
-.type-count { grid-area: 1 / 2 / 3 / 3; margin: 0; background: var(--sun); color: #10240a; }
+/* ---------- Two doors: buy land, sell land ---------- */
+.doors { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.door { position: relative; display: block; min-height: clamp(330px, 46svh, 470px); padding: 0; border: 0; overflow: hidden; border-radius: 6px 130px; background: #17281f; color: #fff; text-align: left; text-decoration: none; cursor: pointer; }
+.door:nth-child(2) { border-radius: 130px 6px; }
+.door > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.door:first-child > img { object-position: 60% 40%; }
+.door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 18, 13, .88), rgba(5, 18, 13, .45) 42%, transparent 72%); }
+.door-words { position: absolute; z-index: 1; inset: auto 44px 34px; display: grid; justify-items: start; gap: 6px; }
+.door:nth-child(1) .door-words { left: 72px; }
+.door b { font: 500 clamp(2rem, 3.6vw, 3.1rem)/1.05 var(--display); letter-spacing: -.035em; }
+.door small { font-size: 1rem; line-height: 1.45; max-width: 36ch; color: #e3ece4; }
+.door .btn { margin-top: 12px; }
+.doors-more { margin: 20px 0 0; font-weight: 600; color: var(--ink-2); }
+.doors-more button { border: 0; padding: 6px 0; margin: 0 14px 0 6px; background: none; color: var(--green); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.stage-watch { display: inline-flex; align-items: center; gap: 9px; border: 0; padding: 12px 6px; background: none; color: #fff; font-weight: 600; cursor: pointer; }
+.stage-watch:hover { color: var(--sun); }
 
 /* ---------- Matching map, seen at an angle ---------- */
 .match-visual { perspective: 900px; }
@@ -133,7 +139,7 @@ html[data-motion="full"] .type-card:hover .type-pic { transform: scale(1.05); }
 
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1080px) { .explore-search .quick-search { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 980px) { .type-card { aspect-ratio: 4 / 3; } }
+@media (max-width: 760px) { .doors { grid-template-columns: 1fr; } .door { min-height: 320px; } .door-words { inset-inline: 26px; } .door:nth-child(1) .door-words { left: 48px; } }
 @media (max-width: 899px) {
   .journey-grid { grid-template-columns: 1fr; gap: 34px; }
   .journey-pic { min-height: 0; aspect-ratio: 4 / 3; }
@@ -220,11 +226,10 @@ html[data-motion="reduced"] .pass { display: none; }
 html[data-motion="full"] .rise i { translate: 0 110%; transition: translate 1.1s cubic-bezier(.2, .7, .1, 1) calc(var(--w) * 60ms); }
 html[data-motion="full"] .rise.in i { translate: none; }
 
-#explore { padding-block: 96px 60px; }
-@media (min-width: 981px) { .type-card { aspect-ratio: 1.12; } }
+#explore { padding-block: 100px 60px; }
+#explore .section-head { margin-bottom: 30px; }
 
 /* Pictures are cut like the leaf: two round corners, two sharp ones */
-.type-card { border-radius: 6px 110px; }
 .journey-pic { border-radius: 6px 150px; }
 .form-shell { border-radius: 6px 90px; }
 .card { border-radius: 6px 44px; }
@@ -236,3 +241,47 @@ h2 { letter-spacing: -.035em; font-size: clamp(2.2rem, 4.6vw, 3.9rem); line-heig
 footer { padding-bottom: 96px; }
 .motion-toggle { border: 0; padding: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .motion-toggle:hover { color: var(--sun); }
+
+/* ---------- What moves when a section arrives ---------- */
+html[data-motion="full"] .rise.first i { animation: rise-in 1.2s .15s cubic-bezier(.2, .7, .1, 1) backwards; animation-delay: calc(.15s + var(--w) * 80ms); translate: none; }
+@keyframes rise-in { from { translate: 0 110%; } }
+
+.service, .pillar, .step { position: relative; }
+.service, .pillar { border-top-color: transparent; }
+.step { border-top-color: transparent; }
+:is(.service, .pillar, .step)::after { content: ''; position: absolute; inset: -1px 0 auto; height: 1px; border-radius: 0; background: #cbd6c8; transform-origin: left; }
+.step::after { background: rgba(255, 255, 255, .16); }
+
+html[data-motion="full"] {
+  /* Lines draw across, then the icons draw themselves */
+  section :is(.service, .pillar, .step)::after { transform: scaleX(0); transition: transform 1.1s var(--ease) calc(var(--i, 0) * 130ms); }
+  section.here :is(.service, .pillar, .step)::after { transform: none; }
+  section :is(.service, .pillar) .ic :is(path, rect), section .pillar svg.ic :is(path, rect) { stroke-dasharray: 90; stroke-dashoffset: 90; transition: stroke-dashoffset 1.9s ease-out calc(.25s + var(--i, 0) * 130ms); }
+  section.here :is(.service, .pillar) .ic :is(path, rect), section.here .pillar svg.ic :is(path, rect) { stroke-dashoffset: 0; }
+
+  /* Pictures open from the top while they settle */
+  .door { clip-path: inset(0 0 100% 0); transition: clip-path 1.15s cubic-bezier(.3, .8, .2, 1) calc(.1s + var(--i, 0) * 180ms); }
+  .here .door { clip-path: inset(0); }
+  .door > img { transform: scale(1.4); transition: transform 1.8s cubic-bezier(.2, .7, .1, 1) calc(.1s + var(--i, 0) * 180ms); }
+  .here .door > img { transform: none; }
+  .here .door:hover > img { transform: scale(1.06); transition: transform 1.1s var(--ease); }
+  .journey-pic { clip-path: inset(0 0 100% 0 round 6px 150px); transition: clip-path 1.3s cubic-bezier(.3, .8, .2, 1); }
+  .here .journey-pic { clip-path: inset(0 round 6px 150px); }
+
+  /* The pins land on the map, the best one last */
+  .pin { scale: 0; transition: scale .7s cubic-bezier(.3, 1.7, .5, 1) .5s; }
+  .pin:nth-of-type(2n) { transition-delay: .7s; } .pin:nth-of-type(3n) { transition-delay: .9s; } .pin.best { transition-delay: 1.3s; }
+  .here .pin { scale: 1; }
+  .match-card { opacity: 0; translate: 0 26px; transition: opacity .6s 1.6s, translate .9s var(--ease) 1.6s; }
+  .here .match-card { opacity: 1; translate: none; }
+
+  /* The house in the evening breathes slowly behind the contact details */
+  .form-pic { animation: drift 16s ease-in-out infinite alternate; }
+}
+@keyframes drift { to { transform: scale(1.14) translate(-2%, -1.5%); } }
+
+/* The house beside the selling steps moves at its own speed while you scroll past */
+@supports (animation-timeline: view()) {
+  html[data-motion="full"] .journey-pic img { height: 118%; animation: slide-by linear both; animation-timeline: view(); }
+  @keyframes slide-by { to { transform: translateY(-15%); } }
+}
