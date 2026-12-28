@@ -6,6 +6,7 @@ import { hideInLog, hideOwner, OWNER_FIELDS } from '@/lib/owner';
 import { locateLand } from '@/lib/locate';
 import { findMatches, MATCH_FIELDS } from '@/lib/alerts';
 import { addDays, todayLK, totalPerches } from '@/lib/util';
+import { checksInWords } from '@/lib/legal';
 import type { Activity, Land, LandRow, Photo, Visit } from '@/lib/types';
 
 type P = { id: string };
@@ -45,6 +46,7 @@ export const PUT = route<P>(async (req, { id }) => {
   await run(`UPDATE lands SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`, ...keys.map((k) => data[k] ?? null), old.id);
   const details = changed.map((k) => {
     if (k === 'notes' || k === 'public_description') return `${LAND_LABELS[k]} edited`;
+    if (k === 'legal_checks') return `${LAND_LABELS[k]}: ${checksInWords(prev[k])} → ${checksInWords(data[k])}`;
     const fmt = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : k === 'is_public' ? (v ? 'Yes' : 'No') : String(v));
     return `${LAND_LABELS[k] || k}: ${fmt(prev[k])} → ${fmt(data[k])}`;
   }).join('; ');

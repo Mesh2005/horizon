@@ -16,7 +16,7 @@ export const GET = route(async () => {
 export const POST = route(async (req) => {
   const u = await requireUser();
   const data = sanitizeLand(await body(req));
-  if (u.role === 'field') { delete data.is_public; delete data.public_title; delete data.public_description; data.status = 'New lead'; }
+  if (u.role === 'field') { delete data.is_public; delete data.public_title; delete data.public_description; delete data.legal_checks; data.status = 'New lead'; }
   if (!data.owner_phone && !data.owner_name && !data.location && !data.town) return fail('Enter at least the owner phone, name, or the location.');
   if (await codeTaken(data.land_code)) return fail(`Land ID ${data.land_code} is already used.`);
   const id = await insertLand(data, u.id);

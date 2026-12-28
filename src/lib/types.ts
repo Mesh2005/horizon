@@ -1,5 +1,7 @@
 // Shared data shapes used by the server and the React screens.
 
+import type { PublicCheck } from './legal';
+
 export type Role = 'admin' | 'office' | 'field';
 
 export interface SessionUser { id: number; name: string; username: string; role: Role; /** Sees the owner of each land. A super admin has the role "admin". */ super: boolean }
@@ -34,6 +36,8 @@ export interface Land {
   is_public: number;
   public_title: string | null;
   public_description: string | null;
+  /** See lib/legal.ts. Missing until the database has the column. */
+  legal_checks?: string | null;
   created_by: number | null;
   updated_by: number | null;
   created_at: string;
@@ -141,6 +145,9 @@ export interface PublicLand {
   perches: number | null; price_per_perch: number | null; total_price: number | null; property_type: string | null;
   deed_type: string | null; distance_km: number | null; selling_points: string[]; status: 'Available' | 'Under offer';
   photos: string[];
+  checks: PublicCheck[];
+  /** The middle of a square of about 1 km that holds the land, never the land itself. */
+  area: { lat: number; lng: number } | null;
 }
 
 export interface Dashboard {

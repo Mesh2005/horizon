@@ -19,6 +19,7 @@ try {
     const locked = await tx`SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relrowsecurity AND c.relname = ANY(${NEW})`;
     if (locked.length !== NEW.length) throw new Error('a new table is not locked for outsiders, so everything was undone.');
     if (!(await tx`SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'is_super'`).length) throw new Error('the super admin column is missing, so everything was undone.');
+    if (!(await tx`SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'lands' AND column_name = 'legal_checks'`).length) throw new Error('the legal checks column is missing, so everything was undone.');
     console.log('Your data is unchanged: ' + before);
   });
   console.log('Done. The database is ready for the new version.');
