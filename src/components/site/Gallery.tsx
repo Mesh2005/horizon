@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { NoPhoto } from './icons';
+import LandPlan from './LandPlan';
 
 export default function Gallery({ photos, code }: { photos: string[]; code: string }) {
   const dlg = useRef<HTMLDialogElement>(null);
@@ -19,7 +19,7 @@ export default function Gallery({ photos, code }: { photos: string[]; code: stri
   });
 
   const vt = { viewTransitionName: `land-${code}` };
-  if (!photos.length) return <div className="gallery one"><div className="placeholder" style={vt}><NoPhoto /></div></div>;
+  if (!photos.length) return <div className="gallery one"><div className="placeholder" style={vt}><LandPlan look="pale" view="130 205 950 460" /><span>Photos coming soon</span></div></div>;
   const g = photos.slice(0, 3);
   return (
     <>

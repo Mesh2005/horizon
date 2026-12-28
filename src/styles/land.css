@@ -61,7 +61,8 @@
 
 /* ---------- Movement. Everything is simply there when animations are off or scripts do not run ---------- */
 .land .gallery { border-radius: 6px 110px; }
-.land-hero { --y: 0; }
+.land-photos { --y: 0; }
+.land-photos .placeholder span { left: auto; right: 14px; } /* the left corner is rounded */
 .land-plot { display: block; width: min(100%, 430px); margin-top: 34px; --k: 1; }
 .plot-soil { fill: #1d3a2d; }
 .plot-grass { fill: #24523a; }
@@ -74,8 +75,9 @@ html[data-motion="full"] {
   .plot-line { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--k)); }
   .plot-peg { opacity: clamp(0, (var(--k) - var(--at)) * 12 + .15, 1); translate: 0 calc((1 - clamp(0, (var(--k) - var(--at)) * 6 + .15, 1)) * -22px); }
 
-  .land-hero .gallery { animation: land-open 1.35s cubic-bezier(.2, .7, .1, 1) both; }
-  .land-hero .gallery :is(button, .placeholder) > img { height: 116%; translate: 0 calc(var(--y) * -12%); animation: land-settle 2s cubic-bezier(.2, .7, .1, 1) both; }
+  .land-photos .gallery { animation: land-open 1.35s cubic-bezier(.2, .7, .1, 1) both; }
+  .land-photos .gallery :is(button, .placeholder) > img { height: 116%; translate: 0 calc(var(--y) * -12%); animation: land-settle 2s cubic-bezier(.2, .7, .1, 1) both; }
+  .land-photos .plan-edge { animation: survey 2.4s .9s var(--ease) backwards; }
   .land-title h1 span { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
   .land-title h1 i { display: inline-block; font-style: normal; animation: land-word 1s cubic-bezier(.2, .7, .1, 1) calc(.35s + var(--w) * 70ms) both; }
   .land-title :is(p, .land-price, .land-per), .land-acts > * { animation: land-up .8s var(--ease) .75s both; }

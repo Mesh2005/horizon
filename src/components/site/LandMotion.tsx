@@ -13,7 +13,7 @@ export default function LandMotion() {
     let raf = 0;
     const draw = () => {
       raf = 0;
-      const hero = document.querySelector<HTMLElement>('.land-hero'), plot = document.querySelector<HTMLElement>('.land-plot');
+      const hero = document.querySelector<HTMLElement>('.land-photos'), plot = document.querySelector<HTMLElement>('.land-plot');
       hero?.style.setProperty('--y', Math.min(1, scrollY / innerHeight).toFixed(4));
       if (plot) { const r = plot.getBoundingClientRect(); plot.style.setProperty('--k', Math.min(1, Math.max(0, (innerHeight * 0.92 - r.top) / (innerHeight * 0.4))).toFixed(4)); }
     };

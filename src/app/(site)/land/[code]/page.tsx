@@ -67,7 +67,7 @@ export default async function LandPage({ params }: Props) {
         <CountView code={l.code} />
         <div className="wrap">
           <Link className="land-back" href="/#listings">All properties</Link>
-          <div className="land-hero"><Gallery photos={l.photos} code={l.code} /></div>
+          <div className="land-photos"><Gallery photos={l.photos} code={l.code} /></div>
           <div className="land-title">
             <div><h1>{l.title.split(' ').map((w, i) => <span key={i}><i style={{ '--w': i } as CSSProperties}>{w}</i>&nbsp;</span>)}</h1>{place && <p>{place}</p>}</div>
             <div><div className="land-price">{publicMoney(l.total_price)}</div>
