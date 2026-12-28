@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Settings } from '@/lib/types';
+import MotionToggle from './MotionToggle';
 import { contactItems } from './contact';
 
 export default function Footer({ settings, home = true }: { settings: Settings; home?: boolean }) {
@@ -22,6 +23,7 @@ export default function Footer({ settings, home = true }: { settings: Settings; 
         <div className="copyright">
           <span>© {new Date().getFullYear()} {settings.company_name}. All rights reserved.</span>
           <a href="/admin" style={{ display: 'inline', padding: 0 }}>Staff login</a>
+          <MotionToggle />
         </div>
       </div>
     </footer>

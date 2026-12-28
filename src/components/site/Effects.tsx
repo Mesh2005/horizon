@@ -51,12 +51,13 @@ export function Tilt() {
   return null;
 }
 
-/** "Speak to us" (after scrolling past the hero) and the WhatsApp bubble. */
+/** "Speak to us" (after scrolling past the opening) and the WhatsApp bubble. */
 export function FloatingButtons({ phone, wa, home = true }: { phone: string; wa: string; home?: boolean }) {
   const [show, setShow] = useState(false);
   const site = useSite();
   useEffect(() => {
-    const on = () => setShow(scrollY > innerHeight * 0.8);
+    // Stays out of the way of the full-screen story
+    const on = () => { const story = document.querySelector('.story'); setShow(story ? story.getBoundingClientRect().bottom < innerHeight * 0.5 : scrollY > innerHeight * 0.8); };
     on(); addEventListener('scroll', on, { passive: true });
     return () => removeEventListener('scroll', on);
   }, []);
