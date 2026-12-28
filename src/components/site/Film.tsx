@@ -1,89 +1,137 @@
 'use client';
-// Plays a film of rendered images forwards and backwards with the scroll position: empty land to finished home.
+// Plays the building film forwards and backwards with the scroll position: from the plan on an empty plot to a finished home.
+// The film is five short H.264 tracks (one per step) that the browser unpacks picture by picture, so every picture can be
+// shown exactly when the scroll position asks for it. Browsers that cannot do this fade between the six finished stages.
 import { useEffect, useRef, type RefObject } from 'react';
-import tones from '@/lib/film-tones.json';
-import have from '@/lib/film-frames.json';
-import { useReducedMotion } from '@/lib/client/motion';
+import film from '@/lib/film.json';
 
-export const PER_CHAPTER = 24;
-const LAST = tones.length - 1, W = 1600, H = 900, CROP = 505; // the phone set shows the right part of the same picture, from CROP on
-const src = (phone: boolean, i: number) => `/film/3/${phone ? 'm' : 'd'}/${String(i).padStart(3, '0')}.webp`;
-const SHIFT = 0.065; // moves the land right, clear of the words
+type Kind = 'd' | 'm';
+type Picture = VideoFrame | ImageBitmap;
+type Track = { data: Uint8Array; from: number[] };
+
+const PER = film.perStep, GROUP = film.group, STEPS = film.steps, LAST = STEPS * PER;
+const base = (kind: Kind) => `/film/${film.folder}/${kind}`;
+const still = (kind: Kind, i: number) => `${base(kind)}/stage-${i}.webp`;
 const isPhone = () => innerWidth / innerHeight < 0.95;
+/** The picture rests for a moment on every finished stage before the next one starts. */
+const rest = (c: number) => { const i = Math.floor(c), f = Math.min(1, Math.max(0, (c - i - 0.1) / 0.8)); return i + f; };
+/** Every picture belongs to a group that starts with a complete picture. Groups are unpacked as a whole. */
+const groupOf = (n: number) => Math.floor(Math.min(n, LAST - 1) / GROUP);
+const LAST_GROUP = groupOf(LAST);
 
-export default function Film({ chapter }: { chapter: RefObject<number> }) {
+export default function Film({ stage }: { stage: RefObject<number> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const reduced = useReducedMotion(), still = useRef(reduced);
-  useEffect(() => { still.current = reduced; }, [reduced]);
 
   useEffect(() => {
     const el = canvas.current!, box = el.parentElement!, g = el.getContext('2d', { alpha: false })!;
-    let phone = isPhone(), files = new Map<number, Blob>(), ready = new Map<number, ImageBitmap>(), busy = new Set<number>(), run = 0;
-    let shown = chapter.current, drawn = -1, raf = 0, last = 0, dir = 1, dead = false, tone = '', w = 0, h = 0, dpr = 1;
+    const canPlay = typeof VideoDecoder !== 'undefined';
+    let kind: Kind = isPhone() ? 'm' : 'd', run = 0, dead = false;
+    let stills: (ImageBitmap | null)[] = [], tracks: (Track | null)[] = [], groups = new Map<number, VideoFrame[]>();
+    let decoder: VideoDecoder | null = null, working = -1, incoming: VideoFrame[] = [];
+    let shown = rest(stage.current) * PER, drawn = '', raf = 0, last = 0, dir = 1;
 
-    const load = () => {
-      const mine = ++run, set = phone, light = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-      files = new Map(); ready.forEach((b) => b.close()); ready = new Map(); busy = new Set(); drawn = -1;
-      // Rough steps first, then the ones between, so scrolling works long before everything has arrived
-      const order: number[] = [];
-      for (const step of light ? [24, 12] : [24, 12, 6, 3, 1]) for (let i = 0; i <= LAST; i += step) if (!order.includes(i) && have.includes(i)) order.push(i);
-      const next = async (): Promise<void> => {
-        const i = order.shift(); if (i === undefined || dead || mine !== run) return;
-        const blob = await fetch(src(set, i), { priority: 'low' }).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
-        if (dead || mine !== run) return;
-        if (blob) { files.set(i, blob); wake(); }
-        return next();
+    const drop = (list?: VideoFrame[]) => list?.forEach((f) => f.close());
+    const clear = () => {
+      groups.forEach(drop); groups = new Map(); drop(incoming); incoming = []; working = -1;
+      if (decoder && decoder.state !== 'closed') decoder.close();
+      decoder = null; stills.forEach((s) => s?.close()); stills = []; tracks = []; drawn = '';
+    };
+
+    const load = async () => {
+      const mine = ++run, k = kind, old = () => dead || mine !== run;
+      clear();
+      const picture = async (i: number) => {
+        const blob = await fetch(still(k, i)).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+        const bmp = blob && await createImageBitmap(blob).catch(() => null);
+        if (old()) { bmp?.close(); return; }
+        stills[i] = bmp; wake();
       };
-      for (let k = 0; k < 5; k++) next();
+      const track = async (i: number) => {
+        const data = await fetch(`${base(k)}/${i + 1}.h264`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+        if (old() || !data) return;
+        const from = [0]; for (const size of film.sizes[k][i]) from.push(from[from.length - 1] + size);
+        tracks[i] = { data: new Uint8Array(data), from }; wake();
+      };
+      const start = Math.min(STEPS - 1, Math.floor(stage.current));
+      await picture(Math.round(stage.current));
+      if (old()) return;
+      if (canPlay) { await track(start); if (old()) return; }
+      await Promise.all(Array.from({ length: STEPS + 1 }, (_, i) => i).filter((i) => !stills[i]).map(picture));
+      if (!canPlay) return;
+      for (let i = 0; i < STEPS && !old(); i++) if (!tracks[i]) await track(i);
     };
-    /** Keeps only the pictures around the current one unpacked, which saves a lot of memory. */
-    const unpack = (at: number) => {
-      const mine = run, near = [...files.keys()].filter((i) => Math.abs(i - at) <= 9 || i === nearest(files, at)).sort((a, b) => Math.abs(a - at - dir) - Math.abs(b - at - dir));
-      for (const i of near) {
-        if (busy.size >= 3) break;
-        if (ready.has(i) || busy.has(i)) continue;
-        busy.add(i);
-        createImageBitmap(files.get(i)!).then((b) => { if (dead || mine !== run) return b.close(); ready.set(i, b); }, () => files.delete(i)).finally(() => { if (mine === run) { busy.delete(i); wake(); } });
-      }
-      ready.forEach((b, i) => { if (Math.abs(i - at) > 14 && ready.size > 14) { b.close(); ready.delete(i); } });
-    };
-    const nearest = (m: Map<number, unknown>, at: number) => { let best = -1; for (const i of m.keys()) if (best < 0 || Math.abs(i - at) < Math.abs(best - at)) best = i; return best; };
 
-    const place = () => (phone ? { s: w / (W - CROP), x: (-CROP * w) / (W - CROP), y: 58 } : (() => { const s = Math.max(w / W, h / H); return { s, x: (w - W * s) * 0.74 + w * SHIFT, y: (h - H * s) * 0.55 }; })());
-    const paint = (i: number) => {
-      const b = ready.get(i)!, { s, x, y } = place(), [top, low] = tones[i], px = phone ? 0 : x, pw = phone ? w : W * s, ph = H * s;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = 'medium';
-      if (phone) { g.fillStyle = top; g.fillRect(0, 0, w, y + ph / 2); g.fillStyle = low; g.fillRect(0, y + ph / 2, w, h); }
-      else if (x > 0) g.drawImage(b, 0, 0, 3, H, 0, y, x + 1, ph); // the plain backdrop carries on to the left edge
-      g.drawImage(b, px, y, pw, ph);
-      if (phone) for (const [c, from, to] of [[top, y - 1, y + 46], [low, y + ph + 1, y + ph - 60]] as const) { const f = g.createLinearGradient(0, from, 0, to); f.addColorStop(0, c); f.addColorStop(1, c + '00'); g.fillStyle = f; g.fillRect(0, Math.min(from, to), w, Math.abs(to - from)); }
-      if (low !== tone) { tone = low; box.style.setProperty('--film', low); }
-      drawn = i; if (!el.classList.contains('ready')) el.classList.add('ready');
+    /** Unpacks one group at a time: the one on screen first, then its neighbours in the direction of travel. */
+    const unpack = (at: number) => {
+      if (!canPlay || working >= 0) return;
+      const here = groupOf(at), wanted = [here, here + dir, here - dir, here + 2 * dir].filter((n) => n >= 0 && n <= LAST_GROUP);
+      groups.forEach((list, n) => { if (!wanted.includes(n)) { drop(list); groups.delete(n); } });
+      const next = wanted.find((n) => !groups.has(n) && tracks[Math.floor((n * GROUP) / PER)]);
+      if (next === undefined) return;
+      const step = Math.floor((next * GROUP) / PER), t = tracks[step]!, first = next * GROUP - step * PER;
+      const count = next === LAST_GROUP ? t.from.length - 1 - first : GROUP, mine = run;
+      if (!decoder || decoder.state === 'closed') {
+        decoder = new VideoDecoder({ output: (f) => { if (dead || working < 0) f.close(); else incoming.push(f); }, error: () => { decoder = null; } });
+        decoder.configure({ codec: film.codec[kind], hardwareAcceleration: 'prefer-software', optimizeForLatency: true });
+      }
+      working = next;
+      for (let i = first; i < first + count; i++) {
+        // The first picture of the group is complete; the others only hold what changed
+        decoder.decode(new EncodedVideoChunk({ type: i === first ? 'key' : 'delta', timestamp: i, data: t.data.subarray(t.from[i], t.from[i + 1]) }));
+      }
+      decoder.flush().then(() => {
+        if (dead || mine !== run) return;
+        groups.set(working, incoming); incoming = []; working = -1; wake();
+      }, () => { if (mine === run) { drop(incoming); incoming = []; working = -1; decoder = null; } });
     };
+
+    const frame = (n: number) => { const k = groupOf(n), list = groups.get(k); return list?.[Math.min(list.length - 1, n - k * GROUP)]; };
+    const put = (b: Picture, alpha = 1) => {
+      const w = 'displayWidth' in b ? b.displayWidth : b.width, h = 'displayHeight' in b ? b.displayHeight : b.height;
+      const W = el.width, H = el.height, s = Math.max(W / w, H / h);
+      g.globalAlpha = alpha; g.drawImage(b, (W - w * s) / 2, (H - h * s) * 0.6, w * s, h * s); g.globalAlpha = 1;
+    };
+    const paint = (pos: number) => {
+      const n = Math.round(pos), f = frame(n);
+      let key = `f${n}`;
+      if (f) { if (key !== drawn) put(f); }
+      else if (!drawn.startsWith('f') || !tracks[Math.min(STEPS - 1, Math.floor(pos / PER))]) {
+        // Nothing unpacked yet for this moment: fade between the finished stages
+        const c = pos / PER, i = Math.min(STEPS - 1, Math.floor(c)), a = stills[i], b = stills[i + 1], mix = c - i;
+        const one = a && b ? null : a ?? b ?? stills.find(Boolean);
+        if (!a && !one) return;
+        key = one ? `s${stills.indexOf(one)}` : `s${i}-${mix.toFixed(2)}`;
+        if (key !== drawn) { if (one) put(one); else { put(a!); if (mix > 0.01) put(b!, mix); } }
+      } else return; // keep the last picture for the few milliseconds that unpacking takes
+      drawn = key; el.classList.add('ready');
+    };
+
     function tick(now: number) {
       raf = 0;
-      const dt = Math.min(0.1, last ? (now - last) / 1000 : 0.016), goal = still.current ? Math.round(chapter.current) : chapter.current; last = now;
-      const before = shown; shown = still.current ? goal : shown + (goal - shown) * (1 - Math.exp(-dt * 11)); if (Math.abs(goal - shown) < 0.002) shown = goal;
-      if (shown !== before) dir = shown > before ? 2 : -2;
-      const at = Math.min(LAST, Math.max(0, Math.round(shown * PER_CHAPTER)));
-      unpack(at);
-      const i = nearest(ready, at); if (i >= 0 && i !== drawn) paint(i);
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016), goal = rest(stage.current) * PER; last = now;
+      const before = shown;
+      // Follows the scroll position with a soft delay, so the steps of a mouse wheel become one movement
+      shown += (goal - shown) * (1 - Math.exp(-dt * 7)); if (Math.abs(goal - shown) < 0.2) shown = goal;
+      if (shown !== before) dir = shown > before ? 1 : -1;
+      unpack(Math.round(shown)); paint(shown);
       if (shown !== goal) wake(); else last = 0;
     }
     const wake = () => { if (!dead) raf ||= requestAnimationFrame(tick); };
     const fit = () => {
-      w = box.clientWidth; h = box.clientHeight; dpr = Math.min(devicePixelRatio, 2, Math.max(1, (phone ? 900 : W) / w)); el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); drawn = -1;
-      if (phone !== isPhone()) { phone = !phone; load(); }
+      const dpr = Math.min(devicePixelRatio, 2), most = 1920 / Math.max(1, box.clientWidth * dpr), k = Math.min(1, most);
+      el.width = Math.round(box.clientWidth * dpr * k); el.height = Math.round(box.clientHeight * dpr * k);
+      g.imageSmoothingQuality = 'high'; drawn = '';
+      const now: Kind = isPhone() ? 'm' : 'd'; if (now !== kind) { kind = now; load(); }
       wake();
     };
     const ro = new ResizeObserver(fit); ro.observe(box); load();
-    addEventListener('scroll', wake, { passive: true }); addEventListener('hz-motion', wake);
-    return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', wake); removeEventListener('hz-motion', wake); ready.forEach((b) => b.close()); };
-  }, [chapter]);
+    addEventListener('scroll', wake, { passive: true });
+    return () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', wake); clear(); };
+  }, [stage]);
 
   return (
     <div className="film" aria-hidden="true">
-      <picture><source media="(max-aspect-ratio: 19/20)" srcSet={src(true, 0)} /><img src={src(false, 0)} alt="" fetchPriority="high" /></picture>
+      <picture><source media="(max-aspect-ratio: 19/20)" srcSet={still('m', 0)} /><img src={still('d', 0)} alt="" fetchPriority="high" /></picture>
       <canvas ref={canvas} />
     </div>
   );

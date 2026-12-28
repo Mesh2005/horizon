@@ -10,18 +10,19 @@ export default function Nav({ company, solid = false, home = true }: { company: 
   const base = home ? '' : '/';
 
   useEffect(() => {
-    const onScroll = () => setScrolled(solid || scrollY > 30);
+    // Over the full-screen story the bar stays see-through; it turns solid once the story has scrolled away
+    const onScroll = () => { const story = document.querySelector('.story'); setScrolled(solid || (story ? story.getBoundingClientRect().bottom < 90 : scrollY > 30)); };
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
   }, [solid]);
 
-  const links = [['services', 'Services'], ['sell', 'Selling'], ['listings', 'Properties'], ['about', 'About us'], ['contact', 'Contact']];
+  const links = [['listings', 'Buy land'], ['sell', 'Sell land'], ['services', 'Services'], ['about', 'About us'], ['contact', 'Contact']];
   return (
     <header className={`nav${scrolled ? ' scrolled' : ''}${open ? ' open' : ''}`}>
       <div className="wrap">
         <Link className="brand" href="/" aria-label={`${company} home`}>
-          <img className="logo" src="/brand/horizon-logo.svg" alt={company} width={139} height={41} />
+          <img className="logo" src={scrolled || open ? '/brand/horizon-logo.svg' : '/brand/horizon-logo-light.svg'} alt={company} width={139} height={41} />
         </Link>
         <nav className="nav-links">
           {links.map(([id, label]) => <a key={id} href={`${base}#${id}`} onClick={() => setOpen(false)}>{label}</a>)}

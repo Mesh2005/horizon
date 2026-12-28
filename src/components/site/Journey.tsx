@@ -1,8 +1,9 @@
 'use client';
-// "Selling with us": five pictures that open one after another as you scroll, joined by a line that fills up.
+// "Selling with us": five steps beside one picture. The line between them fills up as you scroll.
 import { useEffect, useRef, useState } from 'react';
 import { isReduced } from '@/lib/client/motion';
 import { TabLink } from './Effects';
+import Heading from './Heading';
 
 const STOPS = [
   ['You call or message', 'Tell us where the land is, its size and your price.'],
@@ -30,14 +31,16 @@ export default function Journey() {
 
   return (
     <section className="journey" id="sell">
-      <div className="wrap">
-        <div className="section-head reveal"><h2>Selling your land? Here&apos;s how it goes.</h2><p>Five steps from your first call to the signed deed, with one team the whole way.</p></div>
+      <div className="wrap journey-grid">
+        <figure className="journey-pic"><img src="/film/5/still/plot.webp" alt="An empty plot of land with coconut palms behind the wall" width={1000} height={1038} loading="lazy" /></figure>
+        <div>
+        <div className="section-head"><Heading>{"Selling your land? Here's how it goes."}</Heading><p>Five steps from your first call to the signed deed, with one team the whole way.</p></div>
         <ol ref={root} className="journey-steps">{STOPS.map(([t, d], i) => (
           <li key={t} className={i < reached ? 'on' : ''}>
-            <span className="journey-pic"><img src={`/film/3/still/step${i + 1}.webp`} alt="" width={720} height={900} loading="lazy" /></span>
-            <i>{i + 1}</i><b>{t}</b><p>{d}</p>
+            <i>{i + 1}</i><div><b>{t}</b><p>{d}</p></div>
           </li>))}</ol>
         <TabLink className="btn btn-green" tab="sell">Sell my land</TabLink>
+        </div>
       </div>
     </section>
   );

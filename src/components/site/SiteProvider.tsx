@@ -24,7 +24,11 @@ const Ctx = createContext<SiteCtx | null>(null);
 export const useSite = () => useContext(Ctx);
 export const useSiteStrict = () => { const c = useContext(Ctx); if (!c) throw new Error('SiteProvider missing'); return c; };
 
-export default function SiteProvider({ lands, children }: { lands: PublicLand[]; children: ReactNode }) {
+/** Bare land comes first: that is what most visitors look for. */
+const landFirst = (list: PublicLand[]) => [...list].sort((a, b) => +(b.property_type === 'Land only') - +(a.property_type === 'Land only'));
+
+export default function SiteProvider({ lands: all, children }: { lands: PublicLand[]; children: ReactNode }) {
+  const lands = useMemo(() => landFirst(all), [all]);
   const [filters, setF] = useState<Filters>(EMPTY);
   const [tab, setTab] = useState<LeadKind>('sell');
 

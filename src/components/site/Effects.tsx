@@ -51,12 +51,13 @@ export function Tilt() {
   return null;
 }
 
-/** "Speak to us" (after scrolling past the hero) and the WhatsApp bubble. */
+/** "Speak to us" (after scrolling past the opening) and the WhatsApp bubble. */
 export function FloatingButtons({ phone, wa, home = true }: { phone: string; wa: string; home?: boolean }) {
   const [show, setShow] = useState(false);
   const site = useSite();
   useEffect(() => {
-    const on = () => setShow(scrollY > innerHeight * 0.8);
+    // Stays out of the way of the full-screen story
+    const on = () => { const story = document.querySelector('.story'); setShow(story ? story.getBoundingClientRect().bottom < innerHeight * 0.5 : scrollY > innerHeight * 0.8); };
     on(); addEventListener('scroll', on, { passive: true });
     return () => removeEventListener('scroll', on);
   }, []);
@@ -72,7 +73,7 @@ export function FloatingButtons({ phone, wa, home = true }: { phone: string; wa:
 }
 
 /** Link that also switches the lead form tab. */
-export function TabLink({ tab, className, children }: { tab: 'sell' | 'buy' | 'contact'; className?: string; children: React.ReactNode }) {
+export function TabLink({ tab, className, style, children }: { tab: 'sell' | 'buy' | 'contact'; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
   const site = useSite();
-  return <a className={className} href="#contact" onClick={() => site?.setTab(tab)}>{children}</a>;
+  return <a className={className} style={style} href="#contact" onClick={() => site?.setTab(tab)}>{children}</a>;
 }

@@ -89,14 +89,15 @@ To back up, stop the server and copy the whole `data/` folder somewhere safe (a 
 
 ## The scroll film and pictures
 
-The home page plays up to 97 rendered images (84 are finished; the film skips the missing ones) as you scroll: land, plan, structure, half-built, finished home. They were made with Blender in `C:\Projects\Horizon-render` (outside this project, only needed to change the film).
+The home page opens with a film that follows the scroll position: an empty plot of land with its boundary, then a house being built on it. It was made from five short AI-made clips and sharpened to full HD.
 
-- `public/film/`: the finished web images, one set for computers and one for phones
-- `src/components/site/Film.tsx`: plays them
-- After rendering again, `node C:\Projects\Horizon-render\to-web.mjs` makes the web images. Browsers keep them for a year, so also use a new folder number.
-- Plants and surfaces are from Poly Haven (CC0, free to use).
+- `public/film/5/`: `d` for computers and `m` for phones (five H.264 tracks and six stage pictures each), `still` for the pictures lower on the page, `leaf` for the photos in the leaf transition
+- `src/components/site/Film.tsx` plays the film. `src/lib/film.json` holds the size of every picture in the tracks, so it must always match them.
+- `src/components/site/LeafPass.tsx` is the leaf that opens the next section. Put `<LeafPass photo="..." />` between two sections of the home page.
+- Browsers keep these files for a year. After changing one, use a new folder number.
+- The leaf photos are from Unsplash (free for business use).
 
-If a computer has "Animation effects" switched off in Windows, the site shows still pictures and a **Play animations** button.
+Animations are on for every visitor of the website, also when Windows has "Animation effects" switched off. The link **Stop animations** at the bottom of the page turns them off. The office and the field app still follow the setting of the device.
 
 ## Checks
 
