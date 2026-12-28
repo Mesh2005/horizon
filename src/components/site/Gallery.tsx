@@ -34,7 +34,7 @@ export default function Gallery({ photos, code }: { photos: string[]; code: stri
       <dialog className="lightbox" ref={dlg} onClick={(e) => { if (e.target === dlg.current) dlg.current.close(); }}>
         <button className="lb-btn lb-close" aria-label="Close" onClick={() => dlg.current?.close()}>✕</button>
         <button className="lb-btn lb-prev" aria-label="Previous" onClick={() => step(-1)}>‹</button>
-        <img src={photos[idx]} alt="" />
+        <img src={photos[idx % photos.length]} alt="" />
         <button className="lb-btn lb-next" aria-label="Next" onClick={() => step(1)}>›</button>
       </dialog>
     </>

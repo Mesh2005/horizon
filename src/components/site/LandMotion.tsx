@@ -5,17 +5,21 @@ import { useEffect } from 'react';
 export default function LandMotion() {
   useEffect(() => {
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -16% 0px' });
-    document.querySelectorAll('.land .seen-in').forEach((el) => io.observe(el));
-    const hero = document.querySelector<HTMLElement>('.land-hero'), plot = document.querySelector<HTMLElement>('.land-plot');
+    // The office can add a part while the page is open (LiveUpdates), so it also watches for new ones
+    const scan = () => document.querySelectorAll('.land .seen-in:not(.in)').forEach((el) => io.observe(el));
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(document.querySelector('.land')!, { childList: true, subtree: true });
     let raf = 0;
     const draw = () => {
       raf = 0;
+      const hero = document.querySelector<HTMLElement>('.land-hero'), plot = document.querySelector<HTMLElement>('.land-plot');
       hero?.style.setProperty('--y', Math.min(1, scrollY / innerHeight).toFixed(4));
       if (plot) { const r = plot.getBoundingClientRect(); plot.style.setProperty('--k', Math.min(1, Math.max(0, (innerHeight * 0.92 - r.top) / (innerHeight * 0.4))).toFixed(4)); }
     };
     const on = () => { raf ||= requestAnimationFrame(draw); };
     draw(); addEventListener('scroll', on, { passive: true }); addEventListener('resize', on);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', on); removeEventListener('resize', on); };
+    return () => { io.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); removeEventListener('scroll', on); removeEventListener('resize', on); };
   }, []);
   return null;
 }

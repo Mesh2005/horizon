@@ -1,5 +1,7 @@
 import 'server-only';
-import { all } from './db';
+import crypto from 'node:crypto';
+import { cache } from 'react';
+import { all, getSettings } from './db';
 import { CLOSED_STATUSES, sizeLabel, splitList, titleCase } from './util';
 import { publicChecks } from './legal';
 import type { Land, PublicLand } from './types';
@@ -47,7 +49,8 @@ async function withPhotos(lands: Land[]): Promise<PublicLand[]> {
   return lands.map((l) => toPublic(l, ids.get(l.id)!));
 }
 
-export const publicLands = async () => withPhotos(await all<Land>(`SELECT * FROM lands WHERE ${WHERE} ORDER BY updated_at DESC`, ...CLOSED_STATUSES));
+/** cache(): the home page and its layout both need the lands, and read them once per visit. */
+export const publicLands = cache(async () => withPhotos(await all<Land>(`SELECT * FROM lands WHERE ${WHERE} ORDER BY updated_at DESC`, ...CLOSED_STATUSES)));
 
 export async function publicLand(code: string): Promise<PublicLand | null> {
   return (await withPhotos(await all<Land>(`SELECT * FROM lands WHERE land_code = ? AND ${WHERE}`, code.toUpperCase(), ...CLOSED_STATUSES)))[0] ?? null;
@@ -58,4 +61,10 @@ export async function publicStats() {
     (SELECT COUNT(*) FROM lands WHERE is_public = 1 AND status NOT IN ('Sold','Dropped')) AS listed,
     (SELECT COUNT(*) FROM lands) AS inventory,
     (SELECT COUNT(*) FROM lands WHERE status = 'Sold') AS sold`))[0];
+}
+
+/** Changes whenever anything the public website shows changes: a land, a photo or the contact details. It is made only from what visitors can already see. */
+export async function siteVersion(): Promise<string> {
+  const shown = await Promise.all([publicLands(), getSettings()]);
+  return crypto.createHash('sha256').update(JSON.stringify(shown)).digest('base64url').slice(0, 16);
 }

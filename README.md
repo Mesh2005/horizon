@@ -45,6 +45,7 @@ Every change is saved in the activity log with the person's name.
 - Owner names, phone numbers, exact locations and notes **never** go to the public website or the public API.
 - The public map shows a circle of about 1 km, never the exact place. The server rounds the position before it sends it.
 - Legal checks (Land > Website) appear on the public page only after at least one is set to "Checked".
+- Open website pages check for changes every 4 seconds (`LiveUpdates`), so what the office saves appears without a refresh. The check returns only a code that changes, never land details.
 - Deed photos are never public. Property photos are public only when "show on website" is on and the land is published and not Sold or Dropped.
 
 ## Super admin
