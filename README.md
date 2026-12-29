@@ -10,7 +10,7 @@ Built with **Next.js 16 + React 19 + TypeScript**, with its data in **Supabase**
 | `/sell` | Owners offer their land for sale. It arrives in the office under Website inquiries |
 | `/admin` | Office system: dashboard, follow-ups, lands, buyers, inquiries, visits, sales, reports, team, settings |
 | `/field` | Field app for phones: lands to visit, property and deed photos, GPS, quick add |
-| `/partner` | For partner firms: the lands that are still available, to look at only |
+| `/partner` | For partner firms: the verified lands that are still available, to look at only |
 
 ## Run it on your computer
 
@@ -34,7 +34,7 @@ To open the field app on a phone on the same Wi-Fi, use the "Network" address th
 - **Admin**: settings, the import, deleting lands, and the name, phone, password and on/off switch of team accounts.
 - **Office**: the daily work. Adding and editing lands, buyers, inquiries, follow-ups, visits, offers, sales, payments, documents, posters and publishing to the website. Not: land owners' names and phones after saving, deleting lands, buyers or sales, reports, targets, team, settings and the activity log.
 - **Field**: sees lands, logs visits, uploads photos and adds new leads. New leads they add always start as "New lead" and are never public.
-- **Partner**: someone from an outside firm. Sees the lands that are not Sold or Dropped at `/partner`, and nothing else: no adding, editing or deleting. Not shown: owners, exact locations, map links, notes, deed photos, documents, offers, sales, lead sources and photos hidden from the website. `requireUser()` without roles means staff only, so every new route is closed to partners.
+- **Partner**: someone from an outside firm. Sees the available lands at `/partner` once they are past "New lead" and "Called" (or on the website), and nothing else: no adding, editing or deleting. Not shown: owners, exact locations, map links, notes, deed photos, documents, offers, sales, lead sources and photos hidden from the website. `requireUser()` without roles means staff only, so every new route is closed to partners.
 
 Every change is saved in the activity log with the person's name.
 

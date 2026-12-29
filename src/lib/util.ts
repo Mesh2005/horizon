@@ -1,6 +1,10 @@
 // Pure helpers (safe to use on the server and in the browser).
 
 export const CLOSED_STATUSES = ['Sold', 'Dropped'];
+/** Leads that nobody at Horizon has verified yet. */
+export const UNCHECKED_STATUSES = ['New lead', 'Called'];
+/** Partner firms see a land that is still available once it is verified, or when it is on the website, where everyone sees it. */
+export const partnerSees = (l: { status: string; is_public: number }) => !CLOSED_STATUSES.includes(l.status) && (!!l.is_public || !UNCHECKED_STATUSES.includes(l.status));
 
 /** How far a buyer is on the way to buying. Buyers from before this list only have a status. */
 export const STAGES = ['New', 'Contacted', 'Visited', 'Negotiating', 'Bought', 'Lost'];

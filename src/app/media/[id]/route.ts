@@ -1,11 +1,11 @@
 // Serves uploaded photos. Logged-in staff see every photo (including deeds);
-// partners see the property photos of lands that are still available, except the ones hidden from the website;
+// partners see the property photos of verified lands that are still available, except the ones hidden from the website;
 // the public only sees property photos of lands published on the website.
 import { one } from '@/lib/db';
 import { photo } from '@/lib/files';
 import { currentUser } from '@/lib/auth';
 import { STAFF } from '@/lib/http';
-import { CLOSED_STATUSES } from '@/lib/util';
+import { CLOSED_STATUSES, partnerSees } from '@/lib/util';
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -13,7 +13,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     `SELECT p.filename, p.kind, p.show_public, l.is_public, l.status FROM photos p JOIN lands l ON l.id = p.land_id WHERE p.id = ?`, Number(id));
   const notFound = () => new Response(null, { status: 404 });
   if (!p) return notFound();
-  const forPartners = p.kind === 'property' && !!p.show_public && !CLOSED_STATUSES.includes(p.status), isPublic = forPartners && !!p.is_public;
+  const shown = p.kind === 'property' && !!p.show_public, forPartners = shown && partnerSees(p);
+  const isPublic = shown && !!p.is_public && !CLOSED_STATUSES.includes(p.status);
   if (!isPublic) {
     const u = await currentUser();
     if (!u || !(STAFF.includes(u.role) || (u.role === 'partner' && forPartners))) return notFound();
