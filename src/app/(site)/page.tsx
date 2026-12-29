@@ -7,7 +7,8 @@ import Footer from '@/components/site/Footer';
 import HeroSearch from '@/components/site/HeroSearch';
 import Listings from '@/components/site/Listings';
 import LeadForm from '@/components/site/LeadForm';
-import ContourHero from '@/components/site/ContourHero';
+import PanelHero from '@/components/site/PanelHero';
+import Questions from '@/components/site/Questions';
 import Story from '@/components/site/Story';
 import { OPENING } from '@/lib/opening';
 import fs from 'node:fs';
@@ -16,7 +17,7 @@ import HomeTour from '@/components/site/HomeTour';
 import Arrivals from '@/components/site/Arrivals';
 import Heading from '@/components/site/Heading';
 import Journey from '@/components/site/Journey';
-import { Counter, FloatingButtons, Tilt, TabLink } from '@/components/site/Effects';
+import { Counter, FloatingButtons } from '@/components/site/Effects';
 import { contactItems, waNumber } from '@/components/site/contact';
 
 /** The home tour needs 142 rendered pictures. Until they are all there, the section stays hidden. */
@@ -36,7 +37,7 @@ export default async function Home() {
     <SiteProvider lands={[...lands]}>
       <Nav company={settings.company_name} />
       <main>
-        {OPENING === 'house' ? <Story /> : <ContourHero />}
+        {OPENING === 'house' ? <Story /> : <><PanelHero /><div className="finder"><div className="finder-box"><h2>Find your property</h2><HeroSearch /></div></div></>}
         {tourReady() && <HomeTour />}
 
         {OPENING === 'house' && <section className="explore" id="explore">
@@ -81,15 +82,6 @@ export default async function Home() {
                   ['We match and verify', 'The system scores every property against your needs. Our field team visits and checks photos and deeds.'],
                   ['Visit only the best', 'You get a short list of properties that really fit, with honest details — then we help you close safely.'],
                 ].map(([h, p], i) => <div key={h} className="step reveal" style={v({ '--i': i })}><div><h3>{h}</h3><p>{p}</p></div></div>)}
-              </div>
-            </div>
-            <div className="match-visual reveal" aria-hidden="true">
-              <div className="radar" />
-              {([[26, 40, ''], [62, 33, 'dim'], [76, 56, ''], [18, 58, 'dim'], [48, 52, 'best'], [58, 70, 'dim'], [36, 68, '']] as const).map(([x, y, kind], i) => (
-                <span key={i} className={`pin ${kind}`} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${i * 0.7}s` }} />))}
-              <div className="match-card">
-                <div className="score"><span>94%</span></div>
-                <div><b>30 perch land · Kandy Road</b><small>Example: within budget, size fits, clear deed</small></div>
               </div>
             </div>
           </div>
@@ -142,6 +134,8 @@ export default async function Home() {
           </div>
         </section>
 
+        <Questions />
+
         <section className="forms" id="contact">
           <div className="wrap">
             <div className="form-shell reveal">
@@ -161,7 +155,6 @@ export default async function Home() {
       </main>
       <Footer settings={settings} />
       <FloatingButtons phone={settings.phone} wa={waNumber(settings)} />
-      <Tilt />
       <Arrivals />
     </SiteProvider>
   );

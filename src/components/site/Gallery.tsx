@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NoPhoto } from './icons';
 
-export default function Gallery({ photos, code }: { photos: string[]; code: string }) {
+export default function Gallery({ photos, code, size }: { photos: string[]; code: string; size?: string }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [idx, setIdx] = useState(0);
   const open = (i: number) => { setIdx(i); dlg.current?.showModal(); };
@@ -19,7 +19,7 @@ export default function Gallery({ photos, code }: { photos: string[]; code: stri
   });
 
   const vt = { viewTransitionName: `land-${code}` };
-  if (!photos.length) return <div className="gallery one"><div className="placeholder" style={vt}><NoPhoto /></div></div>;
+  if (!photos.length) return <div className="gallery one"><div className="placeholder" style={vt}><NoPhoto size={size} /></div></div>;
   const g = photos.slice(0, 3);
   return (
     <>

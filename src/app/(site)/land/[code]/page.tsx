@@ -56,7 +56,7 @@ export default async function LandPage({ params }: Props) {
                 </div>
               </div>
             </div>
-            <div className="wrap reveal"><Gallery photos={l.photos} code={l.code} /></div>
+            <div className="wrap reveal"><Gallery photos={l.photos} code={l.code} size={l.perches ? sizeLabel(l.perches, true) : undefined} /></div>
             <div className="wrap detail-body">
               <div>
                 <div className="facts reveal">

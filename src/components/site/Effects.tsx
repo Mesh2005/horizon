@@ -57,7 +57,7 @@ export function FloatingButtons({ phone, wa, home = true }: { phone: string; wa:
   const site = useSite();
   useEffect(() => {
     // Stays out of the way of the full-screen story
-    const on = () => { const story = document.querySelector('.story, .ground'); setShow(story ? story.getBoundingClientRect().bottom < innerHeight * 0.5 : scrollY > innerHeight * 0.8); };
+    const on = () => { const story = document.querySelector('.story, .trio'); setShow(story ? story.getBoundingClientRect().bottom < innerHeight * 0.5 : scrollY > innerHeight * 0.8); };
     on(); addEventListener('scroll', on, { passive: true });
     return () => removeEventListener('scroll', on);
   }, []);
