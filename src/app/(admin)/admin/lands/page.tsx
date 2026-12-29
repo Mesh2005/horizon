@@ -13,7 +13,7 @@ import { useFeedback } from '@/components/staff/Feedback';
 import Board from '@/components/admin/Board';
 import { changeLand, warmLand } from '@/components/admin/landStore';
 import { useApi, useStaff } from '@/components/staff/Staff';
-import { Empty, Skeleton, StatusPill, TelLinks, v } from '@/components/staff/bits';
+import { Negotiable, Empty, Skeleton, StatusPill, TelLinks, v } from '@/components/staff/bits';
 
 const SORT_OPTIONS: [string, string][] = [['id:-1', 'Newest first'], ['id:1', 'Oldest first'], ['total_price:1', 'Price: low → high'], ['total_price:-1', 'Price: high → low'],
   ['total_perches:-1', 'Size: largest'], ['total_perches:1', 'Size: smallest'], ['price_per_perch:1', 'Per perch: lowest']];
@@ -150,7 +150,7 @@ export default function LandsPage() {
                     <td><div className="cell-main">{titleCase(l.town || '—')}</div><div className="cell-sub">{[l.location && l.location.toLowerCase() !== l.town?.toLowerCase() ? titleCase(l.location) : '', l.distance_km != null ? `${l.distance_km} km away` : ''].filter(Boolean).join(', ')}</div></td>
                     <td className="nowrap">{l.road_facing || '—'}</td>
                     <td className="nowrap mono">{sizeLabel(l.total_perches)}</td>
-                    <td className="nowrap"><div className="cell-main mono">{money(l.total_price)}</div><div className="cell-sub mono">{l.price_per_perch ? money(l.price_per_perch, false) + '/P' : ''}</div>
+                    <td className="nowrap"><div className="cell-main mono">{money(l.total_price)}</div><div className="cell-sub mono">{l.price_per_perch ? money(l.price_per_perch, false) + '/P' : ''}</div><Negotiable l={l} />
                       {l.price_check === 'Check price' && <span className="pill warn plain" title="Size × per perch price does not match total price">Check price</span>}</td>
                     <td className="opt"><div>{l.property_type || '—'}</div><div className="cell-sub">{l.deed_type || ''}</div></td>
                     <td><select className={`status-select ${statusClass(l.status)}`} aria-label="Status" value={l.status} onChange={(e) => changeStatus(l, e.target.value)}>{opts('status')}</select></td>
@@ -167,7 +167,7 @@ export default function LandsPage() {
                 <Link key={l.id} className="card land-card fade-in" onPointerDown={() => warmLand(l.id)} href={`/admin/lands/${l.id}`}><Thumb l={l} />
                   <div style={{ minWidth: 0 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}><b>{l.land_code} · {titleCase(l.town || l.location || '')}</b><StatusPill s={l.status} /></div>
-                    <div className="small muted">{l.road_facing || ''} · {sizeLabel(l.total_perches)} · <b style={{ color: 'var(--ink)' }}>{money(l.total_price)}</b></div>
+                    <div className="small muted">{l.road_facing || ''} · {sizeLabel(l.total_perches)} · <b style={{ color: 'var(--ink)' }}>{money(l.total_price)}</b> <Negotiable l={l} /></div>
                     {me.super && <div className="small">{titleCase(l.owner_name || '')} {l.owner_phone || ''}</div>}</div>
                 </Link>
               )) : <Empty title="No lands match" />}

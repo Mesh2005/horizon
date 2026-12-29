@@ -7,7 +7,7 @@ import type { LandDetail, Photo } from '@/lib/types';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
 import { useApi, useStaff } from '@/components/staff/Staff';
-import { StatusPill, TelLinks } from '@/components/staff/bits';
+import { Negotiable, StatusPill, TelLinks } from '@/components/staff/bits';
 import { FieldError, FieldSkeleton } from '@/components/field/FieldShell';
 
 export default function FieldLand() {
@@ -46,7 +46,7 @@ export default function FieldLand() {
         </div>
         <div className="f-kv">
           {me.super && <><div><small>Owner</small><b>{titleCase(l.owner_name || '—')}</b></div><div><small>Phone</small><b><TelLinks phone={l.owner_phone} /></b></div></>}
-          <div><small>Size</small><b>{sizeLabel(l.total_perches)}</b></div><div><small>Price</small><b>{money(l.total_price)}</b></div>
+          <div><small>Size</small><b>{sizeLabel(l.total_perches)}</b></div><div><small>Price</small><b>{money(l.total_price)}</b> <Negotiable l={l} /></div>
           <div><small>Type</small><b>{l.property_type || '—'}</b></div><div><small>Deed</small><b>{l.deed_type || '—'}</b></div>
         </div>
         {l.notes && <div className="card card-pad" style={{ whiteSpace: 'pre-line' }}><small className="muted" style={{ fontWeight: 700 }}>NOTES</small><br />{l.notes}</div>}

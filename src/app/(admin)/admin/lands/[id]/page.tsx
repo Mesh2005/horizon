@@ -17,7 +17,7 @@ import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
 import { changeLand, landFromList, removeLand } from '@/components/admin/landStore';
 import { useApi, useStaff } from '@/components/staff/Staff';
-import { Empty, Skeleton, TelLinks } from '@/components/staff/bits';
+import { Negotiable, Empty, Skeleton, TelLinks } from '@/components/staff/bits';
 
 type Tab = 'overview' | 'photos' | 'deeds' | 'docs' | 'visits' | 'buyers' | 'sale' | 'website' | 'history';
 const TABS: Tab[] = ['overview', 'photos', 'deeds', 'docs', 'visits', 'buyers', 'sale', 'website', 'history'];
@@ -86,7 +86,7 @@ export default function LandPage() {
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <span className="code">{l.land_code}</span>
               <select className={`status-select ${statusClass(l.status)}`} value={l.status} onChange={(e) => setStatus(e.target.value)}>{listValues('status').map((s) => <option key={s}>{s}</option>)}</select>
-              <b className="mono" style={{ fontSize: '1.1rem' }}>{money(l.total_price)}</b><span className="muted">· {sizeLabel(l.total_perches)}</span>
+              <b className="mono" style={{ fontSize: '1.1rem' }}>{money(l.total_price)}</b><Negotiable l={l} /><span className="muted">· {sizeLabel(l.total_perches)}</span>
               {l.price_check === 'Check price' && <span className="pill warn">Check price</span>}
               {!!l.is_public && <span className="pill" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}>On website</span>}
             </div>
@@ -118,7 +118,7 @@ export default function LandPage() {
                   <Fact k="Map pin"><Link href={`/admin?place=${l.id}`}>{l.lat != null ? 'Move pin' : 'Set on map'}</Link></Fact>
                   <Fact k="Perches">{num(l.perches)}</Fact><Fact k="Acres">{num(l.acres)}</Fact><Fact k="Total perches">{num(l.total_perches)}</Fact>
                   <Fact k="Per perch price">{l.price_per_perch ? money(l.price_per_perch, false) : ''}</Fact><Fact k="Per acre price">{l.price_per_acre ? money(l.price_per_acre, false) : ''}</Fact>
-                  <Fact k="Total price">{l.total_price ? money(l.total_price, false) : ''}</Fact>
+                  <Fact k="Total price">{l.total_price ? money(l.total_price, false) + (l.negotiable ? ', negotiable' : '') : l.negotiable ? 'Negotiable' : ''}</Fact>
                   <Fact k="Price check">{l.price_check && <span className={`pill ${l.price_check === 'OK' ? 'ok' : 'warn'}`}>{l.price_check}</span>}</Fact>
                   <Fact k="Property type">{l.property_type}</Fact><Fact k="Deed type">{l.deed_type}</Fact>
                 </div>

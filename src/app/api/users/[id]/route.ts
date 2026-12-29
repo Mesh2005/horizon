@@ -3,9 +3,8 @@ import { forgetLogins, hashPassword } from '@/lib/auth';
 import { body, fail, ok, requireUser, route } from '@/lib/http';
 import { logActivity } from '@/lib/lands';
 import { clean } from '@/lib/util';
+import { ROLES, savingRole } from '@/lib/roles';
 import type { Role } from '@/lib/types';
-
-const ROLES: Role[] = ['admin', 'office', 'field'];
 
 export const PUT = route<{ id: string }>(async (req, { id }) => {
   const me = await requireUser('admin');
@@ -25,8 +24,8 @@ export const PUT = route<{ id: string }>(async (req, { id }) => {
   }
   const pw = b.password ? String(b.password) : '';
   if (pw && pw.length < 8) return fail('Password must be at least 8 characters.');
-  await run('UPDATE users SET name = ?, role = ?, phone = ?, active = ?, is_super = ? WHERE id = ?',
-    clean(b.name, 80) || u.name, role, 'phone' in b ? clean(b.phone, 40) : u.phone, active, sup ? 1 : 0, u.id);
+  await savingRole(role, () => run('UPDATE users SET name = ?, role = ?, phone = ?, active = ?, is_super = ? WHERE id = ?',
+    clean(b.name, 80) || u.name, role, 'phone' in b ? clean(b.phone, 40) : u.phone, active, sup ? 1 : 0, u.id));
   if (pw) { await run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(pw), u.id); await run('DELETE FROM sessions WHERE user_id = ?', u.id); }
   if (!active) await run('DELETE FROM sessions WHERE user_id = ?', u.id);
   forgetLogins();

@@ -75,7 +75,7 @@ export function sortLands(list: LandRow[], s: SortState, statuses: string[]): La
 
 export function exportCSV(list: LandRow[], day: string, owners: boolean) {
   const cols = ([['Land ID', 'land_code'], ['Road facing', 'road_facing'], ['Perches', 'perches'], ['Acres', 'acres'], ['Total perches', 'total_perches'],
-    ['Per perch price (LKR)', 'price_per_perch'], ['Per Acres Price (LKR)', 'price_per_acre'], ['Total price (LKR)', 'total_price'], ['Property type', 'property_type'],
+    ['Per perch price (LKR)', 'price_per_perch'], ['Per Acres Price (LKR)', 'price_per_acre'], ['Total price (LKR)', 'total_price'], ['Negotiable', 'negotiable'], ['Property type', 'property_type'],
     ['Deed type', 'deed_type'], ['Km from Kurunegala', 'distance_km'], ['Town / area', 'town'], ['City', 'city'], ['Owner name', 'owner_name'], ['Owner phone', 'owner_phone'],
     ['Exact location / area', 'location'], ['Google Maps link', 'maps_link'], ['Selling points', 'selling_points'], ['Status', 'status'], ['Date added', 'date_added'],
     ['Lead source', 'lead_source'], ['Price check', 'price_check'], ['Notes', 'notes'], ['Visits', 'visit_count'], ['Photos', 'photo_count'], ['On website', 'is_public']] as [string, keyof LandRow][]).filter(([, k]) => owners || !k.startsWith('owner_'));

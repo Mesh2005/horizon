@@ -34,6 +34,7 @@ export const PUT = route<P>(async (req, { id }) => {
   const data = sanitizeLand(await body(req));
   if (!u.super) for (const k of OWNER_FIELDS) delete data[k]; // they cannot see it, so they cannot change or empty it
   if (!('legal_checks' in old)) delete data.legal_checks; // an online database that has not been updated yet has no place for them
+  if (!('negotiable' in old)) { if (data.negotiable) return fail('The database needs an update before "Negotiable" can be saved. Run "npm run update-database".'); delete data.negotiable; }
   if ('land_code' in data && !data.land_code) delete data.land_code;
   if (data.land_code !== old.land_code && await codeTaken(data.land_code, old.id)) return fail(`Land ID ${data.land_code} is already used.`);
   if ('status' in data && !data.status) delete data.status;
@@ -48,7 +49,7 @@ export const PUT = route<P>(async (req, { id }) => {
   const details = changed.map((k) => {
     if (k === 'notes' || k === 'public_description') return `${LAND_LABELS[k]} edited`;
     if (k === 'legal_checks') return `${LAND_LABELS[k]}: ${checksInWords(prev[k])} → ${checksInWords(data[k])}`;
-    const fmt = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : k === 'is_public' ? (v ? 'Yes' : 'No') : String(v));
+    const fmt = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : k === 'is_public' || k === 'negotiable' ? (v ? 'Yes' : 'No') : String(v));
     return `${LAND_LABELS[k] || k}: ${fmt(prev[k])} → ${fmt(data[k])}`;
   }).join('; ');
   await logActivity(u.id, old.id, 'Updated land', details);

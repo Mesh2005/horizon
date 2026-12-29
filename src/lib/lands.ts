@@ -9,7 +9,7 @@ type FieldType = 'code' | 'text' | 'num' | 'lkr' | 'url' | 'list' | 'date' | 'lo
 
 export const LAND_FIELDS: Record<string, FieldType> = {
   land_code: 'code', road_facing: 'text', perches: 'num', acres: 'num',
-  price_per_perch: 'lkr', price_per_acre: 'lkr', total_price: 'lkr',
+  price_per_perch: 'lkr', price_per_acre: 'lkr', total_price: 'lkr', negotiable: 'bool',
   property_type: 'text', deed_type: 'text', distance_km: 'num', town: 'text', city: 'text',
   owner_name: 'text', owner_phone: 'text', location: 'text', maps_link: 'url', selling_points: 'list',
   status: 'text', date_added: 'date', lead_source: 'text', notes: 'long',
@@ -18,7 +18,7 @@ export const LAND_FIELDS: Record<string, FieldType> = {
 
 export const LAND_LABELS: Record<string, string> = {
   land_code: 'Land ID', road_facing: 'Road', perches: 'Perches', acres: 'Acres', price_per_perch: 'Per perch price',
-  price_per_acre: 'Per acre price', total_price: 'Total price', property_type: 'Property type', deed_type: 'Deed type',
+  price_per_acre: 'Per acre price', total_price: 'Total price', negotiable: 'Negotiable', property_type: 'Property type', deed_type: 'Deed type',
   distance_km: 'Distance', town: 'Town', city: 'City', owner_name: 'Owner name', owner_phone: 'Owner phone',
   location: 'Location', maps_link: 'Maps link', selling_points: 'Selling points', status: 'Status', date_added: 'Date added',
   lead_source: 'Lead source', notes: 'Notes', is_public: 'Show on website', public_title: 'Website title',

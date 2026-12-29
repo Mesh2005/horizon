@@ -66,7 +66,7 @@ export async function progress(month: string, only?: number): Promise<StaffProgr
       (SELECT COUNT(*) FROM visits v WHERE v.user_id = u.id AND v.visit_date LIKE ?) AS visits,
       (SELECT COUNT(*) FROM deals d WHERE d.sold_by = u.id AND d.sale_date LIKE ?) AS sales,
       COALESCE(g.calls, 0) AS target_calls, COALESCE(g.visits, 0) AS target_visits, COALESCE(g.sales, 0) AS target_sales
-    FROM users u LEFT JOIN targets g ON g.user_id = u.id WHERE u.active = 1 ${who} ORDER BY u.name`, like, like, like, ...(only ? [only] : []));
+    FROM users u LEFT JOIN targets g ON g.user_id = u.id WHERE u.active = 1 AND u.role != 'partner' ${who} ORDER BY u.name`, like, like, like, ...(only ? [only] : []));
 }
 
 export const day = (v: unknown) => (isDay(v) ? v : null);

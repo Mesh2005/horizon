@@ -35,7 +35,7 @@ export default function NewLand() {
           <div className="field"><label>Town / area</label><input name="town" /></div>
           <div className="field"><label>Road</label><select name="road_facing">{opt('road')}</select></div>
           <div className="field"><label>Perches</label><input name="perches" inputMode="decimal" /></div>
-          <div className="field"><label>Asking price (Rs.)</label><input name="total_price" inputMode="decimal" placeholder="e.g. 12.5 Mn" /></div>
+          <div className="field"><label>Asking price (Rs.)</label><input name="total_price" inputMode="decimal" placeholder="e.g. 12.5 Mn" /><label className="tick"><input type="checkbox" name="negotiable" value="1" />Negotiable</label></div>
           <div className="field"><label>Type</label><select name="property_type">{opt('property_type')}</select></div>
           <div className="field"><label>Deed</label><select name="deed_type">{opt('deed_type')}</select></div>
         </div>

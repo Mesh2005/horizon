@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { all, getSettings } from './db';
 import { CLOSED_STATUSES, sizeLabel, splitList, titleCase } from './util';
 import { publicChecks } from './legal';
+import { takePhones } from './owner';
 import type { Land, PublicLand } from './types';
 
 function autoTitle(l: Land): string {
@@ -29,6 +30,7 @@ export function toPublic(l: Land, photoIds: number[]): PublicLand {
     perches: l.total_perches,
     price_per_perch: l.price_per_perch,
     total_price: l.total_price,
+    negotiable: !!l.negotiable,
     property_type: l.property_type,
     deed_type: l.deed_type,
     distance_km: l.distance_km,
@@ -54,6 +56,12 @@ export const publicLands = cache(async () => withPhotos(await all<Land>(`SELECT 
 
 export async function publicLand(code: string): Promise<PublicLand | null> {
   return (await withPhotos(await all<Land>(`SELECT * FROM lands WHERE land_code = ? AND ${WHERE}`, code.toUpperCase(), ...CLOSED_STATUSES)))[0] ?? null;
+}
+
+/** For partner firms: every land that is still available, also the ones that are not on the website. The same safe shape, without the area on the map. */
+export async function partnerLands(): Promise<PublicLand[]> {
+  const lands = await withPhotos(await all<Land>(`SELECT * FROM lands WHERE status NOT IN (${CLOSED_STATUSES.map(() => '?').join(',')}) ORDER BY id DESC`, ...CLOSED_STATUSES));
+  return lands.map((l) => ({ ...l, title: takePhones(l.title).text!, description: takePhones(l.description).text!, area: null }));
 }
 
 export async function publicStats() {

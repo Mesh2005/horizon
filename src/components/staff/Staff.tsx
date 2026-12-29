@@ -38,14 +38,16 @@ export function StaffGate({ appName, subtitle, children, redirectField }: { appN
   const [version, setVersion] = useState(0);
 
   const load = useCallback(async () => {
+    let leaving = false;
     try {
-      const first = Promise.all([api<SessionUser>('/api/me'), api<Lists>('/api/lists')]);
+      const who = api<SessionUser>('/api/me').then((u) => { if (u.role === 'partner') { leaving = true; location.href = '/partner'; } return u; });
+      const first = Promise.all([who, api<Lists>('/api/lists')]);
       warm(...neededFirst(location.pathname)); // together with the login check, not after it
       const [u, l] = await first;
       if (redirectField && u.role === 'field') { location.href = '/field'; return; }
       setLists(l);
       setMe(u);
-    } catch { setMe(null); }
+    } catch { if (!leaving) setMe(null); } // the lists are for staff, so they fail for a partner who is on the way to their own page
   }, [redirectField]);
 
   useEffect(() => {

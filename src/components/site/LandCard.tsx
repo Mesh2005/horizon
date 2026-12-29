@@ -17,7 +17,7 @@ export default function LandCard({ land: l, index = 0, transitionName = true }: 
       <div className="card-body">
         <h3>{l.title}</h3>
         {l.town && <p className="place">{[...new Set([l.town, l.city])].filter(Boolean).join(', ')}</p>}
-        <div className="price">{publicMoney(l.total_price)}{l.price_per_perch ? <small>{publicMoney(l.price_per_perch)} per perch</small> : null}</div>
+        <div className="price">{publicMoney(l.total_price)}{l.negotiable && <em className="nego">Negotiable</em>}{l.price_per_perch ? <small>{publicMoney(l.price_per_perch)} per perch</small> : null}</div>
         <div className="meta">
           {l.perches ? <span><SizeIcon />{sizeLabel(l.perches, true)}</span> : null}
           {l.road && <span><RoadIcon />{l.road}</span>}

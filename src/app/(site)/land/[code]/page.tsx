@@ -70,7 +70,7 @@ export default async function LandPage({ params }: Props) {
           {l.photos.length > 0 && <div className="land-photos"><Gallery photos={l.photos} code={l.code} /></div>}
           <div className="land-title">
             <div><h1>{l.title.split(' ').map((w, i) => <span key={i}><i style={{ '--w': i } as CSSProperties}>{w}</i>&nbsp;</span>)}</h1>{place && <p>{place}</p>}</div>
-            <div><div className="land-price">{publicMoney(l.total_price)}</div>
+            <div><div className="land-price">{publicMoney(l.total_price)}{l.negotiable && <em className="nego">Negotiable</em>}</div>
               <div className="land-per">{l.price_per_perch ? `Rs. ${Math.round(l.price_per_perch).toLocaleString('en-US')} per perch, ref ${l.code}` : `Ref ${l.code}`}</div></div>
             <LandActions {...contact} />
           </div>

@@ -4,6 +4,9 @@ import { phones, statusClass } from '@/lib/util';
 
 export const StatusPill = ({ s }: { s: string | null | undefined }) => <span className={`pill ${statusClass(s)}`}>{s || '—'}</span>;
 
+/** Beside a price that is open to offers. */
+export const Negotiable = ({ l }: { l: { negotiable?: number | boolean } }) => (l.negotiable ? <span className="pill plain nego">Negotiable</span> : null);
+
 export function TelLinks({ phone }: { phone: string | null | undefined }) {
   const list = phones(phone);
   if (!list.length) return <>—</>;

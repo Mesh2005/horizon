@@ -26,7 +26,7 @@ export default function LandFormProvider({ children }: { children: ReactNode }) 
 
 type Vals = Record<string, string>;
 const FIELDS = ['owner_phone', 'owner_name', 'lead_source', 'status', 'date_added', 'land_code', 'road_facing', 'town', 'city', 'location',
-  'distance_km', 'maps_link', 'perches', 'acres', 'price_per_perch', 'price_per_acre', 'total_price', 'property_type', 'deed_type', 'notes'];
+  'distance_km', 'maps_link', 'perches', 'acres', 'price_per_perch', 'price_per_acre', 'total_price', 'negotiable', 'property_type', 'deed_type', 'notes'];
 
 function blank(): Vals {
   return Object.fromEntries(FIELDS.map((k) => [k, ''])) as Vals;
@@ -113,7 +113,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
 
   const save = async (another: boolean) => {
     setBusy(true); setError('');
-    const body: Record<string, unknown> = { ...v, selling_points: [...sp] };
+    const body: Record<string, unknown> = { ...v, negotiable: v.negotiable === '1', selling_points: [...sp] };
     if (hidden) { delete body.owner_phone; delete body.owner_name; }
     try {
       if (land) {
@@ -154,7 +154,8 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
           <div className="field"><label>Acres (big lands)</label><input value={v.acres} onChange={set('acres')} inputMode="decimal" /><span className="calc">{a ? `Total: ${+tp.toFixed(2)} perches` : ''}</span></div>
           <div className="field"><label>Per perch price (Rs.)</label><input value={v.price_per_perch} onChange={set('price_per_perch')} inputMode="decimal" placeholder="e.g. 450000" /><span className="calc">{pp ? money(pp, false) : ''}</span></div>
           <div className="field"><label>Per acre price (Rs.)</label><input value={v.price_per_acre} onChange={set('price_per_acre')} inputMode="decimal" /><span className="calc">{pa ? money(pa, false) : ''}</span></div>
-          <div className="field span-2"><label>Total price (Rs.)</label><input value={v.total_price} onChange={set('total_price')} inputMode="decimal" placeholder="e.g. 12750000 or 12.75 Mn" />
+          <div className="field span-2"><label htmlFor="total-price">Total price (Rs.)</label><div className="price-row"><input id="total-price" value={v.total_price} onChange={set('total_price')} inputMode="decimal" placeholder="e.g. 12750000 or 12.75 Mn" />
+            <label className="tick"><input type="checkbox" checked={v.negotiable === '1'} onChange={(e) => setV((s) => ({ ...s, negotiable: e.target.checked ? '1' : '' }))} />Negotiable</label></div>
             <span className={`calc${mismatch ? ' bad' : ''}`}>
               {mismatch ? <>{money(tot, false)} — doesn&apos;t match size × price ({money(Math.round(expected!), false)}). <a href="#" onClick={useCalc}>Use {money(Math.round(expected!))}</a></>
                 : tot ? `${money(tot, false)}${expected ? ' ✓ matches' : ''}`

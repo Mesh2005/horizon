@@ -10,11 +10,14 @@ export class HttpError extends Error {
 export const ok = <T>(data: T, status = 200) => Response.json(data, { status });
 export const fail = (message: string, status = 400) => Response.json({ error: message }, { status });
 
-/** Throws 401/403 unless a staff member with one of `roles` (any role if empty) is logged in. */
+/** Everyone who works at Horizon. Partners are outside firms and are never part of this. */
+export const STAFF: Role[] = ['admin', 'office', 'field'];
+
+/** Throws 401/403 unless someone with one of `roles` is logged in. Without roles it means all staff, so a new route is closed to partners until it names them. */
 export async function requireUser(...roles: Role[]): Promise<SessionUser> {
   const u = await currentUser();
   if (!u) throw new HttpError(401, 'Please log in again.');
-  if (roles.length && !roles.includes(u.role)) throw new HttpError(403, 'You do not have permission to do this.');
+  if (!(roles.length ? roles : STAFF).includes(u.role)) throw new HttpError(403, 'You do not have permission to do this.');
   return u;
 }
 

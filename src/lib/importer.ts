@@ -8,7 +8,7 @@ import { parseNum } from './util';
 const HEADER_MAP: Record<string, string> = {
   'land id': 'land_code', 'road facing': 'road_facing', 'perches': 'perches', 'acres (for big lands)': 'acres', 'acres': 'acres',
   'per perch price (lkr)': 'price_per_perch', 'per acres price (lkr)': 'price_per_acre', 'per acre price (lkr)': 'price_per_acre',
-  'total price (lkr)': 'total_price', 'property type': 'property_type', 'deed type': 'deed_type',
+  'total price (lkr)': 'total_price', 'negotiable': 'negotiable', 'property type': 'property_type', 'deed type': 'deed_type',
   'distance from kurunegala': 'distance_km', 'km from kurunegala': 'distance_km',
   'town / area (type it, if outside kurunegala)': 'town', 'town / area': 'town', 'city': 'city', 'owner name': 'owner_name',
   'owner phone': 'owner_phone', 'exact location / area': 'location', 'google maps link': 'maps_link',

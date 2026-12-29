@@ -9,7 +9,7 @@ import { useFeedback } from '@/components/staff/Feedback';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, v } from '@/components/staff/bits';
 
-const ROLE: Record<string, string> = { super: 'Super admin — everything, with land owners', admin: 'Admin — everything except land owners', office: 'Office — leads, lands, buyers', field: 'Field — visits & photos only' };
+const ROLE: Record<string, string> = { super: 'Super admin — everything, with land owners', admin: 'Admin — everything except land owners', office: 'Office — leads, lands, buyers', field: 'Field — visits & photos only', partner: 'Partner — only sees available lands' };
 
 const roleOf = (u: TeamMember) => (u.is_super ? 'super' : u.role);
 
@@ -34,7 +34,7 @@ export default function TeamPage() {
                 <td data-label="Status"><span className={`pill${u.active ? ' ok' : ''}`}>{u.active ? 'Active' : 'Turned off'}</span></td>
                 <td>{(me.super || !u.is_super) && <button className="btn btn-line btn-sm" onClick={() => setEdit({ open: true, user: u })}>Edit</button>}</td>
               </tr>))}</tbody></table></div></div>
-          <p className="small muted">Field staff open <b>{origin}/field</b> on their phones. Every change is recorded with the person&apos;s name in the activity log.</p>
+          <p className="small muted">Field staff open <b>{origin}/field</b> on their phones. Partners open <b>{origin}/partner</b>. Every change is recorded with the person&apos;s name in the activity log.</p>
         </>}
       </div>
       <Modal open={edit.open} onClose={() => setEdit({ open: false })}>

@@ -46,7 +46,7 @@ async function draw(cv: HTMLCanvasElement, l: LandDetail, s: Settings, photo: nu
   c.restore();
   let at = 822;
   type(800, 58, '#fff'); for (const t of lines(c, landTitle(l), w, 2)) { c.fillText(t, x, at); at += 66; }
-  if (price && l.total_price) { type(800, 66, LIME); c.fillText(money(l.total_price), x, at + 12); at += 82; } else at += 6;
+  if (price && l.total_price) { type(800, 66, LIME); const m = money(l.total_price); c.fillText(m, x, at + 12); if (l.negotiable) { const mw = c.measureText(m).width; type(700, 34, '#fff'); c.fillText('Negotiable', x + mw + 24, at + 12); } at += 82; } else at += 6;
   const facts = [pic ? sizeLabel(l.total_perches, true) : '', l.road_facing && !['Other', 'Out of Kurunegala'].includes(l.road_facing) ? l.road_facing : '', l.deed_type && l.deed_type !== 'Other / not sure' ? `${l.deed_type} deed` : ''].filter(Boolean);
   type(600, 32, '#d8e8e0'); for (const t of lines(c, facts.join('  ·  '), w, 2)) { c.fillText(t, x, at + 4); at += 44; }
   const points = splitList(l.selling_points); type(700, 29, '#fff'); let px = x; at += 26;

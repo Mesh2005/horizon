@@ -2,7 +2,7 @@
 
 import type { PublicCheck } from './legal';
 
-export type Role = 'admin' | 'office' | 'field';
+export type Role = 'admin' | 'office' | 'field' | 'partner';
 
 export interface SessionUser { id: number; name: string; username: string; role: Role; /** Sees the owner of each land. A super admin has the role "admin". */ super: boolean }
 
@@ -16,6 +16,8 @@ export interface Land {
   price_per_perch: number | null;
   price_per_acre: number | null;
   total_price: number | null;
+  /** 1 = the price is open to offers */
+  negotiable?: number;
   property_type: string | null;
   deed_type: string | null;
   distance_km: number | null;
@@ -142,7 +144,7 @@ export interface Settings {
 
 export interface PublicLand {
   code: string; title: string; description: string; road: string | null; town: string | null; city: string | null;
-  perches: number | null; price_per_perch: number | null; total_price: number | null; property_type: string | null;
+  perches: number | null; price_per_perch: number | null; total_price: number | null; negotiable: boolean; property_type: string | null;
   deed_type: string | null; distance_km: number | null; selling_points: string[]; status: 'Available' | 'Under offer';
   photos: string[];
   checks: PublicCheck[];
