@@ -3,7 +3,7 @@ import { useMemo, type FormEvent } from 'react';
 import { useSiteStrict } from './SiteProvider';
 import { SearchIcon } from './icons';
 
-const ROADS = ['Kandy Road', 'Colombo Road', 'Negombo Road', 'Puttalam Road', 'Dambulla Road'];
+export const ROADS = ['Kandy Road', 'Colombo Road', 'Negombo Road', 'Puttalam Road', 'Dambulla Road'];
 export const BUDGETS: [string, string][] = [['5000000', 'Rs. 5 Mn'], ['10000000', 'Rs. 10 Mn'], ['20000000', 'Rs. 20 Mn'], ['50000000', 'Rs. 50 Mn'], ['100000000', 'Rs. 100 Mn']];
 
 export default function HeroSearch() {

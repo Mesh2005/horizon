@@ -108,13 +108,12 @@ To back up, stop the server and copy the whole `data/` folder somewhere safe (a 
 
 ## The scroll film and pictures
 
-The home page opens with a drawn land plan, the search and the newest property. A scroll film is kept but switched off: an empty plot of land with its boundary, then a house being built on it. It was made from five short AI-made clips and sharpened to full HD.
+The home page opens with a drawn view over the land and the search. A scroll film is kept but switched off: an empty plot of land with its boundary, then a house being built on it. It was made from five short AI-made clips and sharpened to full HD.
 
 - `public/film/5/`: `d` for computers and `m` for phones (five H.264 tracks and six stage pictures each)
 - `src/components/site/Film.tsx` plays the film. `src/lib/film.json` holds the size of every picture in the tracks, so it must always match them.
-- `src/components/site/LeafPass.tsx` is the leaf that opens the next section. Put `<LeafPass look="lime" plot={4} />` between two sections of the home page.
 - Browsers keep these files for a year. After changing one, use a new folder number.
-- The website shows only the photos of your own properties. `src/components/site/LandPlan.tsx` draws the land plan used everywhere else.
+- The website shows only the photos of your own properties. A listing without photos shows its size in large letters. The website pages are `/`, `/buy`, `/sell`, `/services`, `/about` and `/contact`. Their pictures are in `public/home` and are scenes, not listings: `buy` (Velvet Motion) and `road` (Lou Lou B Photo) are free photos from Unsplash, `sell` and `house` are computer-made. To use your own photos, save them under the same names.
 - To open with the house film instead, set `OPENING` to `'house'` in `src/lib/opening.ts`.
 
 Animations are on for every visitor of the website, also when Windows has "Animation effects" switched off. The link **Stop animations** at the bottom of the page turns them off. The office and the field app still follow the setting of the device.

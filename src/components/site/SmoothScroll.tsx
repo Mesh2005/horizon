@@ -3,22 +3,12 @@ import Lenis from 'lenis';
 import { useEffect } from 'react';
 import { useReducedMotion } from '@/lib/client/motion';
 
-let lenis: Lenis | null = null, trips = 0;
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
+let lenis: Lenis | null = null;
 
-/** True while a link is taking the visitor to another part of the page. */
-export const isGliding = () => trips > 0;
-
-/** Scrolls to a position or element, gliding when smooth scrolling is on. `quiet` moves only finish what the visitor started. */
-export function glideTo(target: number | HTMLElement, seconds = 1.6, quiet = false) {
+/** Scrolls to a position or element, gliding when smooth scrolling is on. */
+export function glideTo(target: number | HTMLElement, seconds = 1.6) {
   if (!lenis) { if (typeof target === 'number') scrollTo({ top: target }); else target.scrollIntoView(); return; }
-  if (quiet) { lenis.scrollTo(target, { duration: seconds, easing: easeOut }); return; }
-  // The leaves between the sections stay away on a trip across the page, or they would flash past
-  const leaves = seconds <= 5, end = () => { if (--trips <= 0) { trips = 0; document.documentElement.classList.remove('gliding'); } };
-  trips++; if (leaves) document.documentElement.classList.add('gliding');
-  let over = false; const once = () => { if (!over) { over = true; end(); } };
-  lenis.scrollTo(target, { duration: seconds, ...(seconds > 5 && { easing: (t: number) => t }), onComplete: once });
-  setTimeout(once, seconds * 1000 + 200); // also when the visitor takes over halfway
+  lenis.scrollTo(target, { duration: seconds, ...(seconds > 5 && { easing: (t: number) => t }) });
 }
 
 /** Turns mouse-wheel steps into one continuous glide. Touch screens keep their own feel. */

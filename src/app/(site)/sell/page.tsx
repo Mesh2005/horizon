@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
 import '@/styles/land.css';
 import { DEFAULT_SETTINGS, getSettings } from '@/lib/db';
+import { Picture } from '@/components/site/Banner';
 import Nav from '@/components/site/Nav';
 import Footer from '@/components/site/Footer';
 import Heading from '@/components/site/Heading';
@@ -28,9 +29,9 @@ export default async function SellPage() {
   const settings = await getSettings().catch(() => DEFAULT_SETTINGS), wa = waNumber(settings);
   return (
     <>
-      <Nav company={settings.company_name} solid home={false} />
+      <Nav company={settings.company_name} />
       <main className="land sell">
-        <section className="sell-top"><SellForm intro={<>
+        <section className="sell-top banner-sell"><Picture name="sell" first /><SellForm intro={<>
           <h1>{'Sell your land'.split(' ').map((w, i) => <span key={w}><i style={{ '--w': i } as CSSProperties}>{w}</i>&nbsp;</span>)}</h1>
           <p>Tell us about it once. We visit, check the papers and look for the buyer.</p></>} /></section>
         <section className="sell-steps"><div className="wrap"><Heading>What happens next</Heading>
@@ -42,7 +43,7 @@ export default async function SellPage() {
         </div></section>
       </main>
       <LandMotion />
-      <Footer settings={settings} home={false} />
+      <Footer settings={settings} />
     </>
   );
 }

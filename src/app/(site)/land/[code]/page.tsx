@@ -48,13 +48,13 @@ export default async function LandPage({ params }: Props) {
   const [settings, l] = await Promise.all([getSettings(), load((await params).code)]);
   if (!l) return (
     <>
-      <Nav company={settings.company_name} solid home={false} />
+      <Nav company={settings.company_name} solid />
       <main><div className="wrap detail-top"><div className="empty">
         <h3>This property is no longer available.</h3>
         <p>It may have been sold. See what else is available.</p>
-        <Link className="btn btn-green" href="/#listings">View all properties</Link>
+        <Link className="btn btn-green" href="/buy">View all properties</Link>
       </div></div></main>
-      <Footer settings={settings} home={false} />
+      <Footer settings={settings} />
     </>
   );
 
@@ -62,11 +62,11 @@ export default async function LandPage({ params }: Props) {
   const place = [l.town && (l.city && l.city !== l.town ? `${l.town}, ${l.city}` : l.town), l.road].filter(Boolean).join(', ');
   return (
     <>
-      <Nav company={settings.company_name} solid home={false} />
+      <Nav company={settings.company_name} solid />
       <main className="land">
         <CountView code={l.code} />
         <div className="wrap">
-          <Link className="land-back" href="/#listings">All properties</Link>
+          <Link className="land-back" href="/buy">All properties</Link>
           {l.photos.length > 0 && <div className="land-photos"><Gallery photos={l.photos} code={l.code} /></div>}
           <div className="land-title">
             <div><h1>{l.title.split(' ').map((w, i) => <span key={i}><i style={{ '--w': i } as CSSProperties}>{w}</i>&nbsp;</span>)}</h1>{place && <p>{place}</p>}</div>
@@ -108,7 +108,7 @@ export default async function LandPage({ params }: Props) {
       </main>
       <LandMotion />
       <LandBar {...contact} />
-      <Footer settings={settings} home={false} />
+      <Footer settings={settings} />
     </>
   );
 }

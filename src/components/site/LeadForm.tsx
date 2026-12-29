@@ -67,7 +67,7 @@ export default function LeadForm() {
             <div className="field full"><label htmlFor="f-msg">Anything else?</label><textarea id="f-msg" name="message" placeholder="Road access, deed type, when you need it…" /></div>
           </div>
           <div className="form-foot">
-            <button className="btn btn-green" type="submit" disabled={sending}>{sending ? 'Sending…' : "Send — we'll call you"}</button>
+            <button className="btn btn-green" type="submit" disabled={sending}>{sending ? 'Sending…' : "Ask for a call"}</button>
             <span className={`form-msg${error ? ' err' : ''}`} role="status">{error}</span>
           </div>
         </form>

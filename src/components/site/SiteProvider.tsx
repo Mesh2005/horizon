@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { useRouter } from 'next/navigation';
 import type { PublicLand } from '@/lib/types';
 import { glideTo } from './SmoothScroll';
 import { withTransition } from '@/lib/client/api';
@@ -14,7 +15,7 @@ interface SiteCtx {
   filters: Filters;
   /** Change filters (animated with a View Transition). */
   setFilters: (patch: Partial<Filters>) => void;
-  /** Replace filters and scroll to the listings section. */
+  /** Show the full list with these filters: on this page if it is here, otherwise on the Buy land page. */
   showListings: (f: Partial<Filters>) => void;
   tab: LeadKind;
   setTab: (k: LeadKind) => void;
@@ -27,18 +28,20 @@ export const useSiteStrict = () => { const c = useContext(Ctx); if (!c) throw ne
 /** Bare land comes first: that is what most visitors look for. */
 const landFirst = (list: PublicLand[]) => [...list].sort((a, b) => +(b.property_type === 'Land only') - +(a.property_type === 'Land only'));
 
-export default function SiteProvider({ lands: all, children }: { lands: PublicLand[]; children: ReactNode }) {
+export default function SiteProvider({ lands: all, initial, startTab = 'sell', children }: { lands: PublicLand[]; initial?: Partial<Filters>; startTab?: LeadKind; children: ReactNode }) {
   const lands = useMemo(() => landFirst(all), [all]);
-  const [filters, setF] = useState<Filters>(EMPTY);
-  const [tab, setTab] = useState<LeadKind>('sell');
+  const [filters, setF] = useState<Filters>({ ...EMPTY, ...initial });
+  const [tab, setTab] = useState<LeadKind>(startTab);
+  const router = useRouter();
 
   const setFilters = useCallback((patch: Partial<Filters>) => {
     withTransition(() => flushSync(() => setF((f) => ({ ...f, ...patch }))));
   }, []);
   const showListings = useCallback((f: Partial<Filters>) => {
+    if (!document.getElementById('lands')) { router.push('/buy?' + new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])); return; }
     setF((cur) => ({ ...EMPTY, sort: cur.sort, ...f }));
-    requestAnimationFrame(() => { const el = document.getElementById('listings'); if (el) glideTo(el); });
-  }, []);
+    requestAnimationFrame(() => { const el = document.getElementById('lands'); if (el) glideTo(el); });
+  }, [router]);
 
   const value = useMemo(() => ({ lands, filters, setFilters, showListings, tab, setTab }), [lands, filters, setFilters, showListings, tab]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -1,16 +1,16 @@
 /* Public page of one property */
 .land { overflow-x: clip; } /* the "Checked" stamp starts larger than the screen edge allows on phones */
-.land h2 { font-family: var(--display); font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.02em; line-height: 1.1; margin: 0 0 12px; }
+.land h2 { font-family: var(--display); font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.18; margin: 0 0 12px; }
 .land p { max-width: 62ch; }
 .land-back { display: inline-block; padding: 104px 0 16px; font-size: .95rem; color: var(--ink-2); }
-.land .gallery { border-radius: 14px; }
+.land .gallery { border-radius: 0; }
 .land-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 48px; align-items: end; padding: 30px 0 34px; }
-.land-title h1 { font-family: var(--display); font-weight: 500; font-size: clamp(2rem, 4.6vw, 3.1rem); letter-spacing: -.02em; line-height: 1.08; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+.land-title h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(1.8rem, 4vw, 2.9rem); line-height: 1.08; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
 .land-title p { margin: 10px 0 0; font-size: 1.06rem; color: var(--ink-2); }
-.land-price { font-family: var(--display); font-weight: 500; font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: -.02em; line-height: 1.1; color: var(--green); }
+.land-price { font-family: var(--display); font-weight: 500; font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.1; color: var(--gold-ink); }
 .land-per { color: var(--muted); font-size: .95rem; margin-top: 6px; }
 .land-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; }
-.land-line { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px #a9b9a9; }
+.land-line { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px #9aa8a2; }
 .land-line:hover { background: #fff; }
 .land-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-block: 1px solid var(--line); }
 .land-facts div { padding: 18px 14px 18px 0; }
@@ -32,10 +32,10 @@
 .land-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 56px 64px; padding: 64px 0; }
 .land-two section { padding: 0; min-width: 0; }
 .land-two p { margin: 0; color: var(--ink-2); }
-.area-map { height: 340px; margin-top: 22px; border-radius: 14px; overflow: hidden; background: #e3ecdd; isolation: isolate; }
+.area-map { height: 340px; margin-top: 22px; border-radius: 0; overflow: hidden; background: #e3ecdd; isolation: isolate; }
 .land .land-small { font-size: .9rem; color: var(--muted); }
 .loan-pay { margin: 20px 0 18px; color: var(--muted); }
-.loan-pay b { font: 500 clamp(2.1rem, 5vw, 2.9rem)/1 var(--display); letter-spacing: -.02em; color: var(--green); margin-right: 4px; }
+.loan-pay b { font: 500 clamp(2.1rem, 5vw, 2.9rem)/1 var(--display); color: var(--gold-ink); margin-right: 4px; }
 .loan-row { display: grid; grid-template-columns: 1fr auto; margin-bottom: 12px; }
 .loan-row label { font-weight: 600; }
 .loan-row output { font-weight: 700; }
@@ -96,7 +96,7 @@ html[data-motion="full"] {
 
   .area-map path { transition: stroke-width .3s; animation: land-glow 2.6s 2.4s ease-in-out infinite; }
 }
-@keyframes land-open { from { clip-path: inset(14% 18% round 14px); } to { clip-path: inset(0 round 14px); } }
+@keyframes land-open { from { clip-path: inset(14% 18%); } to { clip-path: inset(0); } }
 @keyframes land-settle { from { scale: 1.22; } }
 @keyframes land-word { from { translate: 0 110%; } }
 @keyframes land-up { from { opacity: 0; translate: 0 18px; } }
@@ -106,7 +106,7 @@ html[data-motion="full"] {
 @keyframes land-glow { 50% { fill-opacity: .5; } }
 @media (max-width: 820px) {
   .land-plot { width: min(100%, 320px); }
-  @keyframes land-open { from { clip-path: inset(10% 12% round 14px); } to { clip-path: inset(0 round 14px); } }
+  @keyframes land-open { from { clip-path: inset(10% 12%); } to { clip-path: inset(0); } }
 }
 
 /* ---------- How buying works, and the way in for owners ---------- */
@@ -114,9 +114,9 @@ html[data-motion="full"] {
 .land section.sell-steps { padding-top: 72px; }
 :is(.buy-steps, .sell-steps) ol { list-style: none; margin: 30px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 28px; position: relative; }
 :is(.buy-steps, .sell-steps) li { position: relative; }
-:is(.buy-steps, .sell-steps) li::before { content: ''; position: absolute; left: 40px; right: -28px; top: 18px; height: 3px; background: var(--green); transform-origin: left; }
+:is(.buy-steps, .sell-steps) li::before { content: ''; position: absolute; left: 40px; right: -28px; top: 20px; height: 1px; background: var(--sun-2); transform-origin: left; }
 :is(.buy-steps, .sell-steps) li:last-child::before { display: none; }
-:is(.buy-steps, .sell-steps) li i { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #fff; font: 600 1.05rem var(--display); }
+:is(.buy-steps, .sell-steps) li i { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--night); color: var(--gold); font: 500 1.05rem var(--display); }
 :is(.buy-steps, .sell-steps) b { display: block; margin-top: 16px; font-size: 1.08rem; }
 :is(.buy-steps, .sell-steps) p { margin: 4px 0 0; color: var(--ink-2); font-size: .97rem; }
 .land section.own-land { background: var(--night); color: #fff; padding: 56px 0; }
@@ -127,16 +127,16 @@ html[data-motion="full"] {
 .land-has { padding: 44px 0 0; }
 .land-has ul { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 30px; margin: 14px 0 0; padding: 0; }
 .land-has li { display: flex; gap: 9px; align-items: center; font-weight: 600; }
-.land-has svg { width: 20px; height: 20px; color: #3f8a10; }
+.land-has svg { width: 20px; height: 20px; color: var(--sun-2); }
 
 .land section.sell-top { background: var(--night); color: #fff; padding: 116px 0 72px; }
 .sell-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px 72px; align-items: start; }
-.sell-intro h1 { font-family: var(--display); font-weight: 500; font-size: clamp(2.6rem, 5.6vw, 4.4rem); letter-spacing: -.035em; line-height: 1.02; margin: 0; }
+.sell-intro h1 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(2.1rem, 4.4vw, 3.6rem); line-height: 1.1; margin: 0; }
 .sell-intro > p { color: #c0d0c5; font-size: 1.12rem; margin: 16px 0 0; }
 .sell-plot { height: 280px; display: grid; place-items: end center; margin-top: 24px; }
 .sell-plot .land-plot { width: 100%; max-width: 430px; margin: 0; scale: var(--s); transform-origin: 50% 88%; }
 .land .sell-size { margin: 18px 0 0; font-weight: 600; color: var(--sun); text-align: center; min-height: 1.6em; }
-.sell-card { background: #fff; color: var(--ink); border-radius: 14px; padding: 34px clamp(20px, 3vw, 38px); }
+.sell-card { background: #fff; color: var(--ink); border-radius: 0; padding: 34px clamp(20px, 3vw, 38px); }
 .sell-card h2 { margin-bottom: 20px; }
 .sell-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 20px; }
 .sell-fields .field { align-content: start; }
@@ -144,7 +144,7 @@ html[data-motion="full"] {
 .sell-unit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .sell-ready { margin: 0; padding-left: 20px; font-weight: 600; }
 .sell-ready li { padding: 7px 0; }
-.sell-ready li::marker { color: #3f8a10; }
+.sell-ready li::marker { color: var(--sun-2); }
 .sell-ready + p { margin: 22px 0 0; }
 
 html[data-motion="full"] {
@@ -162,7 +162,7 @@ html[data-motion="full"] {
 }
 .sell-intro h1 i { font-style: normal; }
 .land-title h1 i { font-style: normal; }
-@keyframes land-card { from { clip-path: inset(0 0 100% 0 round 14px); translate: 0 30px; } to { clip-path: inset(0 round 14px); } }
+@keyframes land-card { from { clip-path: inset(0 0 100% 0); translate: 0 30px; } to { clip-path: inset(0); } }
 @keyframes plot-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes land-peg { from { opacity: 0; translate: 0 -26px; } }
 @media (max-width: 820px) {
@@ -174,7 +174,12 @@ html[data-motion="full"] {
   :is(.buy-steps, .sell-steps) li { padding-left: 58px; min-height: 62px; }
   :is(.buy-steps, .sell-steps) li i { position: absolute; left: 0; top: 0; }
   :is(.buy-steps, .sell-steps) b { margin: 0; }
-  :is(.buy-steps, .sell-steps) li::before { left: 19px; right: auto; top: 40px; bottom: -22px; width: 3px; height: auto; transform-origin: top; }
+  :is(.buy-steps, .sell-steps) li::before { left: 19px; right: auto; top: 40px; bottom: -22px; width: 1px; height: auto; transform-origin: top; }
   html[data-motion="full"] :is(.buy-steps, .sell-steps) .seen-in:not(.in) li::before { scale: 1 0; }
 }
 @media (max-width: 480px) { .sell-fields { grid-template-columns: minmax(0, 1fr); } }
+
+/* The offer form stands on the same picture as in the first screen of the home page */
+.sell-top > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sell-top::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, rgba(10, 18, 15, .9), rgba(10, 18, 15, .62)); }
+.sell-top .sell-grid { position: relative; z-index: 2; }
