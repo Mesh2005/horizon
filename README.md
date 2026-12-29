@@ -35,6 +35,10 @@ To open the field app on a phone on the same Wi-Fi, use the "Network" address th
 
 Every change is saved in the activity log with the person's name.
 
+## Login screen
+
+`/admin` and `/field` share one login screen (`src/components/staff/Login.tsx`). Evening falls over the land behind it, and the houses switch their lights on. The pictures in `public/land` are 3D renders of our own scene, not photos of a real place. Devices that ask for less movement get the change of light without the camera movement.
+
 ## Privacy
 
 - Owner names, phone numbers, exact locations and notes **never** go to the public website or the public API.
