@@ -63,7 +63,7 @@ export function FloatingButtons({ phone, wa, home = true }: { phone: string; wa:
   }, []);
   return (
     <>
-      <a className={`speak${show ? ' show' : ''}`} href={phone ? 'tel:' + phone.replace(/\s/g, '') : home ? '#contact' : '/#contact'}
+      <a className={`speak${show ? ' show' : ''}`} href={phone ? 'tel:' + phone.split(/[/,]/)[0].replace(/\s/g, '') : home ? '#contact' : '/#contact'}
         onClick={() => { if (!phone) site?.setTab('contact'); }}>
         <span className="speak-dot" />Speak to us
       </a>
