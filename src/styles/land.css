@@ -60,9 +60,7 @@
 }
 
 /* ---------- Movement. Everything is simply there when animations are off or scripts do not run ---------- */
-.land .gallery { border-radius: 6px 110px; }
 .land-photos { --y: 0; }
-.land-photos .placeholder span { left: auto; right: 14px; } /* the left corner is rounded */
 .land-plot { display: block; width: min(100%, 430px); margin-top: 34px; --k: 1; }
 .plot-soil { fill: #1d3a2d; }
 .plot-grass { fill: #24523a; }
@@ -76,8 +74,7 @@ html[data-motion="full"] {
   .plot-peg { opacity: clamp(0, (var(--k) - var(--at)) * 12 + .15, 1); translate: 0 calc((1 - clamp(0, (var(--k) - var(--at)) * 6 + .15, 1)) * -22px); }
 
   .land-photos .gallery { animation: land-open 1.35s cubic-bezier(.2, .7, .1, 1) both; }
-  .land-photos .gallery :is(button, .placeholder) > img { height: 116%; translate: 0 calc(var(--y) * -12%); animation: land-settle 2s cubic-bezier(.2, .7, .1, 1) both; }
-  .land-photos .plan-edge { animation: survey 2.4s .9s var(--ease) backwards; }
+  .land-photos .gallery button > img { height: 116%; translate: 0 calc(var(--y) * -12%); animation: land-settle 2s cubic-bezier(.2, .7, .1, 1) both; }
   .land-title h1 span { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
   .land-title h1 i { display: inline-block; font-style: normal; animation: land-word 1s cubic-bezier(.2, .7, .1, 1) calc(.35s + var(--w) * 70ms) both; }
   .land-title :is(p, .land-price, .land-per), .land-acts > * { animation: land-up .8s var(--ease) .75s both; }
@@ -98,7 +95,7 @@ html[data-motion="full"] {
 
   .area-map path { transition: stroke-width .3s; animation: land-glow 2.6s 2.4s ease-in-out infinite; }
 }
-@keyframes land-open { from { clip-path: inset(14% 18% round 6px 180px); } to { clip-path: inset(0 round 6px 110px); } }
+@keyframes land-open { from { clip-path: inset(14% 18% round 14px); } to { clip-path: inset(0 round 14px); } }
 @keyframes land-settle { from { scale: 1.22; } }
 @keyframes land-word { from { translate: 0 110%; } }
 @keyframes land-up { from { opacity: 0; translate: 0 18px; } }
@@ -107,9 +104,8 @@ html[data-motion="full"] {
 @keyframes land-stamp { from { opacity: 0; scale: 1.7; } }
 @keyframes land-glow { 50% { fill-opacity: .5; } }
 @media (max-width: 820px) {
-  .land .gallery { border-radius: 6px 60px; }
   .land-plot { width: min(100%, 320px); }
-  @keyframes land-open { from { clip-path: inset(10% 12% round 6px 100px); } to { clip-path: inset(0 round 6px 60px); } }
+  @keyframes land-open { from { clip-path: inset(10% 12% round 14px); } to { clip-path: inset(0 round 14px); } }
 }
 
 /* ---------- How buying works, and the way in for owners ---------- */
@@ -139,7 +135,7 @@ html[data-motion="full"] {
 .sell-plot { height: 280px; display: grid; place-items: end center; margin-top: 24px; }
 .sell-plot .land-plot { width: 100%; max-width: 430px; margin: 0; scale: var(--s); transform-origin: 50% 88%; }
 .land .sell-size { margin: 18px 0 0; font-weight: 600; color: var(--sun); text-align: center; min-height: 1.6em; }
-.sell-card { background: #fff; color: var(--ink); border-radius: 6px 60px; padding: 34px clamp(20px, 3vw, 38px); }
+.sell-card { background: #fff; color: var(--ink); border-radius: 14px; padding: 34px clamp(20px, 3vw, 38px); }
 .sell-card h2 { margin-bottom: 20px; }
 .sell-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-bottom: 20px; }
 .sell-fields .field { align-content: start; }
@@ -165,7 +161,7 @@ html[data-motion="full"] {
 }
 .sell-intro h1 i { font-style: normal; }
 .land-title h1 i { font-style: normal; }
-@keyframes land-card { from { clip-path: inset(0 0 100% 0 round 6px 60px); translate: 0 30px; } to { clip-path: inset(0 round 6px 60px); } }
+@keyframes land-card { from { clip-path: inset(0 0 100% 0 round 14px); translate: 0 30px; } to { clip-path: inset(0 round 14px); } }
 @keyframes plot-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes land-peg { from { opacity: 0; translate: 0 -26px; } }
 @media (max-width: 820px) {

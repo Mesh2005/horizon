@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { phones } from '@/lib/util';
 
 const tel = (phone: string) => 'tel:' + phone.replace(/\s/g, '');
 const waLink = (wa: string, code: string, title: string) => `https://wa.me/${wa}?text=${encodeURIComponent(`Hello Horizon, I'm interested in ${code} (${title}). Please send me the details.`)}`;
@@ -21,7 +22,7 @@ export function LandActions({ code, title, phone, wa }: Props) {
   return (
     <div className="land-acts">
       {wa && <a className="btn btn-sun land-wa" href={waLink(wa, code, title)} target="_blank" rel="noopener">WhatsApp about this property</a>}
-      {phone && <a className="btn land-line land-call" href={tel(phone)}>Call {phone}</a>}
+      {phones(phone).map((p) => <a key={p} className="btn land-line land-call" href={tel(p)}>Call {p}</a>)}
       {!wa && !phone && <a className="btn btn-green land-call" href="#ask">Ask for a visit</a>}
       <button type="button" className="btn land-line" onClick={share}><span role="status">{note || 'Share'}</span></button>
     </div>
@@ -33,7 +34,7 @@ export function LandBar({ code, title, phone, wa }: Props) {
   return (
     <div className="land-bar">
       {wa ? <a className="btn btn-sun" href={waLink(wa, code, title)} target="_blank" rel="noopener">WhatsApp</a> : <a className="btn btn-green" href="#ask">Ask for a visit</a>}
-      {phone && <a className="btn land-line" href={tel(phone)}>Call</a>}
+      {phone && <a className="btn land-line" href={tel(phones(phone)[0] ?? phone)}>Call</a>}
     </div>
   );
 }

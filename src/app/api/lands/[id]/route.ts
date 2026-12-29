@@ -33,6 +33,7 @@ export const PUT = route<P>(async (req, { id }) => {
   if (!old) return fail('Land not found.', 404);
   const data = sanitizeLand(await body(req));
   if (!u.super) for (const k of OWNER_FIELDS) delete data[k]; // they cannot see it, so they cannot change or empty it
+  if (!('legal_checks' in old)) delete data.legal_checks; // an online database that has not been updated yet has no place for them
   if ('land_code' in data && !data.land_code) delete data.land_code;
   if (data.land_code !== old.land_code && await codeTaken(data.land_code, old.id)) return fail(`Land ID ${data.land_code} is already used.`);
   if ('status' in data && !data.status) delete data.status;

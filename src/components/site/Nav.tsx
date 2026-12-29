@@ -1,12 +1,10 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { useSite } from './SiteProvider';
 
 export default function Nav({ company, solid = false, home = true }: { company: string; solid?: boolean; home?: boolean }) {
   const [scrolled, setScrolled] = useState(solid);
   const [open, setOpen] = useState(false);
-  const site = useSite();
   const base = home ? '' : '/';
 
   useEffect(() => {
@@ -27,7 +25,7 @@ export default function Nav({ company, solid = false, home = true }: { company: 
         <nav className="nav-links">
           {links.map(([id, label]) => <a key={id} href={`${base}#${id}`} onClick={() => setOpen(false)}>{label}</a>)}
         </nav>
-        <a className="btn btn-sun btn-sm nav-cta" href={`${base}#contact`} onClick={() => site?.setTab('sell')}>Sell your land</a>
+        <a className="btn btn-sun btn-sm nav-cta" href="/sell">Sell your land</a>
         <button className="menu-btn" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>

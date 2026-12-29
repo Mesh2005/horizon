@@ -211,14 +211,14 @@ function WebsiteTab({ land: l, hasPhotos, hasWebPhoto }: { land: LandDetail; has
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Automatic, e.g. ${sizeLabel(l.total_perches)} Land — ${titleCase(l.town || '')}`} /></div>
         <div className="field" style={{ marginBottom: 12 }}><label>Description for buyers</label>
           <textarea rows={6} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Describe the land for buyers. Do not include the owner's name or phone." /></div>
-        <h3 style={{ marginTop: 22 }}>Legal checks</h3>
+        {'legal_checks' in l && <><h3 style={{ marginTop: 22 }}>Legal checks</h3>
         <p className="small muted" style={{ marginTop: 0 }}>Buyers see these on the website once at least one is &quot;Checked&quot;. Choose it only when the sentence below the name is true for this land.</p>
         {LEGAL_CHECKS.map((c) => (
           <div key={c.key} style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0' }}>
             <label htmlFor={`legal-${c.key}`} style={{ flex: '1 1 220px' }}><b>{c.title}</b><br /><span className="small muted">{c.done}</span></label>
             <div className="field"><select id={`legal-${c.key}`} value={legal[c.key] ?? ''} onChange={(e) => setLegal((s) => ({ ...s, [c.key]: e.target.value as CheckState | '' }))}>
               <option value="">Not started</option><option value="open">In progress</option><option value="done">Checked</option></select></div>
-          </div>))}
+          </div>))}</>}
         <button className="btn btn-primary" style={{ marginTop: 14 }} onClick={save}>Save website details</button>
         {!!l.is_public && <> <a className="btn btn-line" href={`/land/${encodeURIComponent(l.land_code)}`} target="_blank">View on website ↗</a></>}
       </div>

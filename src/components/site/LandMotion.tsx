@@ -1,12 +1,12 @@
 'use client';
 import { useEffect } from 'react';
 
-/** Movement on the property page: parts marked .seen-in get .in once they are on screen, and the photos drift a little with the scroll. */
+/** Movement on the property page: headings and parts marked .seen-in get .in once they are on screen, and the photos drift a little with the scroll. */
 export default function LandMotion() {
   useEffect(() => {
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { rootMargin: '0px 0px -16% 0px' });
     // The office can add a part while the page is open (LiveUpdates), so it also watches for new ones
-    const scan = () => document.querySelectorAll('.land .seen-in:not(.in)').forEach((el) => io.observe(el));
+    const scan = () => document.querySelectorAll('.land :is(.seen-in, .rise):not(.in)').forEach((el) => io.observe(el));
     scan();
     const mo = new MutationObserver(scan);
     mo.observe(document.querySelector('.land')!, { childList: true, subtree: true });

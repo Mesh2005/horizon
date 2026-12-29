@@ -72,8 +72,8 @@ export function FloatingButtons({ phone, wa, home = true }: { phone: string; wa:
   );
 }
 
-/** Link that also switches the lead form tab. */
+/** Link to the selling page, or to the form at the bottom of the home page with the right tab open. */
 export function TabLink({ tab, className, style, children }: { tab: 'sell' | 'buy' | 'contact'; className?: string; style?: React.CSSProperties; children: React.ReactNode }) {
   const site = useSite();
-  return <a className={className} style={style} href="#contact" onClick={() => site?.setTab(tab)}>{children}</a>;
+  return <a className={className} style={style} href={tab === 'sell' ? '/sell' : '#contact'} onClick={() => site?.setTab(tab)}>{children}</a>;
 }
