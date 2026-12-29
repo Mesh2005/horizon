@@ -35,6 +35,10 @@ To open the field app on a phone on the same Wi-Fi, use the "Network" address th
 
 Every change is saved in the activity log with the person's name.
 
+## Login screen
+
+`/admin` and `/field` share one login screen (`src/components/staff/Login.tsx`). Beside the form, the Horizon logo puts itself together (`src/components/staff/LiveLogo.tsx`, movement in `src/styles/login.css`). The pin hops while someone is logging in.
+
 ## Privacy
 
 - Owner names, phone numbers, exact locations and notes **never** go to the public website or the public API.

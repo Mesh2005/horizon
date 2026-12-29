@@ -1,0 +1,73 @@
+/* Login screen of the office and the field app: the form on white, beside the Horizon logo, which puts itself together */
+.login { --deep: #0d2a20; min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; background: #fff; color: var(--ink); }
+.login-main { display: flex; flex-direction: column; padding: 40px clamp(40px, 5vw, 88px) 32px; }
+.login-main form { width: min(400px, 100%); margin: auto; padding: 40px 0; }
+.login-main h1 { margin: 0; font: 600 1.95rem / 1.15 var(--font-display), var(--sans); letter-spacing: -.022em; color: var(--deep); text-wrap: balance; }
+.login-lead { margin: 10px 0 32px; font-size: .98rem; color: #56645d; text-wrap: balance; }
+.login-field { margin-bottom: 16px; }
+.login-field label { display: block; margin-bottom: 7px; font-size: .9rem; font-weight: 600; color: var(--ink); }
+.login-field input { display: block; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #b9c4bd; border-radius: 8px; background: #fff; color: var(--ink); font-size: 1rem; font-weight: 500; outline: 0; transition: border-color .15s, box-shadow .15s; }
+.login-field input:hover { border-color: #7f9187; }
+.login-field input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(15, 107, 82, .16); }
+.login-field input[aria-invalid="true"]:not(:focus) { border-color: var(--red); }
+/* Browsers paint saved logins light blue. This keeps the form white. */
+.login-field input:autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 60px #fff; }
+.login-field input:autofill:focus { box-shadow: inset 0 0 0 60px #fff, 0 0 0 3px rgba(15, 107, 82, .16); }
+.login-pass { position: relative; }
+.login-pass input { padding-right: 72px; }
+.login-pass button { position: absolute; right: 4px; top: 4px; height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--green); font-size: .9rem; font-weight: 600; cursor: pointer; }
+.login-pass button:hover { background: #eef5f0; }
+.login-note { display: block; min-height: 1.5em; margin-top: 5px; font-size: .86rem; color: #56645d; }
+.login-error p { margin: 0 0 16px; padding: 11px 14px; border-left: 3px solid var(--red); border-radius: 4px; background: var(--red-soft); color: #9c2a18; font-weight: 600; font-size: .92rem; }
+.login-go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; border: 0; border-radius: 8px; background: var(--deep); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .15s; }
+.login-go:hover { background: var(--green); }
+.login-go:disabled { cursor: progress; }
+.login-help { text-wrap: balance; margin: 18px 0 0; font-size: .92rem; color: #56645d; }
+.login-foot { display: flex; justify-content: space-between; gap: 16px; font-size: .88rem; color: #56645d; }
+.login-foot a { color: var(--green); font-weight: 600; text-decoration: none; }
+.login-foot a:hover { text-decoration: underline; }
+.login a:focus-visible, .login button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+
+.login-brand { display: grid; place-items: center; padding: 40px; background: var(--deep); overflow: hidden; }
+.live-logo { display: block; width: min(500px, 74%); height: auto; overflow: visible; }
+.live-logo :is(.ll-wall, .ll-roof, .ll-smile) { stroke-dasharray: 1; animation: llDraw .55s cubic-bezier(.6, 0, .3, 1) .15s both; }
+.live-logo .ll-roof { animation-duration: .8s; animation-delay: .4s; }
+.live-logo .ll-smile { animation-delay: 1s; }
+.live-logo .ll-letter { animation: llRise .7s cubic-bezier(.2, .8, .2, 1) both; }
+.live-logo .ll-drop { animation: llDrop .85s 1.35s both; }
+.live-logo .ll-pin { animation: llHop 7s 5s infinite; }
+.live-logo .ll-ring { transform-origin: 700px 266px; opacity: 0; animation: llRing .8s 1.7s ease-out, llRingAgain 7s 5s infinite; }
+.live-logo[data-busy] .ll-pin { animation: llBusy .8s infinite; }
+.live-logo[data-busy] .ll-ring { animation: llBusyRing .8s infinite; }
+@keyframes llDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes llRise { from { transform: translateY(195px); } }
+@keyframes llDrop {
+  0% { transform: translateY(-420px); opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  45% { transform: none; opacity: 1; animation-timing-function: cubic-bezier(.1, .6, .4, 1); }
+  65% { transform: translateY(-46px); animation-timing-function: cubic-bezier(.6, 0, .9, .4); }
+  82% { transform: none; animation-timing-function: ease-out; } 91% { transform: translateY(-9px); animation-timing-function: ease-in; } 100% { transform: none; }
+}
+@keyframes llRing { from { transform: scale(.15); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+/* A small hop now and then, and a steady one while logging in */
+@keyframes llHop { 0%, 9%, 100% { transform: none; animation-timing-function: cubic-bezier(.1, .6, .4, 1); } 4% { transform: translateY(-34px); animation-timing-function: cubic-bezier(.6, 0, .9, .4); } }
+@keyframes llRingAgain { 0%, 8.5% { transform: scale(.15); opacity: 0; } 9% { transform: scale(.2); opacity: .8; } 19%, 100% { transform: scale(1.4); opacity: 0; } }
+@keyframes llBusy { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(.1, .6, .4, 1); } 50% { transform: translateY(-40px); animation-timing-function: cubic-bezier(.6, 0, .9, .4); } }
+@keyframes llBusyRing { from { transform: scale(.2); opacity: .8; } to { transform: scale(1.4); opacity: 0; } }
+/* On devices that ask for less movement the logo still puts itself together once, because it is small, but it does not hop */
+html[data-motion="reduced"] .live-logo :is(.ll-wall, .ll-smile) { animation-duration: .55s !important; }
+html[data-motion="reduced"] .live-logo .ll-roof { animation-duration: .8s !important; }
+html[data-motion="reduced"] .live-logo .ll-letter { animation-duration: .7s !important; }
+html[data-motion="reduced"] .live-logo .ll-drop { animation-duration: .85s !important; }
+html[data-motion="reduced"] .live-logo .ll-pin { animation: none; }
+html[data-motion="reduced"] .live-logo .ll-ring { animation: llRing .8s 1.7s ease-out; animation-duration: .8s !important; }
+
+@media (min-width: 861px) and (max-height: 680px) { .login-main { padding-top: 24px; padding-bottom: 18px; } .login-main form { padding: 18px 0; } .login-lead { margin-bottom: 20px; } }
+@media (max-width: 860px) {
+  .login { grid-template-columns: 1fr; grid-template-rows: clamp(150px, 27dvh, 340px) 1fr; }
+  .login-brand { padding: 24px; }
+  .live-logo { width: min(330px, 62vw); }
+  .login-main { padding: 26px 22px max(20px, env(safe-area-inset-bottom)); }
+  .login-main form { margin: 0 auto auto; padding: 26px 0; }
+  .login-main h1 { font-size: 1.65rem; }
+  .login-lead { margin-bottom: 24px; }
+}
