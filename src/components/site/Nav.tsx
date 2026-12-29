@@ -10,7 +10,7 @@ export default function Nav({ company, solid = false }: { company: string; solid
 
   useEffect(() => {
     // Over the pictures at the top the bar stays see-through; it turns solid once they have scrolled away
-    const onScroll = () => { const story = document.querySelector('.story, .trio, .banner'); setScrolled(solid || (story ? story.getBoundingClientRect().bottom < 90 : scrollY > 30)); };
+    const onScroll = () => { const story = document.querySelector('.story, .trio, .banner, .sell-top'); setScrolled(solid || (story ? story.getBoundingClientRect().bottom < 90 : scrollY > 30)); };
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);

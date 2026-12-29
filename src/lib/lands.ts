@@ -1,10 +1,11 @@
 import 'server-only';
 import { all, one, run } from './db';
 import { clean, parseLKR, parseNum, priceCheck, today, totalPerches, sourceName } from './util';
+import { storeChecks } from './legal';
 import { mapsLink } from './maps-link';
 import type { LandRow } from './types';
 
-type FieldType = 'code' | 'text' | 'num' | 'lkr' | 'url' | 'list' | 'date' | 'long' | 'bool';
+type FieldType = 'code' | 'text' | 'num' | 'lkr' | 'url' | 'list' | 'date' | 'long' | 'bool' | 'checks';
 
 export const LAND_FIELDS: Record<string, FieldType> = {
   land_code: 'code', road_facing: 'text', perches: 'num', acres: 'num',
@@ -12,7 +13,7 @@ export const LAND_FIELDS: Record<string, FieldType> = {
   property_type: 'text', deed_type: 'text', distance_km: 'num', town: 'text', city: 'text',
   owner_name: 'text', owner_phone: 'text', location: 'text', maps_link: 'url', selling_points: 'list',
   status: 'text', date_added: 'date', lead_source: 'text', notes: 'long',
-  is_public: 'bool', public_title: 'text', public_description: 'long',
+  is_public: 'bool', public_title: 'text', public_description: 'long', legal_checks: 'checks',
 };
 
 export const LAND_LABELS: Record<string, string> = {
@@ -21,7 +22,7 @@ export const LAND_LABELS: Record<string, string> = {
   distance_km: 'Distance', town: 'Town', city: 'City', owner_name: 'Owner name', owner_phone: 'Owner phone',
   location: 'Location', maps_link: 'Maps link', selling_points: 'Selling points', status: 'Status', date_added: 'Date added',
   lead_source: 'Lead source', notes: 'Notes', is_public: 'Show on website', public_title: 'Website title',
-  public_description: 'Website description',
+  public_description: 'Website description', legal_checks: 'Legal checks',
 };
 
 export type LandInput = Record<string, string | number | null>;
@@ -37,6 +38,7 @@ export function sanitizeLand(b: Record<string, unknown>): LandInput {
       case 'lkr': out[k] = parseLKR(v); break;
       case 'bool': out[k] = v === true || v === 1 || v === '1' || v === 'true' ? 1 : 0; break;
       case 'url': out[k] = mapsLink(v); break;
+      case 'checks': out[k] = storeChecks(v); break;
       case 'long': out[k] = clean(v, 5000); break;
       case 'list': out[k] = Array.isArray(v) ? clean(v.map((x) => String(x).trim()).filter(Boolean).join(', '), 1000) : clean(v, 1000); break;
       case 'date': { const s = clean(v, 10); out[k] = s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; break; }

@@ -7,6 +7,7 @@ Built with **Next.js 16 + React 19 + TypeScript**, with its data in **Supabase**
 | Address | Who it is for |
 |---|---|
 | `/` | Public website: published lands, "sell your land" and "find me land" forms |
+| `/sell` | Owners offer their land for sale. It arrives in the office under Website inquiries |
 | `/admin` | Office system: dashboard, follow-ups, lands, buyers, inquiries, visits, sales, reports, team, settings |
 | `/field` | Field app for phones: lands to visit, property and deed photos, GPS, quick add |
 
@@ -42,6 +43,9 @@ Every change is saved in the activity log with the person's name.
 ## Privacy
 
 - Owner names, phone numbers, exact locations and notes **never** go to the public website or the public API.
+- The public map shows a circle of about 1 km, never the exact place. The server rounds the position before it sends it.
+- Legal checks (Land > Website) appear on the public page only after at least one is set to "Checked".
+- Open website pages check for changes every 4 seconds (`LiveUpdates`), so what the office saves appears without a refresh. The check returns only a code that changes, never land details.
 - Deed photos are never public. Property photos are public only when "show on website" is on and the land is published and not Sold or Dropped.
 
 ## Super admin

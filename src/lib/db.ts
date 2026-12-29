@@ -158,7 +158,7 @@ export const DEFAULT_SETTINGS: Settings = {
 function upgrade(d: DatabaseSync) {
   const have = new Set((d.prepare('PRAGMA table_info(lands)').all() as { name: string }[]).map((c) => c.name));
   // Map position. pin_from: 'map' = clicked by staff, 'link' = read from the Google link, 'none' = the link holds no position.
-  for (const [name, type] of [['lat', 'REAL'], ['lng', 'REAL'], ['pin_from', 'TEXT']]) if (!have.has(name)) d.exec(`ALTER TABLE lands ADD COLUMN ${name} ${type}`);
+  for (const [name, type] of [['lat', 'REAL'], ['lng', 'REAL'], ['pin_from', 'TEXT'], ['legal_checks', 'TEXT']]) if (!have.has(name)) d.exec(`ALTER TABLE lands ADD COLUMN ${name} ${type}`);
   if (!(d.prepare('PRAGMA table_info(users)').all() as { name: string }[]).some((c) => c.name === 'is_super')) d.exec('ALTER TABLE users ADD COLUMN is_super INTEGER NOT NULL DEFAULT 0');
   const add = (table: string, name: string, type: string) => { if (!(d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === name)) d.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`); };
   add('photos', 'sort', 'INTEGER NOT NULL DEFAULT 0');

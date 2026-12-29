@@ -1,15 +1,21 @@
 import 'server-only';
-import { all } from './db';
-import { CLOSED_STATUSES, splitList, titleCase } from './util';
+import crypto from 'node:crypto';
+import { cache } from 'react';
+import { all, getSettings } from './db';
+import { CLOSED_STATUSES, sizeLabel, splitList, titleCase } from './util';
+import { publicChecks } from './legal';
 import type { Land, PublicLand } from './types';
 
 function autoTitle(l: Land): string {
-  const size = l.total_perches ? (l.total_perches >= 160 ? `${+(l.total_perches / 160).toFixed(2)} Acre` : `${+l.total_perches} Perch`) : '';
-  const kind = l.property_type === 'With house' ? 'House & Land' : l.property_type === 'With building' ? 'Building & Land' : 'Land';
+  const size = sizeLabel(l.total_perches, true).replace(/^1 (acre|perche)s$/, (_, w) => (w === 'acre' ? '1 acre' : '1 perch'));
   const road = l.road_facing && l.road_facing !== 'Other' && l.road_facing !== 'Out of Kurunegala' ? l.road_facing : null;
-  const place = [l.town, road].filter(Boolean).map(titleCase).join(', ');
-  return `${size} ${kind}${place ? ' — ' + place : ''}`.trim();
+  const place = l.town ? ` in ${titleCase(l.town)}` : road ? ` on ${road}` : '';
+  const kind = l.property_type === 'With house' ? 'House' : l.property_type === 'With building' ? 'Building' : null;
+  return kind ? `${kind}${size && ` on ${size}`}${place}` : `${size ? `${size} of land` : 'Land'}${place}`;
 }
+
+/** Two decimals is a square of about 1.1 km, so the public map cannot give away the exact place. */
+const areaOf = (l: Land) => (l.lat != null && l.lng != null ? { lat: +l.lat.toFixed(2), lng: +l.lng.toFixed(2) } : null);
 
 /** The only shape the public ever sees: no owner, phone, exact location, notes or deed photos. */
 export function toPublic(l: Land, photoIds: number[]): PublicLand {
@@ -29,6 +35,8 @@ export function toPublic(l: Land, photoIds: number[]): PublicLand {
     selling_points: splitList(l.selling_points),
     status: ['Negotiating', 'Reserved'].includes(l.status) ? 'Under offer' : 'Available',
     photos: photoIds.map((id) => `/media/${id}`),
+    checks: publicChecks(l.legal_checks),
+    area: areaOf(l),
   };
 }
 
@@ -41,7 +49,8 @@ async function withPhotos(lands: Land[]): Promise<PublicLand[]> {
   return lands.map((l) => toPublic(l, ids.get(l.id)!));
 }
 
-export const publicLands = async () => withPhotos(await all<Land>(`SELECT * FROM lands WHERE ${WHERE} ORDER BY updated_at DESC`, ...CLOSED_STATUSES));
+/** cache(): the home page and its layout both need the lands, and read them once per visit. */
+export const publicLands = cache(async () => withPhotos(await all<Land>(`SELECT * FROM lands WHERE ${WHERE} ORDER BY updated_at DESC`, ...CLOSED_STATUSES)));
 
 export async function publicLand(code: string): Promise<PublicLand | null> {
   return (await withPhotos(await all<Land>(`SELECT * FROM lands WHERE land_code = ? AND ${WHERE}`, code.toUpperCase(), ...CLOSED_STATUSES)))[0] ?? null;
@@ -52,4 +61,10 @@ export async function publicStats() {
     (SELECT COUNT(*) FROM lands WHERE is_public = 1 AND status NOT IN ('Sold','Dropped')) AS listed,
     (SELECT COUNT(*) FROM lands) AS inventory,
     (SELECT COUNT(*) FROM lands WHERE status = 'Sold') AS sold`))[0];
+}
+
+/** Changes whenever anything the public website shows changes: a land, a photo or the contact details. It is made only from what visitors can already see. */
+export async function siteVersion(): Promise<string> {
+  const shown = await Promise.all([publicLands(), getSettings()]);
+  return crypto.createHash('sha256').update(JSON.stringify(shown)).digest('base64url').slice(0, 16);
 }
