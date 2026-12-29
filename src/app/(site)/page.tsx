@@ -5,12 +5,12 @@ import SiteProvider from '@/components/site/SiteProvider';
 import Nav from '@/components/site/Nav';
 import Footer from '@/components/site/Footer';
 import HeroSearch from '@/components/site/HeroSearch';
-import Doors from '@/components/site/Doors';
 import Listings from '@/components/site/Listings';
 import LeadForm from '@/components/site/LeadForm';
+import SplitHero from '@/components/site/SplitHero';
+import SentenceHero from '@/components/site/SentenceHero';
+import PlotHero from '@/components/site/PlotHero';
 import Story from '@/components/site/Story';
-import LandHero from '@/components/site/LandHero';
-import LandScene from '@/components/site/LandScene';
 import { OPENING } from '@/lib/opening';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,21 +36,20 @@ export default async function Home() {
 
   return (
     <SiteProvider lands={[...lands]}>
-      <Nav company={settings.company_name} />
+      <Nav company={settings.company_name} solid={OPENING === 'split' || OPENING === 'sentence'} />
       <main>
-        {OPENING === 'house' ? <Story /> : <LandHero />}
+        {OPENING === 'house' ? <Story /> : OPENING === 'sentence' ? <SentenceHero /> : OPENING === 'plot' ? <PlotHero /> : <SplitHero />}
         {tourReady() && <HomeTour />}
 
-        <section className="explore" id="explore">
+        {OPENING === 'house' && <section className="explore" id="explore">
           <div className="wrap">
             <div className="section-head reveal">
               <Heading>Buying land or selling land?</Heading>
               <p>Search what is for sale, or tell us about the land you own.</p>
             </div>
-            {OPENING === 'house' && <div className="explore-search"><HeroSearch /></div>}
-            <Doors />
+            <div className="explore-search"><HeroSearch /></div>
           </div>
-        </section>
+        </section>}
 
         <section id="listings">
           <div className="wrap">
@@ -149,7 +148,6 @@ export default async function Home() {
           <div className="wrap">
             <div className="form-shell reveal">
               <aside className="form-side">
-                <div className="form-pic"><LandScene time="dusk" view="880 300 520 640" near={false} /></div>
                 <Heading>{"Selling land, or looking for some?"}</Heading>
                 <p>Leave your details and our team will call you back. It takes less than a minute.</p>
                 <ul className="contact-list">

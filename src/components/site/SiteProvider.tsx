@@ -9,6 +9,8 @@ export type LeadKind = 'sell' | 'buy' | 'contact';
 export interface Filters { type: string; road: string; town: string; budget: string; sort: string }
 const EMPTY: Filters = { type: '', road: '', town: '', budget: '', sort: 'new' };
 
+export interface Draft { area: string; perches: string }
+
 interface SiteCtx {
   lands: PublicLand[];
   filters: Filters;
@@ -16,6 +18,9 @@ interface SiteCtx {
   setFilters: (patch: Partial<Filters>) => void;
   /** Replace filters and scroll to the listings section. */
   showListings: (f: Partial<Filters>) => void;
+  /** What an owner already typed in the first screen, for the form at the bottom. */
+  draft: Draft;
+  startSelling: (d: Draft) => void;
   tab: LeadKind;
   setTab: (k: LeadKind) => void;
 }
@@ -31,6 +36,7 @@ export default function SiteProvider({ lands: all, children }: { lands: PublicLa
   const lands = useMemo(() => landFirst(all), [all]);
   const [filters, setF] = useState<Filters>(EMPTY);
   const [tab, setTab] = useState<LeadKind>('sell');
+  const [draft, setDraft] = useState<Draft>({ area: '', perches: '' });
 
   const setFilters = useCallback((patch: Partial<Filters>) => {
     withTransition(() => flushSync(() => setF((f) => ({ ...f, ...patch }))));
@@ -40,7 +46,12 @@ export default function SiteProvider({ lands: all, children }: { lands: PublicLa
     requestAnimationFrame(() => { const el = document.getElementById('listings'); if (el) glideTo(el); });
   }, []);
 
-  const value = useMemo(() => ({ lands, filters, setFilters, showListings, tab, setTab }), [lands, filters, setFilters, showListings, tab]);
+  const startSelling = useCallback((d: Draft) => {
+    setDraft(d); setTab('sell');
+    requestAnimationFrame(() => { const el = document.getElementById('contact'); if (el) glideTo(el); });
+  }, []);
+
+  const value = useMemo(() => ({ lands, filters, setFilters, showListings, draft, startSelling, tab, setTab }), [lands, filters, setFilters, showListings, draft, startSelling, tab]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

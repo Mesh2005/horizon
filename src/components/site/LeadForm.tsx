@@ -8,7 +8,7 @@ import { CheckIcon } from './icons';
 const TABS: [LeadKind, string][] = [['sell', 'Sell my land'], ['buy', 'Find land for me'], ['contact', 'Ask a question']];
 
 export default function LeadForm() {
-  const { tab, setTab } = useSiteStrict();
+  const { tab, setTab, draft } = useSiteStrict();
   const tabsRef = useRef<HTMLDivElement>(null);
   const [glider, setGlider] = useState({ left: 0, width: 0 });
   const [error, setError] = useState('');
@@ -58,10 +58,10 @@ export default function LeadForm() {
           <div className="fields">
             <div className="field"><label htmlFor="f-name">Your name *</label><input id="f-name" name="name" required autoComplete="name" /></div>
             <div className="field"><label htmlFor="f-phone">Phone / WhatsApp *</label><input id="f-phone" name="phone" type="tel" required autoComplete="tel" placeholder="07X XXX XXXX" /></div>
-            <div className="field" hidden={show('sell', 'buy')}><label htmlFor="f-area">{tab === 'buy' ? 'Preferred area' : 'Where is the land?'}</label><input id="f-area" name="area" placeholder="Village, road or town" /></div>
+            <div className="field" hidden={show('sell', 'buy')}><label htmlFor="f-area">{tab === 'buy' ? 'Preferred area' : 'Where is the land?'}</label><input key={draft.area} defaultValue={draft.area} id="f-area" name="area" placeholder="Village, road or town" /></div>
             <div className="field" hidden={show('sell', 'buy')}><label htmlFor="f-type">Property type</label>
               <select id="f-type" name="property_type" defaultValue=""><option value="">Choose…</option><option>Land only</option><option>With house</option><option>With building</option></select></div>
-            <div className="field" hidden={show('sell', 'buy')}><label htmlFor="f-perches">{tab === 'buy' ? 'Minimum size (perches)' : 'Size (perches)'}</label><input id="f-perches" name="perches" inputMode="decimal" placeholder="e.g. 20" /></div>
+            <div className="field" hidden={show('sell', 'buy')}><label htmlFor="f-perches">{tab === 'buy' ? 'Minimum size (perches)' : 'Size (perches)'}</label><input key={draft.perches} defaultValue={draft.perches} id="f-perches" name="perches" inputMode="decimal" placeholder="e.g. 20" /></div>
             <div className="field" hidden={show('sell')}><label htmlFor="f-price">Expected price (Rs.)</label><input id="f-price" name="price" inputMode="numeric" placeholder="e.g. 12,000,000" /></div>
             <div className="field" hidden={show('buy')}><label htmlFor="f-budget">Budget up to (Rs.)</label><input id="f-budget" name="budget_max" inputMode="numeric" placeholder="e.g. 15,000,000" /></div>
             <div className="field full"><label htmlFor="f-msg">Anything else?</label><textarea id="f-msg" name="message" placeholder="Road access, deed type, when you need it…" /></div>

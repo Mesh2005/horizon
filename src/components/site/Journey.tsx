@@ -1,8 +1,7 @@
 'use client';
-// "Selling with us": five steps beside one picture. The line between them fills up as you scroll.
+// "Selling with us": five steps beside the heading. The line between them fills up as you scroll.
 import { useEffect, useRef, useState } from 'react';
 import { isReduced } from '@/lib/client/motion';
-import LandScene from './LandScene';
 import { TabLink } from './Effects';
 import Heading from './Heading';
 
@@ -33,14 +32,12 @@ export default function Journey() {
   return (
     <section className="journey" id="sell">
       <div className="wrap journey-grid">
-        <figure className="journey-pic" aria-hidden="true"><LandScene time="day" view="960 300 600 640" /></figure>
+        <div className="section-head"><Heading>{"Selling your land? Here's how it goes."}</Heading><p>Five steps from your first call to the signed deed, with one team the whole way.</p><TabLink className="btn btn-green" tab="sell">Sell my land</TabLink></div>
         <div>
-        <div className="section-head"><Heading>{"Selling your land? Here's how it goes."}</Heading><p>Five steps from your first call to the signed deed, with one team the whole way.</p></div>
         <ol ref={root} className="journey-steps">{STOPS.map(([t, d], i) => (
           <li key={t} className={i < reached ? 'on' : ''}>
             <i>{i + 1}</i><div><b>{t}</b><p>{d}</p></div>
           </li>))}</ol>
-        <TabLink className="btn btn-green" tab="sell">Sell my land</TabLink>
         </div>
       </div>
     </section>

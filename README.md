@@ -94,7 +94,7 @@ The home page opens with a drawn view over the land and the search. A scroll fil
 - `public/film/5/`: `d` for computers and `m` for phones (five H.264 tracks and six stage pictures each)
 - `src/components/site/Film.tsx` plays the film. `src/lib/film.json` holds the size of every picture in the tracks, so it must always match them.
 - Browsers keep these files for a year. After changing one, use a new folder number.
-- The website shows only the photos of your own properties. `src/components/site/LandScene.tsx` draws the land view used everywhere else.
+- The website shows only the photos of your own properties. A listing without photos shows its size in large letters. `src/lib/opening.ts` chooses the first screen of the home page.
 - To open with the house film instead, set `OPENING` to `'house'` in `src/lib/opening.ts`.
 
 Animations are on for every visitor of the website, also when Windows has "Animation effects" switched off. The link **Stop animations** at the bottom of the page turns them off. The office and the field app still follow the setting of the device.
