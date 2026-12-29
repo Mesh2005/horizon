@@ -54,7 +54,7 @@ export interface LandRow extends Land {
 export interface Photo {
   id: number; land_id: number; visit_id: number | null; kind: 'property' | 'deed'; filename: string;
   original_name: string | null; show_public: number; is_cover: number; uploaded_by: number | null;
-  uploaded_by_name?: string | null; created_at: string;
+  uploaded_by_name?: string | null; sort: number; created_at: string;
 }
 
 export interface Visit {
@@ -72,13 +72,13 @@ export interface Activity {
   created_at: string; user_name?: string | null; land_code?: string | null;
 }
 
-export interface LandDetail extends LandRow { photos: Photo[]; visits: Visit[]; activity: Activity[] }
+export interface LandDetail extends LandRow { photos: Photo[]; visits: Visit[]; activity: Activity[]; views?: { all: number; month: number; inquiries: number } }
 
 export interface Buyer {
   id: number; name: string; phone: string | null; email: string | null;
   budget_min: number | null; budget_max: number | null; perches_min: number | null; perches_max: number | null;
   property_types: string | null; areas: string | null; max_distance_km: number | null; must_have: string | null;
-  status: string; source: string | null; notes: string | null; created_by: number | null;
+  status: string; stage: string | null; source: string | null; notes: string | null; created_by: number | null;
   created_at: string; updated_at: string; created_by_name?: string | null; match_count?: number | null;
 }
 
@@ -89,7 +89,32 @@ export interface MatchAlert {
   id: number; pct: number; created_at: string; buyer_id: number; buyer_name: string; buyer_phone: string | null;
   land_id: number; land_code: string; town: string | null; location: string | null; total_price: number | null; total_perches: number | null;
 }
-export interface Alerts { inquiries: number; seen: number; items: MatchAlert[] }
+export interface InquiryAlert { id: number; kind: Inquiry['kind']; name: string; area: string | null; land_code: string | null; created_at: string }
+export interface Alerts { inquiries: number; seen: number; items: MatchAlert[]; news: InquiryAlert[]; due: number }
+
+/** A call to make or a visit to go to. */
+export interface Task {
+  id: number; type: 'call' | 'visit'; due_date: string; due_time: string | null; note: string | null; user_id: number | null; user_name: string | null;
+  land_id: number | null; land_code: string | null; town: string | null; location: string | null; buyer_id: number | null; buyer_name: string | null; inquiry_id: number | null;
+  inquiry_name: string | null; inquiry_kind: Inquiry['kind'] | null; phone: string | null; done_at: string | null; done_by: number | null; result: string | null; created_at: string;
+}
+export interface Offer {
+  id: number; land_id: number; land_code?: string; town?: string | null; buyer_id: number | null; buyer_name: string; amount: number; advance: number | null; advance_date: string | null;
+  status: string; note: string | null; created_by_name?: string | null; created_at: string;
+}
+export interface Installment { id: number; deal_id: number; due_date: string; amount: number; paid_date: string | null }
+export interface Deal {
+  id: number; land_id: number; land_code: string; town: string | null; buyer_id: number | null; buyer_name: string; sale_date: string; final_price: number; commission: number | null;
+  advance: number | null; notes: string | null; sold_by: number | null; sold_by_name: string | null; installments: Installment[];
+}
+export type DocKind = 'deed' | 'plan' | 'owner_id' | 'other';
+export interface LandDocument { id: number; land_id: number; kind: DocKind; original_name: string | null; filename: string; uploaded_by_name: string | null; created_at: string; locked: boolean }
+export interface StaffProgress { user_id: number; name: string; calls: number; visits: number; sales: number; target_calls: number; target_visits: number; target_sales: number }
+export interface Report {
+  sources: { source: string; lands: number; listed: number; sold: number; buyers: number; bought: number }[];
+  months: { month: string; sales: number; value: number; commission: number }[];
+  lands: { id: number; land_code: string; town: string | null; views: number; month: number; inquiries: number }[];
+}
 
 export interface Inquiry {
   id: number; kind: 'sell' | 'buy' | 'contact' | 'listing'; name: string; phone: string; email: string | null;

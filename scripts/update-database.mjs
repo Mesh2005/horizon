@@ -15,8 +15,9 @@ try {
     const before = await count(tx);
     await tx.unsafe(fs.readFileSync(new URL('../db/supabase.sql', import.meta.url), 'utf8')).simple();
     if (await count(tx) !== before) throw new Error('the number of rows changed, so everything was undone.');
-    const [t] = await tx`SELECT c.relrowsecurity AS locked FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'match_alerts'`;
-    if (!t?.locked) throw new Error('the new table is not locked for outsiders, so everything was undone.');
+    const NEW = ['match_alerts', 'tasks', 'offers', 'deals', 'installments', 'documents', 'targets', 'land_views'];
+    const locked = await tx`SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relrowsecurity AND c.relname = ANY(${NEW})`;
+    if (locked.length !== NEW.length) throw new Error('a new table is not locked for outsiders, so everything was undone.');
     if (!(await tx`SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'is_super'`).length) throw new Error('the super admin column is missing, so everything was undone.');
     console.log('Your data is unchanged: ' + before);
   });

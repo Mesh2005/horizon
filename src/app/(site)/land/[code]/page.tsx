@@ -9,6 +9,7 @@ import Footer from '@/components/site/Footer';
 import Gallery from '@/components/site/Gallery';
 import InterestForm from '@/components/site/InterestForm';
 import { FloatingButtons } from '@/components/site/Effects';
+import CountView from '@/components/site/CountView';
 import { waNumber } from '@/components/site/contact';
 import { PinIcon, RoadIcon } from '@/components/site/icons';
 
@@ -42,6 +43,7 @@ export default async function LandPage({ params }: Props) {
           </div></div>
         ) : (
           <>
+            <CountView code={l.code} />
             <div className="wrap detail-top">
               <div className="crumbs"><Link href="/#listings">← All properties</Link> · Ref {l.code}</div>
               <div className="detail-title">

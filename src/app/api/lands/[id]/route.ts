@@ -5,7 +5,7 @@ import { codeTaken, LAND_LABELS, LIST_SQL, logActivity, sanitizeLand, withCheck 
 import { hideInLog, hideOwner, OWNER_FIELDS } from '@/lib/owner';
 import { locateLand } from '@/lib/locate';
 import { findMatches, MATCH_FIELDS } from '@/lib/alerts';
-import { totalPerches } from '@/lib/util';
+import { addDays, todayLK, totalPerches } from '@/lib/util';
 import type { Activity, Land, LandRow, Photo, Visit } from '@/lib/types';
 
 type P = { id: string };
@@ -14,14 +14,16 @@ export const dynamic = 'force-dynamic';
 export const GET = route<P>(async (_req, { id }) => {
   const u = await requireUser();
   const n = Number(id);
-  const [l, photos, visits, activity] = await Promise.all([one<Omit<LandRow, 'price_check'>>(LIST_SQL + ' WHERE l.id = ?', n), all<Photo>(`SELECT p.*, u.name AS uploaded_by_name FROM photos p LEFT JOIN users u ON u.id = p.uploaded_by
-    WHERE p.land_id = ? ORDER BY p.is_cover DESC, p.id DESC`, n),
+  const [l, photos, visits, activity, seen] = await Promise.all([one<Omit<LandRow, 'price_check'>>(LIST_SQL + ' WHERE l.id = ?', n), all<Photo>(`SELECT p.*, u.name AS uploaded_by_name FROM photos p LEFT JOIN users u ON u.id = p.uploaded_by
+    WHERE p.land_id = ? ORDER BY p.is_cover DESC, p.sort, p.id`, n),
     all<Visit>(`SELECT v.*, u.name AS user_name FROM visits v LEFT JOIN users u ON u.id = v.user_id
     WHERE v.land_id = ? ORDER BY v.visit_date DESC, v.id DESC`, n),
     u.role === 'field' ? [] : all<Activity>(`SELECT a.*, u.name AS user_name FROM activity a
-    LEFT JOIN users u ON u.id = a.user_id WHERE a.land_id = ? ORDER BY a.id DESC LIMIT 50`, n)]);
+    LEFT JOIN users u ON u.id = a.user_id WHERE a.land_id = ? ORDER BY a.id DESC LIMIT 50`, n),
+    u.role === 'field' ? undefined : one<{ all: number; month: number; inquiries: number }>(`SELECT (SELECT COALESCE(SUM(n), 0) FROM land_views WHERE land_id = l.id) AS "all",
+      (SELECT COALESCE(SUM(n), 0) FROM land_views WHERE land_id = l.id AND day >= ?) AS month, (SELECT COUNT(*) FROM inquiries i WHERE i.land_code = l.land_code) AS inquiries FROM lands l WHERE l.id = ?`, addDays(todayLK(), -29), n)]);
   if (!l) return fail('Land not found.', 404);
-  return ok({ ...withCheck(hideOwner(u, l)), photos, visits, activity: hideInLog(u, activity) });
+  return ok({ ...withCheck(hideOwner(u, l)), photos, visits, activity: hideInLog(u, activity), views: seen });
 });
 
 export const PUT = route<P>(async (req, { id }) => {
@@ -55,7 +57,7 @@ export const DELETE = route<P>(async (_req, { id }) => {
   const u = await requireUser('admin');
   const l = await one<{ id: number; land_code: string }>('SELECT id, land_code FROM lands WHERE id = ?', Number(id));
   if (!l) return fail('Land not found.', 404);
-  const files = await all<{ filename: string }>('SELECT filename FROM photos WHERE land_id = ?', l.id);
+  const files = await all<{ filename: string }>('SELECT filename FROM photos WHERE land_id = ? UNION ALL SELECT filename FROM documents WHERE land_id = ?', l.id, l.id);
   await run('DELETE FROM lands WHERE id = ?', l.id);
   await Promise.all(files.map((f) => removePhoto(f.filename)));
   await logActivity(u.id, null, 'Deleted land', l.land_code);

@@ -18,8 +18,8 @@ if (/^(sb_publishable_)/.test(key)) stop('SUPABASE_SECRET_KEY holds the public k
 
 const base = SUPABASE_URL.replace(/\/+$/, ''), auth = { apikey: key, Authorization: `Bearer ${key}` };
 const storage = (p, init = {}) => fetch(`${base}/storage/v1/${p}`, { ...init, headers: { ...auth, ...init.headers }, signal: AbortSignal.timeout(90_000) });
-const TABLES = ['users', 'lands', 'visits', 'photos', 'buyers', 'inquiries', 'lists', 'settings', 'activity']; // logins are not copied: everyone logs in again
-const TYPES = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif' };
+const TABLES = ['users', 'lands', 'visits', 'photos', 'buyers', 'inquiries', 'lists', 'settings', 'activity', 'tasks', 'offers', 'deals', 'installments', 'documents', 'targets', 'land_views']; // logins are not copied: everyone logs in again
+const TYPES = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif', '.pdf': 'application/pdf' };
 const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
 const sql = postgres(url, { max: 1, ssl: local ? false : 'require', prepare: false, connect_timeout: 20, onnotice: () => {},
   types: { number: { to: 20, from: [20, 1700], serialize: String, parse: Number } } });
@@ -35,7 +35,7 @@ try {
   if (!made.ok && !/exist/i.test(await made.text())) throw new Error(`Supabase refused the photo folder (${made.status}). Check SUPABASE_URL and SUPABASE_SECRET_KEY.`);
   const info = await storage(`bucket/${BUCKET}`).then((r) => r.json());
   if (info.public !== false) throw new Error('the photo folder in Supabase is public. Deeds would be visible to everyone. Make it private first.');
-  const files = lite.prepare('SELECT filename FROM photos').all().map((r) => path.basename(r.filename)), sum = (b) => crypto.createHash('sha256').update(b).digest('hex');
+  const files = lite.prepare('SELECT filename FROM photos UNION ALL SELECT filename FROM documents').all().map((r) => path.basename(r.filename)), sum = (b) => crypto.createHash('sha256').update(b).digest('hex');
   let done = 0;
   for (let i = 0; i < files.length; i += 3) await Promise.all(files.slice(i, i + 3).map(async (f) => {
     const data = fs.readFileSync(path.join(DATA, 'uploads', f));

@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { amend, api } from '@/lib/client/api';
-import { splitList } from '@/lib/util';
+import { splitList, STAGES, stageOf } from '@/lib/util';
 import type { Buyer } from '@/lib/types';
 import Modal, { ModalHead } from '@/components/staff/Modal';
 import { useFeedback } from '@/components/staff/Feedback';
@@ -48,7 +48,7 @@ function Body({ b, onClose }: { b?: Buyer; onClose: () => void }) {
         <div className="field"><label>Max km from Kurunegala</label><input name="max_distance_km" defaultValue={val('max_distance_km')} inputMode="decimal" /></div>
         <div className="field"><label>Min perches</label><input name="perches_min" defaultValue={val('perches_min')} inputMode="decimal" /></div>
         <div className="field"><label>Max perches</label><input name="perches_max" defaultValue={val('perches_max')} inputMode="decimal" /></div>
-        <div className="field"><label>Status</label><select name="status" defaultValue={b?.status || 'Active'}>{['Active', 'Matched', 'Bought', 'Closed'].map((s) => <option key={s}>{s}</option>)}</select></div>
+        <div className="field"><label>Stage</label><select name="stage" defaultValue={b ? stageOf(b) : 'New'}>{STAGES.map((s) => <option key={s}>{s}</option>)}</select></div>
         <div className="field span-all"><label>Preferred areas or roads <span className="muted">(comma separated)</span></label><input name="areas" defaultValue={val('areas')} placeholder="e.g. Kandy Road, Millawa, Malkaduwa" /></div>
         <div className="field span-all"><label>Property type</label><div className="chips">
           {listValues('property_type').map((t) => <button key={t} type="button" className={`chip${types.has(t) ? ' on' : ''}`} onClick={() => toggle(types, setTypes, t)}>{t}</button>)}</div>

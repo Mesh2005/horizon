@@ -22,13 +22,14 @@ const Ctx = createContext<StaffCtx | null>(null);
 export function useStaff() { const c = useContext(Ctx); if (!c) throw new Error('StaffGate missing'); return c; }
 
 /** What the screens need. It is loaded before staff open them, so moving between screens does not wait for the server. */
-const SCREENS = { field: ['/api/lands', '/api/visits?mine=1'], office: ['/api/alerts', '/api/lands', '/api/dashboard', '/api/buyers', '/api/inquiries', '/api/visits', '/api/map-key'], admin: ['/api/users', '/api/activity'] };
+const SCREENS = { field: ['/api/lands', '/api/visits?mine=1'], office: ['/api/alerts', '/api/lands', '/api/dashboard', '/api/buyers', '/api/inquiries', '/api/visits', '/api/map-key', '/api/tasks', '/api/staff', '/api/deals', '/api/offers', '/api/progress'], admin: ['/api/users', '/api/activity', '/api/report'] };
 function neededFirst(path: string): string[] {
   if (path.startsWith('/field')) return ['/api/lands'];
   const [, , page, id] = path.split('/');
   if (!page) return ['/api/dashboard', '/api/lands', '/api/map-key'];
   if (id) return page === 'lands' ? [`/api/lands/${id}`, `/api/lands/${id}/buyers`] : [`/api/buyers/${id}/matches`];
-  return [page === 'team' ? '/api/users' : `/api/${page}`];
+  const pages: Record<string, string[]> = { team: ['/api/users'], 'follow-ups': ['/api/tasks'], sales: ['/api/deals', '/api/offers'], reports: ['/api/report'], visits: ['/api/visits', '/api/tasks'] };
+  return pages[page] ?? [`/api/${page}`];
 }
 
 export function StaffGate({ appName, subtitle, children, redirectField }: { appName: string; subtitle: string; children: ReactNode; redirectField?: boolean }) {

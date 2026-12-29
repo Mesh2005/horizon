@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { amend, api } from '@/lib/client/api';
-import { ago, money } from '@/lib/util';
+import { ago, money, waLink } from '@/lib/util';
 import type { Inquiry } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
+import { FollowUp } from '@/components/admin/Tasks';
+import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, TelLinks, v } from '@/components/staff/bits';
@@ -22,6 +24,7 @@ export default function InquiriesPage() {
   const router = useRouter();
   const all = data || [];
   const [show, setShow] = useState('New');
+  useEffect(() => { const s = new URLSearchParams(location.search).get('show'); if (s && TABS.includes(s)) setShow(s); }, []);
 
   const setStatus = async (i: Inquiry, status: string) => {
     const mark = (st: string) => amend<Inquiry[]>('/api/inquiries', (l) => l.map((x) => (x.id === i.id ? { ...x, status: st } : x)));
@@ -63,6 +66,8 @@ export default function InquiriesPage() {
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {!i.converted_land_id && !i.converted_buyer_id && i.kind !== 'contact' && <button className="btn btn-primary btn-sm" onClick={() => convert(i)}>{i.kind === 'sell' ? 'Add as land' : 'Add as buyer'}</button>}
+                    {i.status !== 'Closed' && <FollowUp small about={{ inquiry_id: i.id, label: i.name || 'the land owner' }} />}
+                    {i.phone && waLink(i.phone) && <a className="btn btn-line btn-sm wa" href={waLink(i.phone)!} target="_blank" rel="noopener"><Icon name="wa" size={15} />WhatsApp</a>}
                     {i.status === 'New' && <button className="btn btn-line btn-sm" onClick={() => setStatus(i, 'Contacted')}>Mark contacted</button>}
                     {i.status !== 'Closed' ? <button className="btn btn-ghost btn-sm" onClick={() => setStatus(i, 'Closed')}>Close</button>
                       : <button className="btn btn-ghost btn-sm" onClick={() => setStatus(i, 'New')}>Reopen</button>}

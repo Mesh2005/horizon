@@ -2,6 +2,28 @@
 
 export const CLOSED_STATUSES = ['Sold', 'Dropped'];
 
+/** How far a buyer is on the way to buying. Buyers from before this list only have a status. */
+export const STAGES = ['New', 'Contacted', 'Visited', 'Negotiating', 'Bought', 'Lost'];
+export const stageOf = (b: { stage?: string | null; status: string }) => b.stage || ({ Bought: 'Bought', Closed: 'Lost', Matched: 'Negotiating' } as Record<string, string>)[b.status] || 'New';
+
+/** The day in Sri Lanka, also on a server that runs on another clock. */
+export const todayLK = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+export const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86400_000).toISOString().slice(0, 10);
+/** The same day some months later, or the last day of a shorter month. */
+export function addMonths(day: string, n: number) {
+  const [y, m, d] = day.split('-').map(Number), last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+}
+/** The last nine digits, so 077…, +94 77… and 94 77… count as the same phone. */
+export const phoneKey = (p: string) => p.replace(/\D/g, '').slice(-9);
+/** Opens WhatsApp with a message ready to send. Null without a usable number. */
+export function waLink(phone: string | null | undefined, text = ''): string | null {
+  const n = (phones(phone)[0] || '').replace(/\D/g, '').replace(/^00/, '').replace(/^0/, '94');
+  const full = n.length === 9 ? '94' + n : n;
+  return full.length >= 10 ? `https://wa.me/${full}${text ? '?text=' + encodeURIComponent(text) : ''}` : null;
+}
+
 export function clean(v: unknown, max = 300): string | null {
   if (v === undefined || v === null) return null;
   const s = String(v).replace(/\u0000/g, '').trim();

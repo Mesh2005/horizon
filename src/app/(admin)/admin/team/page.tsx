@@ -24,14 +24,14 @@ export default function TeamPage() {
       <Topbar title="Team">{me.super && <button className="btn btn-primary" onClick={() => setEdit({ open: true })}><Icon name="plus" />Add team member</button>}</Topbar>
       <div className="content">
         {error ? <Empty card title="Could not load this page">{error}</Empty> : !users ? <Skeleton /> : <>
-          <div className="card"><div className="table-wrap"><table className="data">
+          <div className="card"><div className="table-wrap"><table className="data stack">
             <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Lands added</th><th>Visits</th><th>Status</th><th /></tr></thead>
             <tbody className="stagger">{users.map((u, i) => (
               <tr key={u.id} style={v({ '--i': i, cursor: 'default' })}>
                 <td><div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><div className="avatar" style={{ width: 32, height: 32 }}>{u.name[0]?.toUpperCase()}</div>
                   <div><div className="cell-main">{u.name}</div><div className="cell-sub">{u.phone || ''}</div></div></div></td>
-                <td>{u.username}</td><td>{ROLE[roleOf(u)]}</td><td>{u.lands_added}</td><td>{u.visits}</td>
-                <td><span className={`pill${u.active ? ' ok' : ''}`}>{u.active ? 'Active' : 'Turned off'}</span></td>
+                <td data-label="Username">{u.username}</td><td data-label="Role">{ROLE[roleOf(u)]}</td><td data-label="Lands added">{u.lands_added}</td><td data-label="Visits">{u.visits}</td>
+                <td data-label="Status"><span className={`pill${u.active ? ' ok' : ''}`}>{u.active ? 'Active' : 'Turned off'}</span></td>
                 <td>{(me.super || !u.is_super) && <button className="btn btn-line btn-sm" onClick={() => setEdit({ open: true, user: u })}>Edit</button>}</td>
               </tr>))}</tbody></table></div></div>
           <p className="small muted">Field staff open <b>{origin}/field</b> on their phones. Every change is recorded with the person&apos;s name in the activity log.</p>

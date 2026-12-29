@@ -10,6 +10,7 @@ import { useLandForm } from '@/components/admin/LandForm';
 import { exportCSV, FILTER_LABELS, filterLands, loadFilters, loadSort, QUICK, saveFilters, sortLands, type LandFilters, type SortState } from '@/components/admin/filters';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
+import Board from '@/components/admin/Board';
 import { changeLand, warmLand } from '@/components/admin/landStore';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, StatusPill, TelLinks, v } from '@/components/staff/bits';
@@ -34,8 +35,10 @@ export default function LandsPage() {
   const [panel, setPanel] = useState(false);
   const [limit, setLimit] = useState(60);
   const [ready, setReady] = useState(false);
+  const [board, setBoard] = useState(false);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
 
-  useEffect(() => { setF(loadFilters()); setSort(loadSort()); setReady(true); }, []);
+  useEffect(() => { setF(loadFilters()); setSort(loadSort()); setBoard(localStorage.getItem('hz.board') === '1'); setReady(true); }, []);
   useEffect(() => { if (ready) saveFilters(f, sort); }, [f, sort, ready]);
 
   const fDeferred = useDeferredValue(f);
@@ -49,12 +52,22 @@ export default function LandsPage() {
   const toggleSp = (s: string) => setF((cur) => { const sp = cur.sp || []; return { ...cur, sp: sp.includes(s) ? sp.filter((x) => x !== s) : [...sp, s] }; });
   const sortBy = (k: string) => setSort((s) => ({ key: k, dir: s.key === k ? (-s.dir as 1 | -1) : k === 'id' ? -1 : 1 }));
 
+  const view = (b: boolean) => { setBoard(b); setPicked(new Set()); localStorage.setItem('hz.board', b ? '1' : '0'); };
+  const pick = (id: number, on: boolean) => setPicked((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
+  const chosen = list.filter((l) => picked.has(l.id)); // only what is still in the filtered list
+  const bulk = async (body: { status?: string; is_public?: boolean }, what: string) => {
+    if (!(await confirm(`Change ${chosen.length} land${chosen.length === 1 ? '' : 's'}?`, what, 'Change'))) return;
+    try { await api('/api/lands/bulk', { method: 'POST', body: { ids: chosen.map((l) => l.id), ...body } }); toast(`${chosen.length} land${chosen.length === 1 ? '' : 's'} changed`); setPicked(new Set()); } catch (e) { toast((e as Error).message, 'err'); }
+    refresh();
+  };
+
   const changeStatus = async (l: LandRow, status: string) => {
     const old = l.status;
     changeLand(l.id, { status });
     try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { status } }); toast(`${l.land_code} → ${status}`); }
-    catch (err) { toast((err as Error).message, 'err'); changeLand(l.id, { status: old }); }
+    catch (err) { toast((err as Error).message, 'err'); changeLand(l.id, { status: old }); refresh(); return; }
     refresh();
+    if (status === 'Sold' && (await confirm(`${l.land_code} is sold`, 'Save the final price and your commission now? It takes a minute, and the sales report uses it.', 'Save the sale'))) router.push(`/admin/lands/${l.id}?tab=sale`);
   };
 
   const setPublic = async (l: LandRow, on: boolean) => {
@@ -87,7 +100,7 @@ export default function LandsPage() {
               {SORT_OPTIONS.map(([val, t]) => <option key={val} value={val}>{t}</option>)}
             </select>
           </div>
-          <div className="quick">{QUICK.map(([val, t]) => <button key={t} className={`chip${(f.quick || '') === val ? ' on' : ''}`} onClick={() => setField('quick', val)}>{t}</button>)}</div>
+          <div className="quick"><span className="types-pick view-pick" role="group" aria-label="View"><button aria-pressed={!board} onClick={() => view(false)}><Icon name="sheet" size={15} />List</button><button aria-pressed={board} onClick={() => view(true)}><Icon name="board" size={15} />Board</button></span>{QUICK.map(([val, t]) => <button key={t} className={`chip${(f.quick || '') === val ? ' on' : ''}`} onClick={() => setField('quick', val)}>{t}</button>)}</div>
           {panel && (
             <div className="card filter-panel">
               <div className="field"><label>Property type</label><select value={f.type || ''} onChange={(e) => setField('type', e.target.value)}><option value="">Any</option>{opts('property_type')}</select></div>
@@ -115,15 +128,23 @@ export default function LandsPage() {
             {Object.entries(f).filter(([k]) => FILTER_LABELS[k]).map(([k, val]) => <button key={k} onClick={() => setField(k as keyof LandFilters, '')}>{FILTER_LABELS[k]}: {String(val)} ✕</button>)}
             {(f.sp || []).map((s) => <button key={s} onClick={() => toggleSp(s)}>Has: {s} ✕</button>)}
           </div>
-          <div className="card">
+          {board ? <Board columns={listValues('status')} items={list} columnOf={(l) => l.status} name={(l) => l.land_code} onMove={changeStatus} card={(l) => <Link href={`/admin/lands/${l.id}`} draggable={false} onPointerDown={() => warmLand(l.id)}>
+            <b>{titleCase(l.town || l.location || 'Unknown area')}</b><small>{l.land_code} · {sizeLabel(l.total_perches)}</small><span className="mono">{l.total_price == null ? 'No price' : money(l.total_price)}</span></Link>} />
+          : <div className="card">
+            {chosen.length > 0 && <div className="bulk" role="region" aria-label="Change the chosen lands"><b>{chosen.length} chosen</b>
+              <select className="input mini" aria-label="Set status" value="" onChange={(e) => bulk({ status: e.target.value }, `Their status becomes ${e.target.value}.`)}><option value="" disabled>Set status…</option>{opts('status')}</select>
+              <button className="btn btn-line btn-sm" onClick={() => { const bare = chosen.filter((l) => !l.photo_count || !l.total_price || !l.total_perches).length; bulk({ is_public: true }, bare ? `They appear on the website. ${bare} of them ${bare === 1 ? 'has' : 'have'} no photos, price or size yet.` : 'They appear on the website.'); }}>Put on website</button>
+              <button className="btn btn-line btn-sm" onClick={() => bulk({ is_public: false }, 'They are taken off the website.')}>Take off website</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setPicked(new Set())}>Cancel</button></div>}
             <div className="table-wrap lands"><table className="data">
               <thead><tr>
-                <th style={{ width: '1%' }} /><Th k="id">Land</Th><Th k="town">Area</Th><Th k="road_facing">Road</Th><Th k="total_perches">Size</Th>
+                <th className="pick"><input type="checkbox" aria-label="Choose all lands in the list" checked={chosen.length > 0 && chosen.length === list.length} onChange={(e) => setPicked(new Set(e.target.checked ? list.map((l) => l.id) : []))} /></th><th style={{ width: '1%' }} /><Th k="id">Land</Th><Th k="town">Area</Th><Th k="road_facing">Road</Th><Th k="total_perches">Size</Th>
                 <Th k="total_price">Price</Th><th className="opt">Type / deed</th><Th k="status">Status</Th>{me.super && <Th k="owner">Owner</Th>}<Th k="visits" cls="opt-wide">Visits</Th><th style={{ cursor: 'default' }}>Website</th><th style={{ cursor: 'default' }}><span className="sr-only">Actions</span></th>
               </tr></thead>
               <tbody className="stagger">
                 {shown.length ? shown.map((l, i) => (
-                  <tr key={l.id} style={v({ '--i': i })} onPointerEnter={() => { warmLand(l.id); router.prefetch(`/admin/lands/${l.id}`, { kind: 'full' }); }} onClick={(e) => { if (!(e.target as HTMLElement).closest('select, a, button, label')) router.push(`/admin/lands/${l.id}`); }}>
+                  <tr key={l.id} style={v({ '--i': i })} onPointerEnter={() => { warmLand(l.id); router.prefetch(`/admin/lands/${l.id}`, { kind: 'full' }); }} onClick={(e) => { if (!(e.target as HTMLElement).closest('select, a, button, label, .pick')) router.push(`/admin/lands/${l.id}`); }}>
+                    <td className="pick"><input type="checkbox" aria-label={`Choose ${l.land_code}`} checked={picked.has(l.id)} onChange={(e) => pick(l.id, e.target.checked)} /></td>
                     <td><Thumb l={l} /></td>
                     <td><div className="cell-main">{l.land_code}</div><div className="cell-sub nowrap">{fmtDate(l.date_added)}</div></td>
                     <td><div className="cell-main">{titleCase(l.town || '—')}</div><div className="cell-sub">{[l.location && l.location.toLowerCase() !== l.town?.toLowerCase() ? titleCase(l.location) : '', l.distance_km != null ? `${l.distance_km} km away` : ''].filter(Boolean).join(', ')}</div></td>
@@ -138,7 +159,7 @@ export default function LandsPage() {
                     <td><label className="switch web-switch" title={l.is_public ? 'Listed on the website' : 'Not on the website'}><input type="checkbox" aria-label={`Show ${l.land_code} on the website`} checked={!!l.is_public} onChange={(e) => setPublic(l, e.target.checked)} /><span className="track" /></label></td>
                     <td><div className="row-actions"><button className="btn btn-line btn-sm" onClick={() => landForm.open(l)}><Icon name="edit" size={14} />Edit</button></div></td>
                   </tr>
-                )) : <tr><td colSpan={12}><Empty title="No lands match">Try removing some filters.</Empty></td></tr>}
+                )) : <tr><td colSpan={13}><Empty title="No lands match">Try removing some filters.</Empty></td></tr>}
               </tbody>
             </table></div>
             <div className="land-cards" style={{ padding: 10 }}>
@@ -153,7 +174,7 @@ export default function LandsPage() {
             </div>
             <div className="pager"><span>Showing {shown.length} of {list.length} (total {lands.length})</span>
               {list.length > shown.length && <button className="btn btn-line btn-sm" onClick={() => setLimit((n) => n + 60)}>Show more</button>}</div>
-          </div>
+          </div>}
         </>}
       </div>
     </>

@@ -9,7 +9,7 @@ export interface SortState { key: string; dir: 1 | -1 }
 
 export const QUICK: [string, string][] = [
   ['', 'All'], ['open', 'Open (not sold/dropped)'], ['status:New lead', 'New leads'], ['status:Called', 'Called'],
-  ['status:Verified', 'Verified'], ['status:Listed', 'Listed'], ['status:Negotiating', 'Negotiating'],
+  ['status:Verified', 'Verified'], ['status:Listed', 'Listed'], ['status:Negotiating', 'Negotiating'], ['status:Reserved', 'Reserved'],
   ['price', '⚠ Check price'], ['novisit', 'Not visited yet'], ['nophotos', 'No photos'], ['public', 'On website'], ['private', 'Not on website'],
 ];
 

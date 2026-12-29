@@ -14,12 +14,12 @@ export default function ActivityPage() {
       <Topbar title="Activity log" />
       <div className="content">
         {error ? <Empty card title="Could not load this page">{error}</Empty> : !rows ? <Skeleton /> : (
-          <div className="card"><div className="table-wrap"><table className="data">
+          <div className="card"><div className="table-wrap"><table className="data stack">
             <thead><tr><th>When</th><th>Who</th><th>What</th><th>Land</th><th>Details</th></tr></thead>
             <tbody className="stagger">{rows.map((a, i) => (
               <tr key={a.id} style={v({ '--i': i, cursor: a.land_id ? 'pointer' : 'default' })} onClick={() => a.land_id && router.push(`/admin/lands/${a.land_id}`)}>
-                <td className="nowrap small">{ago(a.created_at)}</td><td>{a.user_name || 'System'}</td><td><b>{a.action}</b></td>
-                <td>{a.land_code && <span className="code">{a.land_code}</span>}</td><td className="small" style={{ maxWidth: 480 }}>{a.details || ''}</td>
+                <td className="nowrap small">{ago(a.created_at)}</td><td data-label="Who">{a.user_name || 'System'}</td><td data-label="What"><b>{a.action}</b></td>
+                <td data-label="Land">{a.land_code ? <span className="code">{a.land_code}</span> : '—'}</td><td data-label="Details" className="small" style={{ maxWidth: 480 }}>{a.details || ''}</td>
               </tr>))}</tbody>
           </table></div></div>
         )}

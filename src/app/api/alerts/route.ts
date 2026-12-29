@@ -3,7 +3,7 @@ import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = route(async () => ok(await getAlerts((await requireUser(...OFFICE)).id)));
+export const GET = route(async () => ok(await getAlerts(await requireUser(...OFFICE))));
 
 /** Remembers the newest notification this person has read. */
 export const PUT = route(async (req) => {
