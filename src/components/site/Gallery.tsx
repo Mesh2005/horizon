@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { NoPhoto } from './icons';
 
 export default function Gallery({ photos, code }: { photos: string[]; code: string }) {
   const dlg = useRef<HTMLDialogElement>(null);
@@ -19,7 +18,7 @@ export default function Gallery({ photos, code }: { photos: string[]; code: stri
   });
 
   const vt = { viewTransitionName: `land-${code}` };
-  if (!photos.length) return <div className="gallery one"><div className="placeholder" style={vt}><NoPhoto /></div></div>;
+  if (!photos.length) return null;
   const g = photos.slice(0, 3);
   return (
     <>
@@ -34,7 +33,7 @@ export default function Gallery({ photos, code }: { photos: string[]; code: stri
       <dialog className="lightbox" ref={dlg} onClick={(e) => { if (e.target === dlg.current) dlg.current.close(); }}>
         <button className="lb-btn lb-close" aria-label="Close" onClick={() => dlg.current?.close()}>✕</button>
         <button className="lb-btn lb-prev" aria-label="Previous" onClick={() => step(-1)}>‹</button>
-        <img src={photos[idx]} alt="" />
+        <img src={photos[idx % photos.length]} alt="" />
         <button className="lb-btn lb-next" aria-label="Next" onClick={() => step(1)}>›</button>
       </dialog>
     </>
