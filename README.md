@@ -37,7 +37,7 @@ Every change is saved in the activity log with the person's name.
 
 ## Login screen
 
-`/admin` and `/field` share one login screen (`src/components/staff/Login.tsx`). Evening falls over the land behind it, and the houses switch their lights on. The pictures in `public/land` are 3D renders of our own scene, not photos of a real place. Devices that ask for less movement get the change of light without the camera movement.
+`/admin` and `/field` share one login screen (`src/components/staff/Login.tsx`). Beside the form, the Horizon logo puts itself together (`src/components/staff/LiveLogo.tsx`, movement in `src/styles/login.css`). The pin hops while someone is logging in.
 
 ## Privacy
 
