@@ -1,7 +1,7 @@
 import 'server-only';
 import { all } from './db';
 import { matchLand } from './matching';
-import { clean, parseLKR, parseNum, priceCheck, STAGES } from './util';
+import { clean, parseLKR, parseNum, priceCheck, sourceName, STAGES } from './util';
 import type { Buyer, Land, LandRow, MatchResult } from './types';
 
 /** The status decides about matching: only an active buyer is matched. It follows the stage. */
@@ -16,7 +16,7 @@ export function sanitizeBuyer(b: Record<string, unknown>) {
     perches_min: parseNum(b.perches_min), perches_max: parseNum(b.perches_max),
     property_types: clean(list(b.property_types), 200), areas: clean(b.areas, 300),
     max_distance_km: parseNum(b.max_distance_km), must_have: clean(list(b.must_have), 500),
-    stage, status: statusOf(stage), source: clean(b.source, 100), notes: clean(b.notes, 5000),
+    stage, status: statusOf(stage), source: sourceName(clean(b.source, 100)) || null, notes: clean(b.notes, 5000),
   };
 }
 

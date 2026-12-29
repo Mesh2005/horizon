@@ -1,5 +1,6 @@
 // Lands list filters (saved in the browser so they survive a reload).
 import type { LandRow } from '@/lib/types';
+import { sourceKey } from '@/lib/util';
 
 export interface LandFilters {
   q?: string; quick?: string; status?: string; road?: string; type?: string; deed?: string; town?: string; source?: string;
@@ -47,7 +48,7 @@ export function filterLands(lands: LandRow[], f: LandFilters): LandRow[] {
     if (f.type && l.property_type !== f.type) return false;
     if (f.deed && l.deed_type !== f.deed) return false;
     if (f.town && !lo(`${l.town} ${l.city} ${l.location}`).includes(lo(f.town))) return false;
-    if (f.source && !lo(l.lead_source).includes(lo(f.source))) return false;
+    if (f.source && !sourceKey(l.lead_source).includes(sourceKey(f.source))) return false;
     const p = l.total_price, tp = l.total_perches;
     if (f.pmin && (p == null || p < +f.pmin * 1e6)) return false;
     if (f.pmax && (p == null || p > +f.pmax * 1e6)) return false;

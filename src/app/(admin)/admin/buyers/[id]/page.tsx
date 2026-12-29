@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import { fmtDate, money, sizeLabel, stageOf, titleCase, waLink } from '@/lib/util';
+import { fmtDate, money, sizeLabel, sourceName, stageOf, titleCase, waLink } from '@/lib/util';
 import type { Buyer, Land, MatchResult } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
 import { FollowUp, tel, TaskModal } from '@/components/admin/Tasks';
@@ -51,7 +51,7 @@ export default function BuyerPage() {
         <div className="card card-pad"><h3>What {b.name.split(' ')[0]} needs</h3>
           <div className="facts" style={{ gridTemplateColumns: '1fr' }}>{need.map(([k, val]) => <div key={k}><small>{k}</small><b>{val}</b></div>)}</div>
           {b.notes && <p style={{ whiteSpace: 'pre-line' }}>{b.notes}</p>}
-          <p className="small muted">Stage: {stageOf(b)} · Source: {b.source || '—'} · Added {fmtDate(b.created_at)}</p></div>
+          <p className="small muted">Stage: {stageOf(b)} · Source: {sourceName(b.source) || '—'} · Added {fmtDate(b.created_at)}</p></div>
       </div></div>
       <TaskModal type="visit" open={plan} onClose={() => setPlan(false)} about={{ buyer_id: b.id, label: b.name }} />
       <BuyerForm buyer={b} open={open} onClose={() => setOpen(false)} />

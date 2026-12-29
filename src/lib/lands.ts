@@ -1,6 +1,6 @@
 import 'server-only';
 import { all, one, run } from './db';
-import { clean, parseLKR, parseNum, priceCheck, today, totalPerches } from './util';
+import { clean, parseLKR, parseNum, priceCheck, today, totalPerches, sourceName } from './util';
 import { mapsLink } from './maps-link';
 import type { LandRow } from './types';
 
@@ -41,7 +41,7 @@ export function sanitizeLand(b: Record<string, unknown>): LandInput {
       case 'list': out[k] = Array.isArray(v) ? clean(v.map((x) => String(x).trim()).filter(Boolean).join(', '), 1000) : clean(v, 1000); break;
       case 'date': { const s = clean(v, 10); out[k] = s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; break; }
       case 'code': { const s = clean(v, 30); out[k] = s ? s.toUpperCase() : null; break; }
-      default: out[k] = clean(v);
+      default: out[k] = k === 'lead_source' ? sourceName(clean(v)) || null : clean(v);
     }
   }
   return out;

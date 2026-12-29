@@ -15,6 +15,10 @@ export function addMonths(day: string, n: number) {
   const [y, m, d] = day.split('-').map(Number), last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
   return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
 }
+/** The same for "Face book", "facebook" and "Face book.": capitals, spaces and signs do not count. */
+export const sourceKey = (s: string | null | undefined) => { const k = (s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, ''); return k === 'fb' ? 'facebook' : k; };
+/** One spelling for the source that nearly everyone types differently. Any other text stays as it was typed. */
+export const sourceName = (s: string | null | undefined) => (sourceKey(s) === 'facebook' ? 'Facebook' : s?.trim() || '');
 /** The last nine digits, so 077…, +94 77… and 94 77… count as the same phone. */
 export const phoneKey = (p: string) => p.replace(/\D/g, '').slice(-9);
 /** Opens WhatsApp with a message ready to send. Null without a usable number. */
