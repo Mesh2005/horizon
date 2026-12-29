@@ -1,3 +1,4 @@
+'use client';
 // A drawn view over the land around Kurunegala: the Elephant Rock, paddy fields and coconut palms. No photo files are needed.
 // Every layer is its own svg, so the browser can move the layers without drawing them again. The movements are in site-motion.css.
 import { Fragment, type ReactNode } from 'react';
