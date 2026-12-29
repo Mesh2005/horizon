@@ -10,14 +10,13 @@ import Listings from '@/components/site/Listings';
 import LeadForm from '@/components/site/LeadForm';
 import Story from '@/components/site/Story';
 import LandHero from '@/components/site/LandHero';
-import LandPlan from '@/components/site/LandPlan';
+import LandScene from '@/components/site/LandScene';
 import { OPENING } from '@/lib/opening';
 import fs from 'node:fs';
 import path from 'node:path';
 import HomeTour from '@/components/site/HomeTour';
 import Arrivals from '@/components/site/Arrivals';
 import Heading from '@/components/site/Heading';
-import LeafPass from '@/components/site/LeafPass';
 import Journey from '@/components/site/Journey';
 import { Counter, FloatingButtons, Tilt, TabLink } from '@/components/site/Effects';
 import { contactItems, waNumber } from '@/components/site/contact';
@@ -41,7 +40,6 @@ export default async function Home() {
       <main>
         {OPENING === 'house' ? <Story /> : <LandHero />}
         {tourReady() && <HomeTour />}
-        <LeafPass look="green" plot={4} />
 
         <section className="explore" id="explore">
           <div className="wrap">
@@ -73,7 +71,6 @@ export default async function Home() {
           </div></div>
         </section>}
 
-        <LeafPass look="lime" plot={14} />
         <section className="match" id="how">
           <div className="wrap match-grid">
             <div>
@@ -101,7 +98,6 @@ export default async function Home() {
           </div>
         </section>
 
-        <LeafPass look="green" plot={38} />
         <Journey />
 
         <section id="services">
@@ -149,12 +145,11 @@ export default async function Home() {
           </div>
         </section>
 
-        <LeafPass look="lime" plot={5} />
         <section className="forms" id="contact">
           <div className="wrap">
             <div className="form-shell reveal">
               <aside className="form-side">
-                <div className="form-pic"><LandPlan plot={4} view="420 60 620 760" /></div>
+                <div className="form-pic"><LandScene time="dusk" view="880 300 520 640" near={false} /></div>
                 <Heading>{"Selling land, or looking for some?"}</Heading>
                 <p>Leave your details and our team will call you back. It takes less than a minute.</p>
                 <ul className="contact-list">

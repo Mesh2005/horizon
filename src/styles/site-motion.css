@@ -70,7 +70,7 @@ h2 { font-weight: 500; text-wrap: balance; }
 
 .form-side { background: #0c1f19; isolation: isolate; display: flex; flex-direction: column; justify-content: end; min-height: 560px; }
 .form-pic { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
-.form-pic .plan { width: 100%; height: 100%; }
+.form-pic .scene { width: 100%; height: 100%; }
 .form-side::after { inset: 0; width: auto; height: auto; border-radius: 0; z-index: -1; background: linear-gradient(0deg, rgba(5, 18, 13, .94) 30%, rgba(5, 18, 13, .5) 68%, rgba(5, 18, 13, .12)); }
 .form-side p { color: #d5e2d9; }
 .form-side h2 { margin-top: 0; }
@@ -91,13 +91,11 @@ h2 { font-weight: 500; text-wrap: balance; }
 
 /* ---------- Two doors: buy land, sell land ---------- */
 .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.door { position: relative; display: block; min-height: clamp(330px, 46svh, 470px); padding: 0; border: 0; overflow: hidden; border-radius: 6px 130px; background: #17281f; color: #fff; text-align: left; text-decoration: none; cursor: pointer; }
-.door:nth-child(2) { border-radius: 130px 6px; }
-.door > .plan { position: absolute; inset: 0; width: 100%; height: 100%; }
+.door { position: relative; display: block; min-height: clamp(330px, 46svh, 470px); padding: 0; border: 0; overflow: hidden; border-radius: 24px; background: #17281f; color: #fff; text-align: left; text-decoration: none; cursor: pointer; }
+.door > .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .door:first-child small { max-width: 25ch; }
 .door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 18, 13, .88), rgba(5, 18, 13, .45) 42%, transparent 72%); }
 .door-words { position: absolute; z-index: 1; inset: auto 44px 34px; display: grid; justify-items: start; gap: 6px; }
-.door:nth-child(1) .door-words { left: 72px; }
 .door b { font: 500 clamp(2rem, 3.6vw, 3.1rem)/1.05 var(--display); letter-spacing: -.035em; }
 .door small { font-size: 1rem; line-height: 1.45; max-width: 36ch; color: #e3ece4; }
 .door .btn { margin-top: 12px; }
@@ -121,7 +119,7 @@ h2 { font-weight: 500; text-wrap: balance; }
 .journey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: stretch; }
 .journey .section-head { margin-bottom: 34px; }
 .journey-pic { margin: 0; min-height: 100%; position: relative; overflow: hidden; border-radius: 24px; background: #cfd3c6; }
-.journey-pic .plan { position: absolute; inset: 0; width: 100%; height: 100%; }
+.journey-pic .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .journey-steps { list-style: none; margin: 0 0 34px; padding: 0; display: grid; position: relative; }
 .journey-steps::before { content: ''; position: absolute; left: 18px; top: 18px; bottom: 60px; width: 3px; background: linear-gradient(var(--green) calc(var(--k) * 100%), #c0ccbc 0); }
 .journey-steps li { display: grid; grid-template-columns: 39px 1fr; gap: 20px; padding-bottom: 24px; position: relative; }
@@ -140,7 +138,7 @@ h2 { font-weight: 500; text-wrap: balance; }
 
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1080px) { .explore-search .quick-search { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 760px) { .doors { grid-template-columns: 1fr; } .door { min-height: 320px; } .door-words { inset-inline: 26px; } .door:nth-child(1) .door-words { left: 48px; } }
+@media (max-width: 760px) { .doors { grid-template-columns: 1fr; } .door { min-height: 320px; } .door-words { inset-inline: 26px; } }
 @media (max-width: 899px) {
   .journey-grid { grid-template-columns: 1fr; gap: 34px; }
   .journey-pic { min-height: 0; aspect-ratio: 4 / 3; }
@@ -205,22 +203,8 @@ html[data-motion="reduced"] {
 .pin { background: #d8e8d0; box-shadow: 0 0 0 6px rgba(216, 232, 208, .14); }
 .pin.dim { background: #4b6a55; }
 
-/* ---------- The leaf between two sections ---------- */
 html { scroll-padding-top: 0; }
-.pass { position: relative; z-index: 8; height: 200vh; height: 200lvh; margin-block: -100vh; margin-block: -100lvh; pointer-events: none; transition: opacity .2s; }
-.pass-in { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; visibility: hidden; }
-.pass-in.live { visibility: visible; }
-.pass :is(svg, .pass-cut, .pass-pic) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-.pass-cut { clip-path: inset(50%); }
-.pass-pic { will-change: transform; }
-.pass-in > svg path { fill: var(--sun); }
-.pass.on-lime .pass-in > svg path { fill: var(--night); }
-.gliding .pass { opacity: 0; }
 html[data-motion="reduced"] { scroll-behavior: auto; }
-html[data-motion="reduced"] .pass { display: none; }
-
-/* Sections on both sides of a leaf fill the screen, so it always opens onto a full view */
-#explore, #services, #how, #sell, #listings, #about, #contact { min-height: 100svh; display: grid; align-content: center; }
 
 /* Headings rise word by word */
 .rise > span { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; white-space: pre; }
@@ -230,11 +214,6 @@ html[data-motion="full"] .rise.in i { translate: none; }
 
 #explore { padding-block: 100px 60px; }
 #explore .section-head { margin-bottom: 30px; }
-
-/* Pictures are cut like the leaf: two round corners, two sharp ones */
-.journey-pic { border-radius: 6px 150px; }
-.form-shell { border-radius: 6px 90px; }
-.card { border-radius: 6px 44px; }
 
 h2 { letter-spacing: -.035em; font-size: clamp(2.2rem, 4.6vw, 3.9rem); line-height: 1.04; }
 .story :is(h1, h2) { letter-spacing: -.04em; }
@@ -264,11 +243,11 @@ html[data-motion="full"] {
   /* Pictures open from the top while they settle */
   .door { clip-path: inset(0 0 100% 0); transition: clip-path 1.15s cubic-bezier(.3, .8, .2, 1) calc(.1s + var(--i, 0) * 180ms); }
   .here .door { clip-path: inset(0); }
-  .door > .plan { transform: scale(1.4); transition: transform 1.8s cubic-bezier(.2, .7, .1, 1) calc(.1s + var(--i, 0) * 180ms); }
-  .here .door > .plan { transform: none; }
+  .door > .scene { transform: scale(1.4); transition: transform 1.8s cubic-bezier(.2, .7, .1, 1) calc(.1s + var(--i, 0) * 180ms); }
+  .here .door > .scene { transform: none; }
   .here .door:hover > .plan { transform: scale(1.06); transition: transform 1.1s var(--ease); }
-  .journey-pic { clip-path: inset(0 0 100% 0 round 6px 150px); transition: clip-path 1.3s cubic-bezier(.3, .8, .2, 1); }
-  .here .journey-pic { clip-path: inset(0 round 6px 150px); }
+  .journey-pic { clip-path: inset(0 0 100% 0 round 24px); transition: clip-path 1.3s cubic-bezier(.3, .8, .2, 1); }
+  .here .journey-pic { clip-path: inset(0 round 24px); }
 
   /* The pins land on the map, the best one last */
   .pin { scale: 0; transition: scale .7s cubic-bezier(.3, 1.7, .5, 1) .5s; }
@@ -277,49 +256,42 @@ html[data-motion="full"] {
   .match-card { opacity: 0; translate: 0 26px; transition: opacity .6s 1.6s, translate .9s var(--ease) 1.6s; }
   .here .match-card { opacity: 1; translate: none; }
 
-  /* The plan moves slowly behind the contact details */
+  /* The land moves slowly behind the contact details */
   .form-pic { animation: drift 16s ease-in-out infinite alternate; }
 }
 @keyframes drift { to { transform: scale(1.14) translate(-2%, -1.5%); } }
 
-/* ---------- The drawn land plan ---------- */
-.plan { display: block; background: var(--g); }
-.plan.night { --g: #0c1f19; --l: #2c4a3d; --f: #132c23; --r: #1d3a2f; --m: rgba(130, 241, 8, .16); --e: #82f108; --d: #6c8a7a; }
-.plan.green { --g: #17603a; --l: #3f8a5f; --f: #1c6b42; --r: #0f4a2b; --m: rgba(130, 241, 8, .3); --e: #82f108; --d: #8fc0a3; }
-.plan.lime { --g: #82f108; --l: #4fa000; --f: #74dc05; --r: #f1ffe0; --m: #0c1f19; --e: #0c1f19; --d: #6fbf14; --p: #82f108; }
-.plan.pale { --g: #e5f0de; --l: #b2cba6; --f: #d9e8cf; --r: #fff; --m: rgba(130, 241, 8, .4); --e: #17603a; --d: #b2cba6; }
-.plan path { fill: none; }
-.plan .plan-fill { fill: var(--f); }
-.plan-lines { stroke: var(--l); stroke-width: 2.5; }
-.plan-road { stroke: var(--r); stroke-width: 60; }
-.plan-dash { stroke: var(--d); stroke-width: 3; stroke-dasharray: 26 22; }
-.plan .plan-mine { fill: var(--m); }
-.plan-edge { stroke: var(--e); stroke-width: 7; stroke-linejoin: round; }
-.plan-peg { fill: #fff; stroke: var(--e); stroke-width: 5; }
-.plan .plan-pin { fill: var(--p, var(--e)); }
+.placeholder .scene { --bank: #4f9e52; --dark: #17603a; position: absolute; inset: 0; width: 100%; height: 100%; }
 
-.placeholder .plan { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* ---------- The first screen: sunrise over the land ---------- */
+.scene { position: absolute; inset: 0; overflow: hidden; }
+.scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.scene.dawn { --s1: #0a1f19; --s2: #17553a; --s3: #c9ee7a; --sunlight: #f1ffc4; --mist: #e6f8c0; --hill: #3f8a5a; --rock: #1d5a40; --rock2: #2f7a50; --tree: #0f3d2b; --bank: #0f3a28; --f0: #2f7d3f; --f1: #43963f; --f2: #5fb03a; --f3: #8fd044; --f4: #cdee8a; --near: #071a14; --dark: #06140f; }
+.scene.day { --s1: #8fd3c0; --s2: #c4ead0; --s3: #f0fad4; --sunlight: #fffde0; --mist: #fff; --hill: #8cc7a0; --rock: #4f9470; --rock2: #6eae83; --tree: #1f6a41; --bank: #1d5c37; --f0: #3f9a45; --f1: #58ae42; --f2: #78c443; --f3: #a3dc52; --f4: #d5f2b4; --near: #0f3d2b; --dark: #0a2a1d; }
+.scene.dusk { --s1: #0a1b1c; --s2: #1b4a46; --s3: #e6c878; --sunlight: #ffe9ad; --mist: #f3dfa8; --hill: #3a6d5c; --rock: #1b463c; --rock2: #326152; --tree: #0d2f27; --bank: #0c2b22; --f0: #235c3c; --f1: #2f6d3e; --f2: #49843d; --f3: #7da04a; --f4: #dfc983; --near: #06140f; --dark: #06140f; }
+.scene .birds { fill: none; stroke: var(--near); stroke-width: 2.4; stroke-linecap: round; opacity: .75; }
+.scene .hill { fill: var(--hill); opacity: .75; }
+.scene .rock { fill: var(--rock); }
+.scene .rock-light { fill: var(--rock2); opacity: .8; }
+.scene .trees { fill: var(--tree); } .scene .trees .ribs { stroke: var(--tree); }
+.scene .near { fill: var(--near); } .scene .near .ribs { stroke: var(--near); }
+.scene .ribs { fill: none; stroke-linecap: round; }
+.scene .bank { fill: var(--bank); }
+.scene .fields path { stroke: var(--bank); stroke-width: 3.5; stroke-linejoin: round; }
+.scene .f0 { fill: var(--f0); } .scene .f1 { fill: var(--f1); } .scene .f2 { fill: var(--f2); } .scene .f3 { fill: var(--f3); } .scene .f4 { fill: var(--f4); }
 
-/* The opening without the house film */
-.land-hero { position: relative; min-height: 100svh; padding: 120px 0 40px; display: grid; align-items: end; color: #fff; background: var(--night); overflow: hidden; }
-.land-hero > .plan { position: absolute; inset: 0; width: 100%; height: 100%; }
-.land-hero::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(12, 31, 25, .95) 22%, rgba(12, 31, 25, .55) 52%, transparent 74%), linear-gradient(0deg, rgba(12, 31, 25, .9), transparent 34%); }
-.land-hero-in { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto; gap: 36px 48px; align-items: end; }
-.land-hero h1 { font: 500 clamp(2.7rem, min(6vw, 11svh), 5.6rem)/1 var(--display); letter-spacing: -.04em; margin: 0 0 16px; max-width: 10.5ch; text-wrap: balance; }
-.land-hero p { margin: 0; max-width: 44ch; font-size: clamp(1rem, 1.3vw, 1.14rem); line-height: 1.5; }
-.land-tag { display: grid; gap: 2px; width: 270px; padding: 22px 26px 24px; border-radius: 6px 44px; background: #fff; color: var(--ink); text-decoration: none; transition: translate .45s var(--ease); }
-.land-tag:hover { translate: 0 -5px; }
-.land-tag b { font: 500 2.1rem/1.1 var(--display); letter-spacing: -.03em; color: var(--green); }
-.land-tag span { font-weight: 700; line-height: 1.35; }
-.land-tag small { color: var(--muted); font-size: .9rem; }
-.land-hero-search { grid-column: 1 / -1; }
-.land-hero .quick-search { margin-top: 0; max-width: none; }
-.land-hero .popular { color: #cfdcd3; }
+.land-hero { position: relative; min-height: 100svh; padding: clamp(104px, 17svh, 170px) 0 34px; display: grid; color: #fff; background: #0a1f19; overflow: hidden; }
+.land-hero::before { content: ''; position: absolute; inset: 0; z-index: 1; background: radial-gradient(70% 90% at 0% 30%, rgba(6, 22, 17, .82), rgba(6, 22, 17, .45) 48%, transparent 78%); }
+.land-hero-in { position: relative; z-index: 2; display: grid; align-content: space-between; gap: 40px; }
+.land-hero h1 { font: 500 clamp(2.8rem, min(6.6vw, 12svh), 6.2rem)/.98 var(--display); letter-spacing: -.045em; margin: 0 0 18px; max-width: 10.5ch; text-wrap: balance; }
+.land-hero p { margin: 0; max-width: 40ch; font-size: clamp(1.02rem, 1.35vw, 1.2rem); line-height: 1.5; text-wrap: balance; }
+.land-hero .quick-search { margin-top: 0; max-width: none; background: #fff; }
+.land-hero .popular { color: #dfeadf; }
 @media (max-width: 760px) {
-  .land-hero-in { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .land-hero::before { background: linear-gradient(0deg, rgba(12, 31, 25, .96) 40%, rgba(12, 31, 25, .35)); }
-  .land-tag { width: auto; }
+  .land-hero::before { background: linear-gradient(180deg, rgba(6, 22, 17, .8), rgba(6, 22, 17, .35) 52%, transparent 66%); }
 }
+/* Upright screens look at the rock and the sun, not at the middle of the fields */
+@media (max-aspect-ratio: 19/20) { .land-hero > .scene { overflow: visible; bottom: auto; width: 178svh; height: 100svh; top: -17svh; left: calc(50% - 128svh); right: auto; } }
 
 /* One property alone fills the row */
 @media (min-width: 761px) {
@@ -331,14 +303,26 @@ html[data-motion="full"] {
 }
 
 html[data-motion="full"] {
-  /* The boundary is drawn around the plot: at once in the opening, step by step beside the selling steps */
-  .plan-edge { stroke-dasharray: 1; }
-  .land-hero .plan-edge { animation: survey 2.6s .5s var(--ease) backwards; }
-  .land-hero .plan-mine { animation: appear 1s 2.2s backwards; }
-  .land-tag { animation: arrive .9s 1.9s var(--ease) backwards; }
-  .journey-pic .plan-edge { stroke-dashoffset: calc(1 - var(--k)); }
-  .journey-pic .plan-pin { opacity: calc(var(--k) * 4 - 3); }
+  /* Beside the selling steps the sun rises with every step */
+  .journey-pic .sun-layer { transform: translateY(calc((1 - var(--k)) * 190px)); }
 }
-@keyframes survey { from { stroke-dashoffset: 1; } }
-@keyframes appear { from { opacity: 0; } }
-@keyframes arrive { from { opacity: 0; translate: 0 26px; } }
+
+html[data-motion="full"] {
+  /* Sunrise: the sun comes up, the layers settle one after the other, then only wind and mist move */
+  .land-hero .layer:not(.sky) { will-change: transform; }
+  .land-hero .layer { transform: translateX(calc(var(--lean, 0) * var(--near-by, 0) * -1px)); }
+  .land-hero .sun-layer { animation: sun-up 3.4s cubic-bezier(.2, .7, .1, 1) backwards; }
+  .land-hero .rock { --near-by: 10; }
+  .land-hero .trees { --near-by: 18; animation: settle 1.5s .1s var(--ease) backwards; --from: 40px; }
+  .land-hero .fields { --near-by: 28; animation: settle 1.6s .2s var(--ease) backwards; --from: 90px; }
+  .land-hero .near { --near-by: 60; --from: 260px; transform-origin: 88% 112%; animation: settle 1.9s .35s var(--ease) backwards, sway 6.5s ease-in-out infinite alternate; }
+  .land-hero .near-1 { --near-by: 80; transform-origin: 100% 112%; animation-duration: 1.9s, 8.5s; animation-delay: .5s, -3s; }
+  .land-hero .birds { animation: fly 46s linear infinite; }
+  .land-hero .mist-a { animation: mist 26s ease-in-out infinite alternate; }
+  .land-hero .mist-b { animation: mist 19s ease-in-out -6s infinite alternate-reverse; }
+}
+@keyframes sun-up { from { translate: 0 230px; opacity: 0; } }
+@keyframes settle { from { translate: 0 var(--from); } }
+@keyframes fly { from { translate: -760px 60px; } to { translate: 1200px -90px; } }
+@keyframes mist { from { translate: -120px 0; } to { translate: 160px 0; } }
+@keyframes sway { from { rotate: -.7deg; } to { rotate: .9deg; } }
