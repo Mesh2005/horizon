@@ -7,9 +7,7 @@ import Footer from '@/components/site/Footer';
 import HeroSearch from '@/components/site/HeroSearch';
 import Listings from '@/components/site/Listings';
 import LeadForm from '@/components/site/LeadForm';
-import SplitHero from '@/components/site/SplitHero';
-import SentenceHero from '@/components/site/SentenceHero';
-import PlotHero from '@/components/site/PlotHero';
+import AirHero from '@/components/site/AirHero';
 import Story from '@/components/site/Story';
 import { OPENING } from '@/lib/opening';
 import fs from 'node:fs';
@@ -36,9 +34,9 @@ export default async function Home() {
 
   return (
     <SiteProvider lands={[...lands]}>
-      <Nav company={settings.company_name} solid={OPENING === 'split' || OPENING === 'sentence'} />
+      <Nav company={settings.company_name} />
       <main>
-        {OPENING === 'house' ? <Story /> : OPENING === 'sentence' ? <SentenceHero /> : OPENING === 'plot' ? <PlotHero /> : <SplitHero />}
+        {OPENING === 'house' ? <Story /> : <AirHero />}
         {tourReady() && <HomeTour />}
 
         {OPENING === 'house' && <section className="explore" id="explore">
@@ -148,6 +146,7 @@ export default async function Home() {
           <div className="wrap">
             <div className="form-shell reveal">
               <aside className="form-side">
+                <img className="form-pic" src="/land/evening.webp" alt="" loading="lazy" />
                 <Heading>{"Selling land, or looking for some?"}</Heading>
                 <p>Leave your details and our team will call you back. It takes less than a minute.</p>
                 <ul className="contact-list">

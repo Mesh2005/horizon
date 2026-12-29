@@ -11,7 +11,7 @@ export default function Nav({ company, solid = false, home = true }: { company: 
 
   useEffect(() => {
     // Over the full-screen story the bar stays see-through; it turns solid once the story has scrolled away
-    const onScroll = () => { const story = document.querySelector('.story'); setScrolled(solid || (story ? story.getBoundingClientRect().bottom < 90 : scrollY > 30)); };
+    const onScroll = () => { const story = document.querySelector('.story, .air'); setScrolled(solid || (story ? story.getBoundingClientRect().bottom < 90 : scrollY > 30)); };
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);

@@ -10,7 +10,7 @@ export default function Arrivals() {
     const io = new IntersectionObserver((list) => {
       for (const e of list) if (e.isIntersecting) { e.target.classList.add('here'); io.unobserve(e.target); }
     }, { rootMargin: '0px 0px -20% 0px' });
-    document.querySelectorAll('main > section[id]:not(.story)').forEach((s) => io.observe(s));
+    document.querySelectorAll('main > section[id]:not(.story, .air)').forEach((s) => io.observe(s));
     return () => io.disconnect();
   }, []);
   return null;
