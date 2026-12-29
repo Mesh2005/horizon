@@ -7,7 +7,7 @@ import Footer from '@/components/site/Footer';
 import HeroSearch from '@/components/site/HeroSearch';
 import Listings from '@/components/site/Listings';
 import LeadForm from '@/components/site/LeadForm';
-import AirHero from '@/components/site/AirHero';
+import ContourHero from '@/components/site/ContourHero';
 import Story from '@/components/site/Story';
 import { OPENING } from '@/lib/opening';
 import fs from 'node:fs';
@@ -36,7 +36,7 @@ export default async function Home() {
     <SiteProvider lands={[...lands]}>
       <Nav company={settings.company_name} />
       <main>
-        {OPENING === 'house' ? <Story /> : <AirHero />}
+        {OPENING === 'house' ? <Story /> : <ContourHero />}
         {tourReady() && <HomeTour />}
 
         {OPENING === 'house' && <section className="explore" id="explore">
@@ -146,7 +146,6 @@ export default async function Home() {
           <div className="wrap">
             <div className="form-shell reveal">
               <aside className="form-side">
-                <img className="form-pic" src="/land/evening.webp" alt="" loading="lazy" />
                 <Heading>{"Selling land, or looking for some?"}</Heading>
                 <p>Leave your details and our team will call you back. It takes less than a minute.</p>
                 <ul className="contact-list">
