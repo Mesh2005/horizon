@@ -33,19 +33,19 @@ export default async function LandPage({ params }: Props) {
 
   return (
     <>
-      <Nav company={settings.company_name} solid home={false} />
+      <Nav company={settings.company_name} solid />
       <main>
         {!l ? (
           <div className="wrap detail-top"><div className="empty">
             <h3>This property is no longer available.</h3>
             <p>It may have been sold. See what else is available.</p>
-            <Link className="btn btn-green" href="/#listings">View all properties</Link>
+            <Link className="btn btn-green" href="/buy">View all properties</Link>
           </div></div>
         ) : (
           <>
             <CountView code={l.code} />
             <div className="wrap detail-top">
-              <div className="crumbs"><Link href="/#listings">← All properties</Link> · Ref {l.code}</div>
+              <div className="crumbs"><Link href="/buy">← All properties</Link> · Ref {l.code}</div>
               <div className="detail-title">
                 <div><h1>{l.title}</h1>
                   <div className="meta">
@@ -77,8 +77,8 @@ export default async function LandPage({ params }: Props) {
           </>
         )}
       </main>
-      <Footer settings={settings} home={false} />
-      <FloatingButtons phone={settings.phone} wa={waNumber(settings)} home={false} />
+      <Footer settings={settings} />
+      <FloatingButtons phone={settings.phone} wa={waNumber(settings)} />
     </>
   );
 }

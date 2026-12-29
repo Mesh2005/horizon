@@ -2,7 +2,6 @@
 // "Selling with us": five steps beside the heading. The line between them fills up as you scroll.
 import { useEffect, useRef, useState } from 'react';
 import { isReduced } from '@/lib/client/motion';
-import { TabLink } from './Effects';
 import Heading from './Heading';
 
 const STOPS = [
@@ -30,9 +29,9 @@ export default function Journey() {
   }, []);
 
   return (
-    <section className="journey" id="sell">
+    <section className="journey" id="steps">
       <div className="wrap journey-grid">
-        <div className="section-head"><Heading>{"Selling your land? Here's how it goes."}</Heading><p>Five steps from your first call to the signed deed, with one team the whole way.</p><TabLink className="btn btn-green" tab="sell">Sell my land</TabLink></div>
+        <div className="section-head"><Heading>{"Selling your land? Here's how it goes."}</Heading><p>Five steps from your first call to the signed deed, with one team the whole way.</p><a className="btn btn-green" href="#contact">Sell my land</a></div>
         <div>
         <ol ref={root} className="journey-steps">{STOPS.map(([t, d], i) => (
           <li key={t} className={i < reached ? 'on' : ''}>

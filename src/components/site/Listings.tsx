@@ -1,11 +1,12 @@
 'use client';
+import Link from 'next/link';
 import { useMemo } from 'react';
 import { filterLands, useSiteStrict } from './SiteProvider';
 import LandCard from './LandCard';
 import { BUDGETS } from './HeroSearch';
 
 export default function Listings() {
-  const { lands, filters: f, setFilters, setTab } = useSiteStrict();
+  const { lands, filters: f, setFilters } = useSiteStrict();
   const list = useMemo(() => filterLands(lands, f), [lands, f]);
   const roads = useMemo(() => {
     const set = new Set(lands.map((l) => l.road).filter(Boolean) as string[]);
@@ -40,7 +41,7 @@ export default function Listings() {
             <h3>{lands.length ? 'No property matches these filters' : 'New properties are being verified'}</h3>
             <p>{lands.length ? 'Try a different road or budget — or tell us exactly what you need and we will match it for you.'
               : 'Our team is checking photos and deeds for new lands right now. Tell us what you need and we will call you with matches.'}</p>
-            <a className="btn btn-green" href="#contact" onClick={() => setTab('buy')}>Find land for me</a>
+            <Link className="btn btn-green" href="/contact?for=buy">Find land for me</Link>
           </div>
         )}
       </div>
