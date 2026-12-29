@@ -16,6 +16,7 @@ export const PUT = route<{ id: string }>(async (req, { id }) => {
   if (!me.super && (u.is_super || b.role === 'super')) return fail('Only a super admin can change a super admin.', 403);
   const sup = b.role === 'super' || (!ROLES.includes(b.role as Role) && !!u.is_super);
   const role: Role = sup ? 'admin' : ROLES.includes(b.role as Role) ? (b.role as Role) : u.role;
+  if (!me.super && role !== u.role) return fail('Only the super admin can change roles.', 403);
   const active = 'active' in b ? (b.active ? 1 : 0) : u.active;
   if (u.id === me.id && (role !== 'admin' || !active || me.super !== sup)) return fail('You cannot remove your own admin access.');
   if (u.role === 'admin' && (role !== 'admin' || !active)) {

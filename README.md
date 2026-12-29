@@ -28,7 +28,8 @@ To open the field app on a phone on the same Wi-Fi, use the "Network" address th
 
 ## Roles
 
-- **Admin**: everything, including team accounts, settings, the import and deleting lands.
+- **Super admin**: everything. Only a super admin can add team members, change roles and see land owners.
+- **Admin**: settings, the import, deleting lands, and the name, phone, password and on/off switch of team accounts.
 - **Office**: lands, buyers, inquiries and publishing to the website.
 - **Field**: sees lands, logs visits, uploads photos and adds new leads. New leads they add always start as "New lead" and are never public.
 
