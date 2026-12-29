@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, send } from '@/lib/client/api';
-import { money, parseLKR, splitList, today } from '@/lib/util';
+import { money, parseLKR, splitList, titleCase, today } from '@/lib/util';
 import type { Land, Lists } from '@/lib/types';
 import Modal, { ModalHead } from '@/components/staff/Modal';
 import { useFeedback } from '@/components/staff/Feedback';
@@ -54,6 +54,20 @@ function LinkCheck({ value, pinned }: { value: string; pinned: boolean }) {
   if (!res.link) return <span className="calc bad" role="status">This is not a Google Maps link, so it will not be saved.</span>;
   if (!res.at) return <span className="calc bad" role="status">No exact location in this link{pinned ? ', so the pin stays where it is' : ''}. {NO_SPOT}</span>;
   return <span className="calc" role="status">✓ {res.at.exact ? 'Location found' : 'Approximate location found'}. <a href={`https://www.google.com/maps?q=${res.at.lat},${res.at.lng}`} target="_blank" rel="noopener">Check it ↗</a></span>;
+}
+
+/** Warns while typing when this owner's phone is already on another land. */
+function SameOwner({ phone, except }: { phone: string; except?: number }) {
+  const [res, setRes] = useState<{ for: string; found: number; lands: { id: number; land_code: string; town: string | null; status: string }[] } | null>(null);
+  const text = phone.trim(), enough = text.replace(/\D/g, '').length >= 9;
+  useEffect(() => {
+    if (!enough) return;
+    const stop = new AbortController();
+    const t = setTimeout(() => { send<{ found: number; lands: [] }>('/api/lands/duplicate', { method: 'POST', body: { phone: text, except }, signal: stop.signal }).then((r) => setRes({ for: text, ...r })).catch(() => {}); }, 400);
+    return () => { clearTimeout(t); stop.abort(); };
+  }, [text, enough, except]);
+  if (!enough || res?.for !== text || !res.found) return <span className="hint">Several? Separate with /</span>;
+  return <span className="calc bad" role="status">This phone number is already on {res.found === 1 ? 'another land' : `${res.found} other lands`}{res.lands.length > 0 && <>: {res.lands.map((l, i) => <span key={l.id}>{i > 0 && ', '}<a href={`/admin/lands/${l.id}`} target="_blank">{[l.land_code, titleCase(l.town || '')].filter(Boolean).join(' ')}</a></span>)}</>}. Check that this is not the same land.</span>;
 }
 
 function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
@@ -120,7 +134,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
       <ModalHead title={land ? `Edit ${land.land_code}` : 'Add a new land'} onClose={onClose} />
       <div className="modal-body">
         <fieldset><legend><span className="n">1</span>{hidden ? 'Lead' : <>Owner &amp; lead</>}</legend><div className="grid-3">
-          {!hidden && <><div className="field"><label>Owner phone</label><input ref={first} autoFocus value={v.owner_phone} onChange={set('owner_phone')} inputMode="tel" placeholder="07X XXX XXXX" /><span className="hint">Several? Separate with /</span></div>
+          {!hidden && <><div className="field"><label>Owner phone</label><input ref={first} autoFocus value={v.owner_phone} onChange={set('owner_phone')} inputMode="tel" placeholder="07X XXX XXXX" /><SameOwner phone={v.owner_phone} except={land?.id} /></div>
           <div className="field"><label>Owner name</label><input value={v.owner_name} onChange={set('owner_name')} />{!me.super && <span className="hint">Only the super admin sees the owner after saving</span>}</div></>}
           <div className="field"><label>Lead source</label><input value={v.lead_source} onChange={set('lead_source')} placeholder="e.g. December land ad" /></div>
           <div className="field"><label>Status</label><select value={v.status} onChange={set('status')}>{opts('status', null)}</select></div>

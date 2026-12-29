@@ -8,6 +8,7 @@ import type { Dashboard, LandRow, Lists } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
 import { useLandForm } from '@/components/admin/LandForm';
 import { filterLands, saveFilters, type LandFilters } from '@/components/admin/filters';
+import Today from '@/components/admin/Today';
 import LandMap, { kindOf } from '@/components/admin/LandMap';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
@@ -106,6 +107,7 @@ export default function DashboardPage() {
   return (
     <>{head}
       <div className="content home">
+        <Today />
         <div className="card figures">
           <Figure label="Lands for sale" value={active.length} href="/admin/lands" />
           <Figure label="Total asking value" value={money(d.totals.pipeline_value)} />

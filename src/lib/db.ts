@@ -92,14 +92,58 @@ CREATE TABLE IF NOT EXISTS match_alerts (
 CREATE INDEX IF NOT EXISTS idx_photos_land ON photos(land_id);
 CREATE INDEX IF NOT EXISTS idx_visits_land ON visits(land_id);
 CREATE INDEX IF NOT EXISTS idx_activity_land ON activity(land_id);
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY, type TEXT NOT NULL CHECK (type IN ('call','visit')), due_date TEXT NOT NULL, due_time TEXT, note TEXT,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL, land_id INTEGER REFERENCES lands(id) ON DELETE CASCADE,
+  buyer_id INTEGER REFERENCES buyers(id) ON DELETE CASCADE, inquiry_id INTEGER REFERENCES inquiries(id) ON DELETE CASCADE,
+  done_at TEXT, done_by INTEGER REFERENCES users(id) ON DELETE SET NULL, result TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS offers (
+  id INTEGER PRIMARY KEY, land_id INTEGER NOT NULL REFERENCES lands(id) ON DELETE CASCADE,
+  buyer_id INTEGER REFERENCES buyers(id) ON DELETE SET NULL, buyer_name TEXT NOT NULL, amount INTEGER NOT NULL,
+  advance INTEGER, advance_date TEXT, status TEXT NOT NULL DEFAULT 'Open', note TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS deals (
+  id INTEGER PRIMARY KEY, land_id INTEGER NOT NULL UNIQUE REFERENCES lands(id) ON DELETE CASCADE,
+  buyer_id INTEGER REFERENCES buyers(id) ON DELETE SET NULL, buyer_name TEXT NOT NULL, sale_date TEXT NOT NULL,
+  final_price INTEGER NOT NULL, commission INTEGER, advance INTEGER, notes TEXT,
+  sold_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS installments (
+  id INTEGER PRIMARY KEY, deal_id INTEGER NOT NULL REFERENCES deals(id) ON DELETE CASCADE, due_date TEXT NOT NULL,
+  amount INTEGER NOT NULL, paid_date TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS documents (
+  id INTEGER PRIMARY KEY, land_id INTEGER NOT NULL REFERENCES lands(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('deed','plan','owner_id','other')), filename TEXT NOT NULL, original_name TEXT,
+  uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS targets (
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  calls INTEGER NOT NULL DEFAULT 0, visits INTEGER NOT NULL DEFAULT 0, sales INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS land_views (
+  id INTEGER PRIMARY KEY, land_id INTEGER NOT NULL REFERENCES lands(id) ON DELETE CASCADE, day TEXT NOT NULL,
+  n INTEGER NOT NULL DEFAULT 0, UNIQUE (land_id, day)
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_due ON tasks(due_date);
+CREATE INDEX IF NOT EXISTS idx_offers_land ON offers(land_id);
+CREATE INDEX IF NOT EXISTS idx_installments_deal ON installments(deal_id);
+CREATE INDEX IF NOT EXISTS idx_documents_land ON documents(land_id);
 `;
+
+/** A land gets this status when a buyer pays an advance. */
+export const RESERVED = 'Reserved';
 
 // Dropdown lists, taken from the "Lists" tab of the Horizon Land Inventory sheet.
 export const DEFAULT_LISTS: Record<ListName, string[]> = {
   road: ['Puttalam Road', 'Negombo Road', 'Colombo Road', 'Dambulla Road', 'Kandy Road', 'Out of Kurunegala', 'Other'],
   property_type: ['Land only', 'With house', 'With building'],
   deed_type: ['Sinnakkara', 'Bim Saviya', 'Swarnabhoomi', 'Jayabhoomi', 'Grant', 'Permit', 'Prescriptive title', 'Other / not sure'],
-  status: ['New lead', 'Called', 'Verified', 'Listed', 'Negotiating', 'Sold', 'Dropped'],
+  status: ['New lead', 'Called', 'Verified', 'Listed', 'Negotiating', RESERVED, 'Sold', 'Dropped'],
   selling_point: ['Near school', 'Main road frontage', 'Tar road access', 'Electricity', 'Water', 'Flat land', 'Corner plot',
     'Near hospital', 'Near town', 'Near bus route', 'Clear deed', 'Fenced'],
 };
@@ -116,6 +160,9 @@ function upgrade(d: DatabaseSync) {
   // Map position. pin_from: 'map' = clicked by staff, 'link' = read from the Google link, 'none' = the link holds no position.
   for (const [name, type] of [['lat', 'REAL'], ['lng', 'REAL'], ['pin_from', 'TEXT']]) if (!have.has(name)) d.exec(`ALTER TABLE lands ADD COLUMN ${name} ${type}`);
   if (!(d.prepare('PRAGMA table_info(users)').all() as { name: string }[]).some((c) => c.name === 'is_super')) d.exec('ALTER TABLE users ADD COLUMN is_super INTEGER NOT NULL DEFAULT 0');
+  const add = (table: string, name: string, type: string) => { if (!(d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === name)) d.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${type}`); };
+  add('photos', 'sort', 'INTEGER NOT NULL DEFAULT 0');
+  add('buyers', 'stage', 'TEXT');
   // A changed link is read again, unless staff already placed the pin by hand.
   d.exec(`CREATE TRIGGER IF NOT EXISTS lands_link_changed AFTER UPDATE OF maps_link ON lands
     WHEN OLD.maps_link IS NOT NEW.maps_link AND NEW.pin_from IS NOT 'map'
@@ -224,5 +271,7 @@ export async function getLists(): Promise<Lists> {
   for (const r of await all<{ id: number; list_name: ListName; value: string }>('SELECT id, list_name, value FROM lists ORDER BY list_name, sort, id')) {
     (out[r.list_name] ||= []).push({ id: r.id, value: r.value });
   }
+  // Systems that are older than this status do not have it in their list yet
+  if (!out.status.some((x) => x.value === RESERVED)) { const at = out.status.findIndex((x) => x.value === 'Sold'); out.status.splice(at < 0 ? out.status.length : at, 0, { id: 0, value: RESERVED }); }
   return out;
 }

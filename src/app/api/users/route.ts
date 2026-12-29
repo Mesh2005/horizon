@@ -18,10 +18,10 @@ export const GET = route(async () => {
 
 export const POST = route(async (req) => {
   const me = await requireUser('admin');
+  if (!me.super) return fail('Only the super admin can add team members.', 403);
   const b = await body(req);
   const name = clean(b.name, 80), username = clean(b.username, 40);
   const sup = b.role === 'super';
-  if (sup && !me.super) return fail('Only a super admin can add a super admin.', 403);
   const role: Role | null = sup ? 'admin' : ROLES.includes(b.role as Role) ? (b.role as Role) : null;
   const pw = String(b.password || '');
   if (!name || !username || !role) return fail('Enter name, username and role.');

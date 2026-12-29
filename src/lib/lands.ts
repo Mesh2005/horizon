@@ -1,6 +1,6 @@
 import 'server-only';
 import { all, one, run } from './db';
-import { clean, parseLKR, parseNum, priceCheck, today, totalPerches } from './util';
+import { clean, parseLKR, parseNum, priceCheck, today, totalPerches, sourceName } from './util';
 import { mapsLink } from './maps-link';
 import type { LandRow } from './types';
 
@@ -41,7 +41,7 @@ export function sanitizeLand(b: Record<string, unknown>): LandInput {
       case 'list': out[k] = Array.isArray(v) ? clean(v.map((x) => String(x).trim()).filter(Boolean).join(', '), 1000) : clean(v, 1000); break;
       case 'date': { const s = clean(v, 10); out[k] = s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; break; }
       case 'code': { const s = clean(v, 30); out[k] = s ? s.toUpperCase() : null; break; }
-      default: out[k] = clean(v);
+      default: out[k] = k === 'lead_source' ? sourceName(clean(v)) || null : clean(v);
     }
   }
   return out;
@@ -88,7 +88,7 @@ export const LIST_SQL = `SELECT l.*,
   (SELECT COUNT(*) FROM photos p WHERE p.land_id = l.id AND p.kind = 'deed') AS deed_count,
   (SELECT COUNT(*) FROM visits v WHERE v.land_id = l.id) AS visit_count,
   (SELECT MAX(visit_date) FROM visits v WHERE v.land_id = l.id) AS last_visit,
-  (SELECT id FROM photos p WHERE p.land_id = l.id AND p.kind = 'property' ORDER BY is_cover DESC, id LIMIT 1) AS cover_id,
+  (SELECT id FROM photos p WHERE p.land_id = l.id AND p.kind = 'property' ORDER BY is_cover DESC, sort, id LIMIT 1) AS cover_id,
   cu.name AS created_by_name, uu.name AS updated_by_name
   FROM lands l LEFT JOIN users cu ON cu.id = l.created_by LEFT JOIN users uu ON uu.id = l.updated_by`;
 

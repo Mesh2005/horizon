@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { money, sizeLabel, titleCase } from '@/lib/util';
-import type { LandRow, VisitFeedRow } from '@/lib/types';
+import { fmtDate, money, sizeLabel, titleCase, todayLK } from '@/lib/util';
+import type { LandRow, Task, VisitFeedRow } from '@/lib/types';
 import Icon from '@/components/staff/Icon';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { FieldError, FieldSkeleton } from '@/components/field/FieldShell';
@@ -16,6 +16,8 @@ export default function FieldHome() {
   const [chip, setChip] = useState('all');
   const [q, setQ] = useState('');
   const { data: myVisits } = useApi<VisitFeedRow[]>(chip === 'mine' ? '/api/visits?mine=1' : null);
+  const { data: tasks } = useApi<Task[]>('/api/tasks');
+  const plan = (tasks || []).filter((t) => t.type === 'visit' && !t.done_at && t.land_id && t.user_id === me.id).slice(0, 6);
   const [hello, setHello] = useState('Hello');
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export default function FieldHome() {
           <input type="search" placeholder={me.super ? 'Search ID, village, owner, phone…' : 'Search ID, village, road…'} value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" /></label>
       </header>
       <div className="f-chips">{CHIPS.map(([k, t]) => <button key={k} className={`chip${chip === k ? ' on' : ''}`} onClick={() => setChip(k)}>{t}</button>)}</div>
+      {plan.length > 0 && <section className="f-plan"><h2>Your planned visits</h2>{plan.map((t) => <Link key={t.id} href={`/field/land/${t.land_id}`}><Icon name="cal" size={18} /><span><b>{t.land_code}, {titleCase(t.town || t.location || '')}</b>{t.note && <small>{t.note}</small>}</span><em className={t.due_date < todayLK() ? 'late' : ''}>{t.due_date === todayLK() ? 'Today' : fmtDate(t.due_date)}{t.due_time ? `, ${t.due_time}` : ''}</em></Link>)}</section>}
       {error ? <FieldError msg={error} /> : !lands ? <FieldSkeleton /> : (
         <div className="f-list">
           {list.length ? list.map((l, i) => (

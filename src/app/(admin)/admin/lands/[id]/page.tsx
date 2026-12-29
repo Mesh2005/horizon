@@ -3,9 +3,13 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, withTransition } from '@/lib/client/api';
-import { ago, fmtDate, money, phones, sizeLabel, splitList, statusClass, titleCase } from '@/lib/util';
+import { ago, fmtDate, money, phones, sizeLabel, sourceName, splitList, statusClass, titleCase, waLink } from '@/lib/util';
 import type { Buyer, LandDetail, LandRow, MatchResult } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
+import { FollowUp, landLabel, TaskModal } from '@/components/admin/Tasks';
+import SalePanel from '@/components/admin/SalePanel';
+import DocsPanel from '@/components/admin/DocsPanel';
+import PosterButton from '@/components/admin/Poster';
 import { useLandForm } from '@/components/admin/LandForm';
 import { BuyerMatchRow, PhotoSection, VisitModal } from '@/components/admin/LandParts';
 import Icon from '@/components/staff/Icon';
@@ -14,7 +18,8 @@ import { changeLand, landFromList, removeLand } from '@/components/admin/landSto
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, TelLinks } from '@/components/staff/bits';
 
-type Tab = 'overview' | 'photos' | 'deeds' | 'visits' | 'buyers' | 'website' | 'history';
+type Tab = 'overview' | 'photos' | 'deeds' | 'docs' | 'visits' | 'buyers' | 'sale' | 'website' | 'history';
+const TABS: Tab[] = ['overview', 'photos', 'deeds', 'docs', 'visits', 'buyers', 'sale', 'website', 'history'];
 type BuyerMatch = MatchResult & { buyer: Buyer };
 const num = (n: number | null) => (n == null ? '' : n.toLocaleString('en-LK'));
 const Fact = ({ k, children }: { k: string; children?: React.ReactNode }) => <div><small>{k}</small><b>{children || '—'}</b></div>;
@@ -30,7 +35,9 @@ export default function LandPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('overview');
   const [visitOpen, setVisitOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const isAdmin = me.role === 'admin';
+  useEffect(() => { const t = new URLSearchParams(location.search).get('tab') as Tab; if (TABS.includes(t)) setTab(t); }, []); // "?tab=sale" comes from the sales page
 
   if (error) return <><Topbar title="Land" /><div className="content"><Empty card title="Could not load this page">{error}</Empty></div></>;
   // The list already knows most of a land, so its page opens at once. Photos, visits and history follow.
@@ -50,6 +57,7 @@ export default function LandPage() {
     try { await api(`/api/lands/${l.id}`, { method: 'PUT', body: { status } }); toast('Status: ' + status); }
     catch (err) { toast((err as Error).message, 'err'); changeLand(l.id, { status: old }); }
     refresh();
+    if (status === 'Sold') setTab('sale'); // the final price and commission are saved there
   };
   const delLand = async () => {
     if (!(await confirm(`Delete ${l.land_code}?`, 'The land, its visits and all its photos will be removed permanently. This cannot be undone.', 'Delete forever', true))) return;
@@ -60,8 +68,8 @@ export default function LandPage() {
     await api(`/api/visits/${vid}`, { method: 'DELETE' }); refresh();
   };
 
-  const tabs: [Tab, string, number?][] = [['overview', 'Overview'], ['photos', 'Photos', full ? props.length : l.photo_count], ['deeds', 'Deeds', full ? deeds.length : l.deed_count],
-    ['visits', 'Visits', full ? l.visits.length : l.visit_count], ['buyers', 'Matching buyers', bm.length], ['website', 'Website'], ['history', 'History']];
+  const tabs: [Tab, string, number?][] = [['overview', 'Overview'], ['photos', 'Photos', full ? props.length : l.photo_count], ['deeds', 'Deeds', full ? deeds.length : l.deed_count], ['docs', 'Documents'],
+    ['visits', 'Visits', full ? l.visits.length : l.visit_count], ['buyers', 'Matching buyers', bm.length], ['sale', 'Offers & sale'], ['website', 'Website'], ['history', 'History']];
 
   return (
     <>
@@ -85,6 +93,10 @@ export default function LandPage() {
           </div>
           <div className="actions">
             {l.owner_phone && <a className="btn btn-primary" href={`tel:${phones(l.owner_phone)[0]?.replace(/\s/g, '')}`}><Icon name="phone" size={16} />Call owner</a>}
+            {l.owner_phone && waLink(l.owner_phone) && <a className="btn btn-line wa" href={waLink(l.owner_phone)!} target="_blank" rel="noopener"><Icon name="wa" size={17} />WhatsApp</a>}
+            <FollowUp about={{ land_id: l.id, label: `the owner of ${landLabel(l)}` }} />
+            <button className="btn btn-line" onClick={() => setPlanOpen(true)}><Icon name="cal" size={16} />Plan a visit</button>
+            {full && <PosterButton land={l} />}
             {l.maps_link && <a className="btn btn-line" href={l.maps_link} target="_blank" rel="noopener"><Icon name="map" size={16} />Map</a>}
           </div>
         </div>
@@ -98,7 +110,7 @@ export default function LandPage() {
             <div className="two-col">
               <div className="card">
                 <div className="facts">
-                  {me.super && <><Fact k="Owner">{titleCase(l.owner_name)}</Fact><Fact k="Owner phone">{l.owner_phone && <TelLinks phone={l.owner_phone} />}</Fact></>}<Fact k="Lead source">{l.lead_source}</Fact>
+                  {me.super && <><Fact k="Owner">{titleCase(l.owner_name)}</Fact><Fact k="Owner phone">{l.owner_phone && <TelLinks phone={l.owner_phone} />}</Fact></>}<Fact k="Lead source">{sourceName(l.lead_source)}</Fact>
                   <Fact k="Road facing">{l.road_facing}</Fact><Fact k="Town / area">{titleCase(l.town)}</Fact><Fact k="City">{titleCase(l.city)}</Fact>
                   <Fact k="Exact location">{titleCase(l.location)}</Fact><Fact k="Km from Kurunegala">{l.distance_km != null ? l.distance_km + ' km' : ''}</Fact>
                   <Fact k="Google Maps">{l.maps_link && <a href={l.maps_link} target="_blank" rel="noopener">Open map ↗</a>}</Fact>
@@ -116,6 +128,7 @@ export default function LandPage() {
               </div>
               <div style={{ display: 'grid', gap: 16 }}>
                 <div className="card card-pad"><h3>Quick look</h3>
+                  {full && l.views && <p className="views"><b>{l.views.month}</b> website view{l.views.month === 1 ? '' : 's'} in the last 30 days, <b>{l.views.all}</b> in total, <b>{l.views.inquiries}</b> inquir{l.views.inquiries === 1 ? 'y' : 'ies'}</p>}
                   <div className="counts" style={{ fontSize: '.9rem', gap: 16, flexWrap: 'wrap' }}>
                     <span><Icon name="visit" size={15} />{full ? props.length : l.photo_count} photos</span><span><Icon name="deed" size={15} />{full ? deeds.length : l.deed_count} deed photos</span><span><Icon name="pin" size={15} />{full ? l.visits.length : l.visit_count} visits</span></div>
                   {l.visits[0] ? <p className="small" style={{ margin: '12px 0 0' }}>Last visit {fmtDate(l.visits[0].visit_date)} by {l.visits[0].user_name || '—'}</p>
@@ -123,12 +136,14 @@ export default function LandPage() {
                   {props.length > 0 && <div className="mini-photos" style={{ marginTop: 12 }}>{props.slice(0, 6).map((p, i) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" onClick={() => view(props, i)} />)}</div>}
                 </div>
                 <div className="card card-pad"><h3>Best buyer matches</h3>
-                  {bm.length ? bm.slice(0, 3).map((m) => <BuyerMatchRow key={m.buyer.id} m={m} />) : buyers && <p className="small muted" style={{ margin: 0 }}>No active buyer fits this land yet.</p>}</div>
+                  {bm.length ? bm.slice(0, 3).map((m) => <BuyerMatchRow key={m.buyer.id} m={m} land={l} />) : buyers && <p className="small muted" style={{ margin: 0 }}>No active buyer fits this land yet.</p>}</div>
                 {isAdmin && <button className="btn btn-danger" onClick={delLand}><Icon name="trash" size={16} />Delete this land</button>}
               </div>
             </div>
           )}
           {!full && tab !== 'overview' && tab !== 'buyers' && <Skeleton />}
+          {full && tab === 'docs' && <DocsPanel land={l} />}
+          {full && tab === 'sale' && <SalePanel land={l} />}
           {full && tab === 'photos' && <PhotoSection land={l} kind="property" />}
           {full && tab === 'deeds' && <PhotoSection land={l} kind="deed" />}
           {full && tab === 'visits' && (
@@ -152,7 +167,7 @@ export default function LandPage() {
           )}
           {tab === 'buyers' && (
             <div className="card card-pad"><h3>Buyers whose needs fit this land</h3>
-              {bm.length ? bm.map((m) => <BuyerMatchRow key={m.buyer.id} m={m} />) : <Empty title="No matching buyers">Add buyers in the Buyers page — matches appear here automatically.</Empty>}</div>
+              {bm.length ? bm.map((m) => <BuyerMatchRow key={m.buyer.id} m={m} land={l} />) : <Empty title="No matching buyers">Add buyers in the Buyers page — matches appear here automatically.</Empty>}</div>
           )}
           {full && tab === 'website' && <WebsiteTab land={l} hasWebPhoto={props.some((p) => p.show_public)} hasPhotos={props.length > 0} />}
           {full && tab === 'history' && (
@@ -163,6 +178,7 @@ export default function LandPage() {
           )}
         </div>
       </div>
+      <TaskModal type="visit" open={planOpen} onClose={() => setPlanOpen(false)} about={{ land_id: l.id, label: landLabel(l) }} />
       <VisitModal land={l} open={visitOpen} onClose={() => setVisitOpen(false)} />
     </>
   );

@@ -57,8 +57,8 @@ export default function SettingsPage() {
                 <div className="grid-2">
                   <div className="field"><label>Company name</label><input name="company_name" defaultValue={s.company_name} /></div>
                   <div className="field"><label>Tagline</label><input name="tagline" defaultValue={s.tagline} /></div>
-                  <div className="field"><label>Phone</label><input name="phone" defaultValue={s.phone} placeholder="077 123 4567" /></div>
-                  <div className="field"><label>WhatsApp number</label><input name="whatsapp" defaultValue={s.whatsapp} placeholder="077 123 4567" /></div>
+                  <div className="field"><label>Phone</label><input name="phone" defaultValue={s.phone} placeholder="077 123 4567" /><span className="hint">Several? Separate with /</span></div>
+                  <div className="field"><label>WhatsApp number</label><input name="whatsapp" defaultValue={s.whatsapp} placeholder="077 123 4567" /><span className="hint">One number only</span></div>
                   <div className="field"><label>Email</label><input name="email" defaultValue={s.email} /></div>
                   <div className="field"><label>Facebook page link</label><input name="facebook" defaultValue={s.facebook} placeholder="https://facebook.com/…" /></div>
                   <div className="field span-all"><label>Office address</label><input name="address" defaultValue={s.address} /></div>

@@ -2,7 +2,8 @@ import 'server-only';
 // Finds buyers and lands that fit each other and remembers every new pair, so the office gets a notification.
 import { all, one, run } from './db';
 import { matchLand } from './matching';
-import type { Alerts, Buyer, Land, MatchAlert } from './types';
+import { todayLK } from './util';
+import type { Alerts, Buyer, InquiryAlert, Land, MatchAlert, SessionUser } from './types';
 
 /** From this score a match is worth a notification. The buyers list counts "strong matches" from the same score. */
 const GOOD = 70;
@@ -43,16 +44,20 @@ const seenKey = (userId: number) => `alerts_seen:${userId}`;
 const lastSeen = async (userId: number) => Number((await one<{ value: string }>('SELECT value FROM settings WHERE key = ?', seenKey(userId)))?.value) || 0;
 
 /** The newest matches and how many are new for this person, together with the number of new website inquiries. */
-export async function getAlerts(userId: number): Promise<Alerts> {
-  const [inq, seen, items] = await Promise.all([
+export async function getAlerts(me: SessionUser): Promise<Alerts> {
+  const userId = me.id;
+  const [inq, seen, items, news, due] = await Promise.all([
     one<{ n: number }>("SELECT COUNT(*) AS n FROM inquiries WHERE status = 'New'"),
     lastSeen(userId),
     all<MatchAlert>(`SELECT m.id, m.pct, m.created_at, b.id AS buyer_id, b.name AS buyer_name, b.phone AS buyer_phone,
         l.id AS land_id, l.land_code, l.town, l.location, l.total_price, l.total_perches
       FROM match_alerts m JOIN buyers b ON b.id = m.buyer_id JOIN lands l ON l.id = m.land_id
       WHERE b.status = 'Active' AND l.status NOT IN ('Sold','Dropped') ORDER BY m.id DESC LIMIT 60`).catch((e) => { if (noTable(e)) return []; throw e; }),
+    all<InquiryAlert>("SELECT id, kind, name, area, land_code, created_at FROM inquiries WHERE status = 'New' ORDER BY id DESC LIMIT 20"),
+    one<{ n: number }>('SELECT COUNT(*) AS n FROM tasks WHERE done_at IS NULL AND due_date <= ? AND (user_id = ? OR user_id IS NULL)', todayLK(), userId).catch((e) => { if (noTable(e)) return { n: 0 }; throw e; }),
   ]);
-  return { inquiries: inq?.n ?? 0, seen, items };
+  // Who wants to sell is only for the super admin
+  return { inquiries: inq?.n ?? 0, seen, items, news: news.map((i) => (i.kind === 'sell' && !me.super ? { ...i, name: '' } : i)), due: due?.n ?? 0 };
 }
 
 export async function markSeen(userId: number, id: number) {

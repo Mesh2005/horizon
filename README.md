@@ -7,7 +7,7 @@ Built with **Next.js 16 + React 19 + TypeScript**, with its data in **Supabase**
 | Address | Who it is for |
 |---|---|
 | `/` | Public website: published lands, "sell your land" and "find me land" forms |
-| `/admin` | Office system: lands, filters, buyers and matching, inquiries, visits, team, settings |
+| `/admin` | Office system: dashboard, follow-ups, lands, buyers, inquiries, visits, sales, reports, team, settings |
 | `/field` | Field app for phones: lands to visit, property and deed photos, GPS, quick add |
 
 ## Run it on your computer
@@ -28,11 +28,16 @@ To open the field app on a phone on the same Wi-Fi, use the "Network" address th
 
 ## Roles
 
-- **Admin**: everything, including team accounts, settings, the import and deleting lands.
-- **Office**: lands, buyers, inquiries and publishing to the website.
+- **Super admin**: everything. Only a super admin can add team members, change roles and see land owners.
+- **Admin**: settings, the import, deleting lands, and the name, phone, password and on/off switch of team accounts.
+- **Office**: the daily work. Adding and editing lands, buyers, inquiries, follow-ups, visits, offers, sales, payments, documents, posters and publishing to the website. Not: land owners' names and phones after saving, deleting lands, buyers or sales, reports, targets, team, settings and the activity log.
 - **Field**: sees lands, logs visits, uploads photos and adds new leads. New leads they add always start as "New lead" and are never public.
 
 Every change is saved in the activity log with the person's name.
+
+## Login screen
+
+`/admin` and `/field` share one login screen (`src/components/staff/Login.tsx`). Beside the form, the Horizon logo puts itself together (`src/components/staff/LiveLogo.tsx`, movement in `src/styles/login.css`). The pin hops while someone is logging in.
 
 ## Privacy
 
@@ -50,6 +55,16 @@ Deed photos and notes stay visible to staff, so do not write owner details in no
 ## Buyer matches
 
 Every new or changed land is checked against all active buyers, and every new or changed buyer against all lands that are not Sold or Dropped. A pair that scores 70% or more appears under the bell in the office, with a message for everyone who has the office open. Pairs that no longer fit are removed.
+
+## Daily work in the office
+
+- **Follow-ups**: "Follow up" on a land, buyer or inquiry sets a call for a day. Late and today's calls show on the dashboard. The number of calls marked as done counts towards a person's monthly target.
+- **Visits**: "Plan a visit" puts it in the calendar and in the field app of that person. Logging the visit closes the plan.
+- **Offers and sales** (on a land, "Offers & sale"): an offer with an advance marks the land Reserved, which the website shows as "Under offer". Saving the sale sets the land to Sold and the buyer to Bought. Payments can be split over months; late ones turn red.
+- **Documents** (on a land): deed, survey plan, owner's ID and other papers, at most 4 MB each. The owner's ID opens only for a super admin. None of them reach the website or the field app.
+- **Poster** (on a land): a 2160 x 2700 picture or a PDF, made in the browser. It uses the phone number from Settings and never the exact location.
+- **Reports & targets**: admins only. Website views are counted per day without anything about the visitor; staff are not counted.
+- **Search**: Ctrl+K on any page.
 
 ## Importing from the Google Sheet
 

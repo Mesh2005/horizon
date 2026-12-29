@@ -27,7 +27,7 @@ export function toPublic(l: Land, photoIds: number[]): PublicLand {
     deed_type: l.deed_type,
     distance_km: l.distance_km,
     selling_points: splitList(l.selling_points),
-    status: l.status === 'Negotiating' ? 'Under offer' : 'Available',
+    status: ['Negotiating', 'Reserved'].includes(l.status) ? 'Under offer' : 'Available',
     photos: photoIds.map((id) => `/media/${id}`),
   };
 }
@@ -37,7 +37,7 @@ async function withPhotos(lands: Land[]): Promise<PublicLand[]> {
   if (!lands.length) return [];
   const ids = new Map<number, number[]>(lands.map((l) => [l.id, []]));
   for (const p of await all<{ id: number; land_id: number }>(`SELECT id, land_id FROM photos WHERE kind = 'property' AND show_public = 1
-    AND land_id IN (${lands.map(() => '?').join(',')}) ORDER BY is_cover DESC, id`, ...lands.map((l) => l.id))) ids.get(p.land_id)!.push(p.id);
+    AND land_id IN (${lands.map(() => '?').join(',')}) ORDER BY is_cover DESC, sort, id`, ...lands.map((l) => l.id))) ids.get(p.land_id)!.push(p.id);
   return lands.map((l) => toPublic(l, ids.get(l.id)!));
 }
 

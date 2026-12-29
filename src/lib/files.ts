@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import { DATA_DIR, setting, UPLOAD_DIR, usesSupabase } from './db';
 
 export const BUCKET = 'horizon-photos';
-export const TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif' };
+export const TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.heif': 'image/heif', '.pdf': 'application/pdf' };
 const CACHE = path.join(DATA_DIR, 'cache');
 const safe = (name: string) => path.basename(name);
 
