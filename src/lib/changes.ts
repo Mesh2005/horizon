@@ -5,7 +5,7 @@ import { one, run } from './db';
 
 const KEY = 'last_change';
 /** These save nothing that another screen shows. */
-const QUIET = ['/api/login', '/api/logout', '/api/alerts', '/api/me/password', '/api/lands/duplicate', '/api/lands/locate', '/api/lands/locate/check', '/api/public/views', '/api/backup'];
+const QUIET = ['/api/login', '/api/logout', '/api/alerts', '/api/me/password', '/api/lands/duplicate', '/api/lands/locate', '/api/lands/locate/check', '/api/public/views', '/api/backup', '/api/push', '/api/cron/daily'];
 export const isQuiet = (path: string) => QUIET.includes(path);
 
 /** Never stops the saving that called it. */

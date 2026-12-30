@@ -28,7 +28,7 @@ export default function SalePanel({ land: l }: { land: LandDetail }) {
   const patch = async (o: Offer, body: object) => { await api(`/api/offers/${o.id}`, { method: 'PATCH', body }); toast('Saved'); refresh(); };
   const openSale = (o?: Offer) => { setFrom(o); setForm('sale'); };
   const delSale = async () => {
-    if (!(await confirm('Delete this sale?', 'The final price, the commission and all payments of this sale are removed. The land goes back to Negotiating.', 'Delete sale', true))) return;
+    if (!(await confirm('Delete this sale?', 'The final price, the commission and all payments of this sale go to the recycle bin for 30 days. The land goes back to Negotiating.', 'Delete sale', true))) return;
     await api(`/api/lands/${l.id}/deal`, { method: 'DELETE' }); toast('Sale deleted'); refresh();
   };
   return (

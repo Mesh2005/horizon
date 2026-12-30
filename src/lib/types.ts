@@ -4,7 +4,7 @@ import type { PublicCheck } from './legal';
 
 export type Role = 'admin' | 'office' | 'field' | 'partner';
 
-export interface SessionUser { id: number; name: string; username: string; role: Role; /** Sees the owner of each land. A super admin has the role "admin". */ super: boolean; picture?: string | null }
+export interface SessionUser { id: number; name: string; username: string; role: Role; /** Sees the owner of each land. A super admin has the role "admin". */ super: boolean; picture?: string | null; theme?: string | null }
 
 export interface Land {
   id: number;
@@ -168,3 +168,10 @@ export interface Dashboard {
   recent: Pick<Land, 'id' | 'land_code' | 'town' | 'location' | 'road_facing' | 'status' | 'total_price' | 'total_perches' | 'date_added'>[];
   visits: { id: number; visit_date: string; notes: string | null; user_name: string | null; land_id: number; land_code: string; town: string | null }[];
 }
+
+/** Something in the recycle bin. */
+export interface BinItem { id: string; kind: 'land' | 'buyer' | 'sale'; label: string; note: string; by: string; at: number; until: number }
+/** A phone or computer that is logged in now. */
+export interface LoginRow { id: string; user_id: number; name: string; device: string; at: number | null; seen: number | null; here: boolean }
+/** An automatic backup. */
+export interface DayBackup { day: string; size: number; at: number }

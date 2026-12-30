@@ -1,4 +1,5 @@
 import { one, run, tx } from '@/lib/db';
+import { toBin } from '@/lib/bin';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 import { logActivity } from '@/lib/lands';
 import { day, getDeals, known, note, setLandStatus } from '@/lib/office';
@@ -38,7 +39,7 @@ export const DELETE = route<P>(async (_req, { id }) => {
   const u = await requireUser('admin');
   const d = await one<{ id: number; land_id: number; buyer_name: string }>('SELECT id, land_id, buyer_name FROM deals WHERE land_id = ?', Number(id));
   if (!d) return fail('This sale was already removed.', 404);
-  await run('DELETE FROM deals WHERE id = ?', d.id);
+  await toBin(u, 'sale', d.id);
   await logActivity(u.id, d.land_id, 'Deleted sale', d.buyer_name);
   await setLandStatus(u, d.land_id, 'Negotiating', 'sale deleted');
   return ok({ ok: true });

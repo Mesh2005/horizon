@@ -31,7 +31,7 @@ function Body({ b, onClose }: { b?: Buyer; onClose: () => void }) {
     } catch (err) { setError((err as Error).message); }
   };
   const del = async () => {
-    if (!b || !(await confirm('Delete buyer?', `${b.name} will be removed permanently.`, 'Delete', true))) return;
+    if (!b || !(await confirm('Delete buyer?', `${b.name} goes to the recycle bin. You can bring them back for 30 days.`, 'Delete', true))) return;
     await api(`/api/buyers/${b.id}`, { method: 'DELETE' }); onClose(); toast('Buyer deleted');
     amend<Buyer[]>('/api/buyers', (l) => l.filter((x) => x.id !== b.id)); router.push('/admin/buyers'); refresh();
   };

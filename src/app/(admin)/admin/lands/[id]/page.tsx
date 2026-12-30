@@ -69,7 +69,7 @@ export default function LandPage() {
     if (status === 'Sold') setTab('sale'); // the final price and commission are saved there
   };
   const delLand = async () => {
-    if (!(await confirm(`Delete ${l.land_code}?`, 'The land, its visits and all its photos will be removed permanently. This cannot be undone.', 'Delete forever', true))) return;
+    if (!(await confirm(`Delete ${l.land_code}?`, 'The land, its visits, photos and sale go to the recycle bin. You can bring them back for 30 days.', 'Delete', true))) return;
     await api(`/api/lands/${l.id}`, { method: 'DELETE' }); toast('Land deleted'); removeLand(l.id); router.push('/admin/lands'); refresh();
   };
   const delVisit = async (vid: number) => {

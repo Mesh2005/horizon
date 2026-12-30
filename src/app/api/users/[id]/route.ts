@@ -2,6 +2,7 @@ import { one, run } from '@/lib/db';
 import { forgetLogins, hashPassword } from '@/lib/auth';
 import { body, fail, ok, requireUser, route } from '@/lib/http';
 import { logActivity } from '@/lib/lands';
+import { unlock } from '@/lib/lock';
 import { clean } from '@/lib/util';
 import { ROLES, savingRole } from '@/lib/roles';
 import type { Role } from '@/lib/types';
@@ -9,7 +10,7 @@ import type { Role } from '@/lib/types';
 export const PUT = route<{ id: string }>(async (req, { id }) => {
   const me = await requireUser('admin');
   if (!me.super) return fail('Only the super admin can change team accounts.', 403);
-  const u = await one<{ id: number; name: string; role: Role; phone: string | null; active: number; is_super: number }>('SELECT * FROM users WHERE id = ?', Number(id));
+  const u = await one<{ id: number; name: string; username: string; role: Role; phone: string | null; active: number; is_super: number }>('SELECT * FROM users WHERE id = ?', Number(id));
   if (!u) return fail('User not found.', 404);
   const b = await body(req);
   const sup = b.role === 'super' || (!ROLES.includes(b.role as Role) && !!u.is_super);
@@ -24,7 +25,7 @@ export const PUT = route<{ id: string }>(async (req, { id }) => {
   if (pw && pw.length < 8) return fail('Password must be at least 8 characters.');
   await savingRole(role, () => run('UPDATE users SET name = ?, role = ?, phone = ?, active = ?, is_super = ? WHERE id = ?',
     clean(b.name, 80) || u.name, role, 'phone' in b ? clean(b.phone, 40) : u.phone, active, sup ? 1 : 0, u.id));
-  if (pw) { await run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(pw), u.id); await run('DELETE FROM sessions WHERE user_id = ?', u.id); }
+  if (pw) { await run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(pw), u.id); await run('DELETE FROM sessions WHERE user_id = ?', u.id); await unlock(u.username); }
   if (!active) await run('DELETE FROM sessions WHERE user_id = ?', u.id);
   forgetLogins();
   await logActivity(me.id, null, 'Updated team member', u.name);

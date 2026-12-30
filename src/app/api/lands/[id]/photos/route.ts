@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { one, run, tx } from '@/lib/db';
 import { removePhoto, savePhoto } from '@/lib/files';
 import { fail, ok, requireUser, route } from '@/lib/http';
+import { rememberSent, sentBefore } from '@/lib/keep';
 import { logActivity } from '@/lib/lands';
 import { clean, parseNum } from '@/lib/util';
 
@@ -14,6 +15,8 @@ export const POST = route<{ id: string }>(async (req, { id }) => {
   if (!l) return fail('Land not found.', 404);
   let form: FormData;
   try { form = await req.formData(); } catch { return fail('Upload failed. Please try again.'); }
+  const sent = await sentBefore(form.get('key')); // the phone lost the answer and sends the same photo again
+  if (sent.id) return ok({ ok: true, ids: [sent.id] });
   const files = form.getAll('files').filter((f): f is File => f instanceof File && Boolean(MIME_EXT[f.type]));
   if (!files.length) return fail('No photos received. Use JPG, PNG or WEBP images.');
   if (files.length > 40) return fail('Up to 40 photos at a time.');
@@ -36,6 +39,7 @@ export const POST = route<{ id: string }>(async (req, { id }) => {
       return out;
     });
   } catch (e) { await Promise.all(named.map((s) => removePhoto(s.name))); throw e; }
+  await rememberSent(sent.key, ids[0]);
   await logActivity(u.id, l.id, kind === 'deed' ? 'Added deed photos' : 'Added photos', `${files.length} photo(s)`);
   return ok({ ok: true, ids });
 });

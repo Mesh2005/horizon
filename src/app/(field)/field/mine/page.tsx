@@ -5,6 +5,7 @@ import type { VisitFeedRow } from '@/lib/types';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty } from '@/components/staff/bits';
 import { FieldError, FieldSkeleton } from '@/components/field/FieldShell';
+import WaitingVisits from '@/components/field/WaitingVisits';
 
 export default function MyVisits() {
   const { me } = useStaff();
@@ -19,9 +20,10 @@ export default function MyVisits() {
           {([[list.length, 'Total visits'], [week, 'This week'], [photos, 'Photos sent']] as const).map(([n, t]) => (
             <div key={t} style={{ background: 'rgba(255,255,255,.12)', borderRadius: 14, padding: 10 }}><b style={{ fontSize: '1.4rem', display: 'block' }}>{n}</b><span style={{ fontSize: '.86rem', opacity: 0.95, fontWeight: 600 }}>{t}</span></div>))}
         </div></header>
+      <WaitingVisits />
       {error ? <FieldError msg={error} /> : !visits ? <FieldSkeleton /> : (
         <div className="f-list">{list.length ? list.map((x, i) => (
-          <Link key={x.id} className="f-card fade-in" style={{ animationDelay: `${Math.min(i, 12) * 30}ms`, gridTemplateColumns: '1fr' }} href={`/field/land/${x.land_id}`}>
+          <Link key={x.id} className="f-card fade-in" style={{ animationDelay: `${Math.min(i, 12) * 30}ms`, gridTemplateColumns: '1fr' }} href={`/field/land?id=${x.land_id}`}>
             <div><div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{titleCase(x.town || x.location || '')}</b><span className="code">{x.land_code}</span></div>
               <div className="line">{fmtDate(x.visit_date)}, {x.photo_count} photo{x.photo_count === 1 ? '' : 's'}, {x.deed_count} deed</div>
               {x.notes && <div className="small" style={{ marginTop: 6, color: 'var(--ink-2)' }}>{x.notes.slice(0, 140)}</div>}

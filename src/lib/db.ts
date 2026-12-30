@@ -268,7 +268,7 @@ export async function attempt<T>(fn: () => Promise<T>): Promise<T> {
 
 export async function getSettings(): Promise<Settings> {
   const out = { ...DEFAULT_SETTINGS };
-  for (const r of await all<{ key: keyof Settings; value: string }>('SELECT key, value FROM settings')) if (r.key in DEFAULT_SETTINGS) out[r.key] = r.value ?? '';
+  for (const r of await all<{ key: keyof Settings; value: string }>(`SELECT key, value FROM settings WHERE key IN (${Object.keys(DEFAULT_SETTINGS).map(() => '?').join(', ')})`, ...Object.keys(DEFAULT_SETTINGS))) if (r.key in DEFAULT_SETTINGS) out[r.key] = r.value ?? '';
   return out;
 }
 

@@ -1,4 +1,5 @@
 import { one, run } from '@/lib/db';
+import { toBin } from '@/lib/bin';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 import { sanitizeBuyer } from '@/lib/buyers';
 import { logActivity } from '@/lib/lands';
@@ -19,9 +20,8 @@ export const PUT = route<P>(async (req, { id }) => {
 
 export const DELETE = route<P>(async (_req, { id }) => {
   const u = await requireUser('admin');
-  const b = await one<{ name: string }>('SELECT name FROM buyers WHERE id = ?', Number(id));
-  if (!b) return fail('Buyer not found.', 404);
-  await run('DELETE FROM buyers WHERE id = ?', Number(id));
-  await logActivity(u.id, null, 'Deleted buyer', b.name);
+  const name = await toBin(u, 'buyer', Number(id));
+  if (!name) return fail('Buyer not found.', 404);
+  await logActivity(u.id, null, 'Deleted buyer', name);
   return ok({ ok: true });
 });

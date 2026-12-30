@@ -15,6 +15,6 @@ export const POST = route(async (req) => {
   if (password.length < 8) return fail('Password must be at least 8 characters.');
   const { id } = await run("INSERT INTO users (name, username, password_hash, role, is_super) VALUES (?, ?, ?, 'admin', 1)", name, username, hashPassword(password));
   await logActivity(id, null, 'Created first admin account');
-  await startSession(id, isSecure(req));
+  await startSession(id, isSecure(req), req);
   return ok({ ok: true });
 });

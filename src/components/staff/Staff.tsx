@@ -3,10 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { api, ApiError, forget, isSaving, load as loadUrl, outOfDate, peek, setUnauthorizedHandler, warm, watch } from '@/lib/client/api';
 import { loggedOutHere, mayStay } from '@/lib/client/login';
+import { isTheme, showTheme } from '@/lib/client/theme';
 import type { Lists, SessionUser } from '@/lib/types';
 import FeedbackProvider from './Feedback';
 import { Spinner } from './bits';
 import Login from './Login';
+
+/** What the field app keeps to work without internet goes with the login. Visits that are not sent yet stay. */
+const forgetOnPhone = () => { if ('caches' in window) caches.delete('horizon-field-data').catch(() => {}); };
 
 interface StaffCtx {
   me: SessionUser;
@@ -48,20 +52,21 @@ export function StaffGate({ appName, subtitle, children, redirectField }: { appN
       warm(...neededFirst(location.pathname)); // together with the login check, not after it
       const [u, l] = await first;
       if (redirectField && u.role === 'field') { location.href = '/field'; return; }
+      if (isTheme(u.theme)) { showTheme(u.theme); dispatchEvent(new Event('hz-theme')); }
       setLists(l);
       setMe(u);
     } catch { if (!leaving) setMe(null); } // the lists are for staff, so they fail for a partner who is on the way to their own page
   }, [redirectField]);
 
   useEffect(() => {
-    mayStay().then((yes) => (yes ? load() : setMe(null)));
-    setUnauthorizedHandler(() => setMe((cur) => { if (!cur) return cur; queueMicrotask(() => { forget(); loggedOutHere(); }); return null; }));
+    mayStay().then((yes) => { if (yes) load(); else { forgetOnPhone(); setMe(null); } });
+    setUnauthorizedHandler(() => setMe((cur) => { if (!cur) return cur; queueMicrotask(() => { forget(); forgetOnPhone(); loggedOutHere(); }); return null; }));
     return () => setUnauthorizedHandler(null);
   }, [load]);
 
   const refresh = useCallback(() => setVersion((n) => n + 1), []);
   const refreshMe = useCallback(async () => setMe(await api<SessionUser>('/api/me')), []);
-  const logout = useCallback(async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); setMe(null); forget(); loggedOutHere(); }, []);
+  const logout = useCallback(async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); setMe(null); forget(); forgetOnPhone(); loggedOutHere(); }, []);
 
   const role = me?.role, field = !redirectField;
   // Shows what colleagues change, without a reload. It asks for one small mark: every 4 seconds while this screen is used, less often when nobody touches it.

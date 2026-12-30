@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { amend, api } from '@/lib/client/api';
+import { pushIsOn } from '@/lib/client/push';
 import { ago, money, sizeLabel, titleCase } from '@/lib/util';
 import type { Alerts, InquiryAlert, MatchAlert } from '@/lib/types';
 import Icon from '@/components/staff/Icon';
@@ -12,13 +13,14 @@ import { Ring } from '@/components/staff/bits';
 
 const place = (m: MatchAlert) => titleCase(m.town || m.location || '');
 const sayMatch = (m: MatchAlert) => `${m.land_code} fits ${m.buyer_name} (${m.pct}%)`;
-const canAsk = () => typeof Notification !== 'undefined' && Notification.permission === 'default';
+const canAsk = () => !pushIsOn();
 
 const KIND = { sell: 'wants to sell land', buy: 'is looking for land', listing: 'asked about a land', contact: 'sent a question' };
 const sayNews = (i: InquiryAlert) => `${i.name || 'A land owner'} ${i.kind === 'listing' && i.land_code ? `asked about ${i.land_code}` : KIND[i.kind]}${i.area ? ` (${i.area})` : ''}`;
 
 /** Shows a message on the page, and on the computer when staff look at another window. */
 function popUp(title: string, text: string, tag: string) {
+  if (pushIsOn() && tag === 'horizon-inquiry') return; // the phone alert shows it
   if (!document.hidden || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   try { const n = new Notification(title, { body: text, icon: '/brand/apple-icon.png', tag }); n.onclick = () => { focus(); n.close(); }; } catch { /* phones do not allow this */ }
 }
@@ -92,7 +94,7 @@ export default function Bell() {
               {m.buyer_phone && <a className="icon-btn" href={`tel:${m.buyer_phone.replace(/\s/g, '')}`} aria-label={`Call ${m.buyer_name}`}><Icon name="phone" size={16} /></a>}
             </li>))}</ul>
             : <p className="muted small">No matches yet. When you add a land or a buyer, the ones that fit each other appear here.</p>}
-          {ask && <button className="btn btn-line btn-sm" onClick={() => Notification.requestPermission().then(() => setAsk(canAsk())).catch(() => setAsk(false))}>Also alert me on this computer</button>}
+{ask && <Link className="btn btn-line btn-sm" href="/admin/profile" onClick={() => setOpen(false)}>Get alerts on this device</Link>}
         </div>)}
     </div>
   );

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '@/lib/client/api';
 import type { TeamMember } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
+import Logins from '@/components/admin/Logins';
 import Avatar from '@/components/staff/Avatar';
 import Icon from '@/components/staff/Icon';
 import Modal, { ModalHead } from '@/components/staff/Modal';
@@ -33,6 +34,7 @@ export default function TeamPage() {
                 <td data-label="Status"><span className={`pill${u.active ? ' ok' : ''}`}>{u.active ? 'Active' : 'Turned off'}</span></td>
                 <td>{me.super && <button className="btn btn-line btn-sm" onClick={() => setEdit({ open: true, user: u })}>Edit</button>}</td>
               </tr>))}</tbody></table></div></div>
+          {me.super && <Logins />}
         </>}
       </div>
       <Modal open={edit.open} onClose={() => setEdit({ open: false })}>

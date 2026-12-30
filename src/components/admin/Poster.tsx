@@ -35,7 +35,7 @@ function sizeCard(c: CanvasRenderingContext2D, text: string, font: string, x: nu
 async function draw(cv: HTMLCanvasElement, l: LandDetail, s: Settings, photo: number | null, price: boolean) {
   const font = getComputedStyle(document.body).fontFamily, c = cv.getContext('2d')!;
   await Promise.all([600, 700, 800].map((w) => document.fonts.load(`${w} 40px ${font}`))).catch(() => {});
-  const [logo, pic] = await Promise.all([image('/brand/horizon-logo-light.png'), photo ? image(`/media/${photo}`) : null]);
+  const [logo, pic] = await Promise.all([image('/brand/horizon-logo-light.png'), photo ? image(`/media/${photo}?plain=1`) : null]);
   cv.width = W * S; cv.height = H * S; c.setTransform(S, 0, 0, S, 0, 0); c.imageSmoothingQuality = 'high'; c.textBaseline = 'alphabetic';
   const type = (weight: number, size: number, color: string) => { c.font = `${weight} ${size}px ${font}`; c.fillStyle = color; };
   c.fillStyle = DARK; c.fillRect(0, 0, W, H);

@@ -81,6 +81,13 @@ Every new or changed land is checked against all active buyers, and every new or
 - **Nothing done for 30 days** marks slow lands, and each land shows its price history.
 - **Commission for each person** is on the Reports page.
 - **Full backup** (Settings, super admin only): one Excel file with everything except pictures and passwords.
+- **Recycle bin** (admins): deleted lands, buyers and sales with everything that belongs to them, for 30 days. Only a super admin can delete something for good.
+- **Phone alerts** (My profile): a new inquiry or a late payment shows on the phone even when the panel is closed. Each person turns it on once per device. On an iPhone the panel has to be added to the home screen first. The keys are made by the system on first use.
+- **Automatic backup** (Settings, super admin only): the same Excel file as the full backup, every morning at 8:00 Sri Lanka time, the last 30 days. It is kept in the private bucket `horizon-backups` (on this computer: `data/backups`). `vercel.json` starts `/api/cron/daily`, which also sends the late payment alerts and empties the old part of the bin. If it did not run by 9:00, the first open panel starts it. Setting `CRON_SECRET` on Vercel is optional.
+- **Login lock**: 5 wrong passwords lock an account for 15 minutes and tell the super admins. A device that person used before is counted separately, so a stranger cannot lock them out. The Team page unlocks accounts, lists logged in devices and logs them out.
+- **Field app without signal**: visits and photos wait on the phone (IndexedDB) and are sent when the app is open, logged in and online. Owner details are never kept on the phone.
+- **Horizon mark**: added when a photo is shown on the website, in private lists and to partners. The saved photos stay clean.
+- **Dark mode**: each person's own choice, on every device they log in to.
 - **Field app and the map**: a visit saved with a good GPS position puts a land that is not on the map yet on it. It never moves a land that already has a position.
 
 ## Importing from the Google Sheet

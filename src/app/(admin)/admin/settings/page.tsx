@@ -1,8 +1,8 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { api, upload } from '@/lib/client/api';
-import { todayLK } from '@/lib/util';
-import type { ListName, Lists, Settings } from '@/lib/types';
+import { fmtDate, todayLK } from '@/lib/util';
+import type { DayBackup, ListName, Lists, Settings } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
@@ -118,6 +118,7 @@ export default function SettingsPage() {
 function Backup() {
   const { toast } = useFeedback();
   const [busy, setBusy] = useState(false);
+  const { data: days } = useApi<DayBackup[]>('/api/backup');
   const get = async () => {
     setBusy(true);
     try {
@@ -129,7 +130,10 @@ function Backup() {
     } catch (e) { toast((e as Error).message, 'err'); }
     setBusy(false);
   };
-  return <div className="card card-pad"><h3>Full backup</h3>
+  return <div className="card card-pad"><h3>Backup now</h3>
     <p className="small muted" style={{ marginTop: -8 }}>One Excel file with all lands, owners, buyers, inquiries, offers, sales, payments, visits, follow-ups and the history. Keep it in a safe place, because owner phone numbers are in it. Photos and documents are listed by name, but the pictures themselves are not in the file. Passwords are never in it.</p>
-    <button className="btn btn-primary" disabled={busy} onClick={get}><Icon name="download" size={16} />{busy ? 'Making the file…' : 'Download backup'}</button></div>;
+    <button className="btn btn-primary" disabled={busy} onClick={get}><Icon name="download" size={16} />{busy ? 'Making the file…' : 'Download backup'}</button>
+    <h3 style={{ margin: '24px 0 4px' }}>Automatic backups</h3>
+    <p className="small muted">Horizon makes the same file by itself every morning and keeps the last 30. They are stored online beside your photos, so also download one to your computer from time to time.</p>
+    {days?.length ? <ul className="backups">{days.map((d) => <li key={d.day}><span><b>{fmtDate(d.day)}</b><small>{Math.max(1, Math.round(d.size / 1024)).toLocaleString('en-US')} KB</small></span><a className="btn btn-line btn-sm" href={`/api/backup/${d.day}`} download>Download</a></li>)}</ul> : days && <p className="small">The first one is made tomorrow morning.</p>}</div>;
 }

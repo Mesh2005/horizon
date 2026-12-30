@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import '@/styles/ui.css';
+import ThemeScript from '@/components/ThemeScript';
 import MotionScript from '@/components/MotionScript';
 import '@/styles/field.css';
 
@@ -16,5 +17,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#0f6b52', viewportFit: 'cover' };
 
 export default function FieldRoot({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={sans.variable} suppressHydrationWarning><head><MotionScript /></head><body>{children}</body></html>;
+  return <html lang="en" className={sans.variable} suppressHydrationWarning><head><MotionScript /><ThemeScript /></head><body>{children}</body></html>;
 }

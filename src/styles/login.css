@@ -1,29 +1,29 @@
 /* Login screen of the office and the field app: the form on white, beside the Horizon logo, which puts itself together */
-.login { --deep: #0d2a20; min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; background: #fff; color: var(--ink); }
+.login { --deep: #0d2a20; min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; background: var(--login, #fff); color: var(--ink); }
 .login-main { display: flex; flex-direction: column; padding: 40px clamp(40px, 5vw, 88px) 32px; }
 .login-main form { width: min(400px, 100%); margin: auto; padding: 40px 0; }
 .login-main h1 { margin: 0; font: 600 1.95rem / 1.15 var(--font-display), var(--sans); letter-spacing: -.022em; color: var(--deep); text-wrap: balance; }
-.login-lead { margin: 10px 0 32px; font-size: .98rem; color: #56645d; text-wrap: balance; }
+.login-lead { margin: 10px 0 32px; font-size: .98rem; color: var(--muted); text-wrap: balance; }
 .login-field { margin-bottom: 16px; }
 .login-field label { display: block; margin-bottom: 7px; font-size: .9rem; font-weight: 600; color: var(--ink); }
-.login-field input { display: block; width: 100%; height: 48px; padding: 0 14px; border: 1px solid #b9c4bd; border-radius: 8px; background: #fff; color: var(--ink); font-size: 1rem; font-weight: 500; outline: 0; transition: border-color .15s, box-shadow .15s; }
-.login-field input:hover { border-color: #7f9187; }
+.login-field input { display: block; width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 1rem; font-weight: 500; outline: 0; transition: border-color .15s, box-shadow .15s; }
+.login-field input:hover { border-color: var(--muted); }
 .login-field input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(15, 107, 82, .16); }
 .login-field input[aria-invalid="true"]:not(:focus) { border-color: var(--red); }
 /* Browsers paint saved logins light blue. This keeps the form white. */
-.login-field input:autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 60px #fff; }
-.login-field input:autofill:focus { box-shadow: inset 0 0 0 60px #fff, 0 0 0 3px rgba(15, 107, 82, .16); }
+.login-field input:autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 60px var(--card); }
+.login-field input:autofill:focus { box-shadow: inset 0 0 0 60px var(--card), 0 0 0 3px rgba(15, 107, 82, .16); }
 .login-pass { position: relative; }
 .login-pass input { padding-right: 72px; }
 .login-pass button { position: absolute; right: 4px; top: 4px; height: 40px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--green); font-size: .9rem; font-weight: 600; cursor: pointer; }
-.login-pass button:hover { background: #eef5f0; }
-.login-note { display: block; min-height: 1.5em; margin-top: 5px; font-size: .86rem; color: #56645d; }
-.login-error p { margin: 0 0 16px; padding: 11px 14px; border-left: 3px solid var(--red); border-radius: 4px; background: var(--red-soft); color: #9c2a18; font-weight: 600; font-size: .92rem; }
+.login-pass button:hover { background: var(--green-soft); }
+.login-note { display: block; min-height: 1.5em; margin-top: 5px; font-size: .86rem; color: var(--muted); }
+.login-error p { margin: 0 0 16px; padding: 11px 14px; border-left: 3px solid var(--red); border-radius: 4px; background: var(--red-soft); color: var(--red); font-weight: 600; font-size: .92rem; }
 .login-go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; border: 0; border-radius: 8px; background: var(--deep); color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background .15s; }
 .login-go:hover { background: var(--green); }
 .login-go:disabled { cursor: progress; }
-.login-help { text-wrap: balance; margin: 18px 0 0; font-size: .92rem; color: #56645d; }
-.login-foot { display: flex; justify-content: space-between; gap: 16px; font-size: .88rem; color: #56645d; }
+.login-help { text-wrap: balance; margin: 18px 0 0; font-size: .92rem; color: var(--muted); }
+.login-foot { display: flex; justify-content: space-between; gap: 16px; font-size: .88rem; color: var(--muted); }
 .login-foot a { color: var(--green); font-weight: 600; text-decoration: none; }
 .login-foot a:hover { text-decoration: underline; }
 .login a:focus-visible, .login button:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
@@ -71,3 +71,4 @@ html[data-motion="reduced"] .live-logo .ll-ring { animation: llRing .8s 1.7s eas
   .login-main h1 { font-size: 1.65rem; }
   .login-lead { margin-bottom: 24px; }
 }
+html[data-theme="dark"] .login { --login: var(--bg); } html[data-theme="dark"] .login-main h1 { color: var(--ink); } html[data-theme="dark"] .login-go { background: var(--green); color: var(--on-green); }

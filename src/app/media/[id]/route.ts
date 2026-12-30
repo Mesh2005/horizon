@@ -18,13 +18,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const isPublic = shown && !!p.is_public && !CLOSED_STATUSES.includes(p.status);
   const token = new URL(req.url).searchParams.get('list');
   const forBuyer = !isPublic && shown && !!token && !CLOSED_STATUSES.includes(p.status) && !!(await getShare(token))?.lands.includes(p.land_id);
-  if (!isPublic && !forBuyer) {
-    const u = await currentUser();
-    if (!u || !(STAFF.includes(u.role) || (u.role === 'partner' && forPartners))) return notFound();
-  }
+  // Staff see the photo as it was taken. In the office a photo that is on the website has the logo too, unless "plain" is asked for (posters).
+  const plain = new URL(req.url).searchParams.has('plain'), u = (isPublic || forBuyer) && !plain ? null : await currentUser(), staff = !!u && STAFF.includes(u.role);
+  if (!isPublic && !forBuyer && !staff && !(u?.role === 'partner' && forPartners)) return notFound();
   const w = Number(new URL(req.url).searchParams.get('w')) || undefined;
-  const file = await photo(p.filename, w).catch(() => null);
+  const file = await photo(p.filename, w, !staff).catch(() => null);
   if (!file) return notFound();
   // A photo never changes once it is uploaded. The short public time lets it disappear soon after a land leaves the website.
-  return new Response(new Uint8Array(file.data), { headers: { 'Content-Type': file.type, 'Cache-Control': isPublic ? 'public, max-age=3600' : 'private, max-age=86400' } });
+  return new Response(new Uint8Array(file.data), { headers: { 'Content-Type': file.type, 'Cache-Control': isPublic && !plain ? 'public, max-age=3600' : 'private, max-age=86400' } });
 }

@@ -1,9 +1,11 @@
+import { after } from 'next/server';
+import { dailyIfMissed } from '@/lib/daily';
 import { getAlerts, markSeen } from '@/lib/alerts';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = route(async () => ok(await getAlerts(await requireUser(...OFFICE))));
+export const GET = route(async () => { const u = await requireUser(...OFFICE); after(dailyIfMissed); return ok(await getAlerts(u)); });
 
 /** Remembers the newest notification this person has read. */
 export const PUT = route(async (req) => {

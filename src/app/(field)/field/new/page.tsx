@@ -20,7 +20,7 @@ export default function NewLand() {
     try {
       const r = await api<{ id: number; land_code: string }>('/api/lands', { method: 'POST', body: Object.fromEntries(new FormData(e.currentTarget)) });
       toast(`Added ${r.land_code}`); refresh();
-      router.push(`/field/land/${r.id}/visit`);
+      router.push(`/field/visit?land=${r.id}`);
     } catch (ex) { setErr((ex as Error).message); setBusy(false); }
   };
 

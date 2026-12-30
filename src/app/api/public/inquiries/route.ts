@@ -1,5 +1,7 @@
+import { after } from 'next/server';
 import { run } from '@/lib/db';
 import { body, clientIp, fail, ok, rateLimiter, route } from '@/lib/http';
+import { alertInquiry } from '@/lib/push';
 import { clean, parseLKR, parseNum } from '@/lib/util';
 
 const limit = rateLimiter(6, 10 * 60 * 1000);
@@ -17,5 +19,6 @@ export const POST = route(async (req) => {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     kind, name, phone, clean(b.email, 120), clean(b.area, 200), parseNum(b.perches), parseLKR(b.price),
     clean(b.property_type, 50), parseLKR(b.budget_max), clean(b.land_code, 30), clean(b.message, 2000));
+  after(() => alertInquiry({ kind, name, land_code: clean(b.land_code, 30), area: clean(b.area, 60) })); // the visitor does not wait for it
   return ok({ ok: true });
 });

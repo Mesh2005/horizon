@@ -2,6 +2,8 @@
 import { useState, type FormEvent } from 'react';
 import { api, compressImage, isPhoto, upload } from '@/lib/client/api';
 import { Topbar } from '@/components/admin/Shell';
+import PhoneAlerts from '@/components/admin/PhoneAlerts';
+import { ThemePick } from '@/components/staff/ThemePick';
 import Avatar from '@/components/staff/Avatar';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
@@ -29,7 +31,7 @@ export default function ProfilePage() {
   };
   return (
     <>
-      <Topbar title="My profile" note="Your picture and the username you log in with." />
+      <Topbar title="My profile" note="Your picture, username, phone alerts and colours." />
       <div className="content narrow" style={{ display: 'grid', gap: 18, alignContent: 'start' }}>
         <section className="card card-pad profile"><Avatar name={me.name} src={me.picture} size={104} />
           <div><h2>{me.name}</h2><p className="muted">{me.super ? 'Super admin' : me.role === 'admin' ? 'Admin' : 'Office'}</p>
@@ -38,6 +40,8 @@ export default function ProfilePage() {
         <form className="card card-pad" onSubmit={save}><h3>Username</h3>
           <div className="field" style={{ maxWidth: 380 }}><label htmlFor="p-user">You log in with this name</label><input id="p-user" value={name} onChange={(e) => setName(e.target.value)} autoCapitalize="none" autoComplete="username" spellCheck={false} /><span className="hint">3 or more letters or numbers, no spaces</span></div>
           <div className="err-msg" role="alert">{error}</div><button className="btn btn-primary" disabled={!name.trim() || name.trim() === me.username}>Save username</button></form>
+        <PhoneAlerts />
+        <ThemePick />
         {me.super ? <Password /> : <section className="card card-pad"><h3>Password</h3><p style={{ margin: 0 }}>Only the super admin can change passwords, names and roles. Ask them if you need a new password.</p></section>}
       </div>
     </>

@@ -1,5 +1,5 @@
 import { all, one, run } from '@/lib/db';
-import { removePhoto } from '@/lib/files';
+import { toBin } from '@/lib/bin';
 import { body, fail, OFFICE, ok, requireUser, route } from '@/lib/http';
 import { priceSteps } from '@/lib/prices';
 import { codeTaken, LAND_LABELS, LIST_SQL, logActivity, sanitizeLand, withCheck } from '@/lib/lands';
@@ -61,11 +61,8 @@ export const PUT = route<P>(async (req, { id }) => {
 
 export const DELETE = route<P>(async (_req, { id }) => {
   const u = await requireUser('admin');
-  const l = await one<{ id: number; land_code: string }>('SELECT id, land_code FROM lands WHERE id = ?', Number(id));
-  if (!l) return fail('Land not found.', 404);
-  const files = await all<{ filename: string }>('SELECT filename FROM photos WHERE land_id = ? UNION ALL SELECT filename FROM documents WHERE land_id = ?', l.id, l.id);
-  await run('DELETE FROM lands WHERE id = ?', l.id);
-  await Promise.all(files.map((f) => removePhoto(f.filename)));
-  await logActivity(u.id, null, 'Deleted land', l.land_code);
+  const label = await toBin(u, 'land', Number(id));
+  if (!label) return fail('Land not found.', 404);
+  await logActivity(u.id, null, 'Deleted land', label);
   return ok({ ok: true });
 });

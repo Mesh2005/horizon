@@ -8,6 +8,7 @@ import Icon from '@/components/staff/Icon';
 import Avatar from '@/components/staff/Avatar';
 import { useFeedback } from '@/components/staff/Feedback';
 import { useApi, useStaff } from '@/components/staff/Staff';
+import { ThemeButton } from '@/components/staff/ThemePick';
 import QuickSearch from './QuickSearch';
 import Bell, { useNews } from './Bell';
 import PlayMotion from '@/components/PlayMotion';
@@ -26,6 +27,7 @@ const NAV: ({ href: string; title: string; icon: string; admin?: boolean; badge?
   { href: '/admin/team', title: 'Team', icon: 'team', admin: true },
   { href: '/admin/settings', title: 'Settings', icon: 'gear', admin: true },
   { href: '/admin/activity', title: 'Activity log', icon: 'sheet', admin: true },
+  { href: '/admin/bin', title: 'Recycle bin', icon: 'trash', admin: true },
 ];
 
 const ShellCtx = createContext<{ toggleNav: () => void; search: () => void }>({ toggleNav: () => {}, search: () => {} });
@@ -66,6 +68,7 @@ export default function Shell({ children }: { children: ReactNode }) {
               <div className="sec">Links</div>
               <a className="nav-item" href="/field" target="_blank"><Icon name="visit" />Field app ↗</a>
               <a className="nav-item" href="/" target="_blank"><Icon name="globe" />Public website ↗</a>
+              <ThemeButton className="nav-item" words />
             </nav>
             <PlayMotion className="nav-item play-side" />
             <div className="me">
