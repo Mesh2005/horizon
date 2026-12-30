@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { api } from '@/lib/client/api';
 import type { TeamMember } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
@@ -18,8 +18,6 @@ export default function TeamPage() {
   const { me } = useStaff();
   const { data: users, error } = useApi<TeamMember[]>('/api/users');
   const [edit, setEdit] = useState<{ open: boolean; user?: TeamMember }>({ open: false });
-  const [origin, setOrigin] = useState('');
-  useEffect(() => setOrigin(location.origin), []);
   return (
     <>
       <Topbar title="Team" note="Who can log in, and what each person may do.">{me.super && <button className="btn btn-primary" onClick={() => setEdit({ open: true })}><Icon name="plus" />Add team member</button>}</Topbar>
@@ -35,7 +33,6 @@ export default function TeamPage() {
                 <td data-label="Status"><span className={`pill${u.active ? ' ok' : ''}`}>{u.active ? 'Active' : 'Turned off'}</span></td>
                 <td>{me.super && <button className="btn btn-line btn-sm" onClick={() => setEdit({ open: true, user: u })}>Edit</button>}</td>
               </tr>))}</tbody></table></div></div>
-          <p className="small muted">Field staff open <b>{origin}/field</b> on their phones. Partners open <b>{origin}/partner</b> and see a land once its status is past New lead and Called. Every change is recorded with the person&apos;s name in the activity log.</p>
         </>}
       </div>
       <Modal open={edit.open} onClose={() => setEdit({ open: false })}>
