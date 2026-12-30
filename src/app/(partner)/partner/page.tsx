@@ -34,12 +34,12 @@ function Lands({ me, onOut }: { me: SessionUser; onOut: () => void }) {
   const [f, setF] = useState({ q: '', road: '', type: '', size: '', sort: 'new' as keyof typeof SORTS });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
 
-  // Brings the list up to date every minute, and at once when they come back to this tab
+  // Brings the list up to date every 15 seconds, and at once when they come back to this tab
   useEffect(() => {
     const look = () => { if (!document.hidden) api<PublicLand[]>('/api/partner/lands').then((l) => { setLands(l); setError(''); }).catch((e: Error) => { if (e instanceof ApiError && e.status === 401) onOut(); else setError(e.message); }); };
     look();
     api<Contact>('/api/public/settings').then(setContact).catch(() => {});
-    const t = setInterval(look, 60000);
+    const t = setInterval(look, 15000);
     document.addEventListener('visibilitychange', look);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', look); };
   }, [onOut]);

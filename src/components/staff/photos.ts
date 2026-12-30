@@ -1,9 +1,9 @@
 'use client';
-import { compressImage, UPLOAD_LIMIT, upload } from '@/lib/client/api';
+import { compressImage, isPhoto, UPLOAD_LIMIT, upload } from '@/lib/client/api';
 
 /** Shrinks and uploads photos for a land. Deeds keep more detail so the text stays readable. */
 export async function uploadPhotos(landId: number, kind: 'property' | 'deed', files: File[], onProgress?: (f: number) => void, visitId?: number) {
-  const imgs = files.filter((f) => f.type.startsWith('image/'));
+  const imgs = files.filter(isPhoto);
   if (!imgs.length) throw new Error('Choose image files (JPG, PNG, WEBP)');
   const groups: File[][] = []; let size = Infinity;
   for (const f of imgs) {

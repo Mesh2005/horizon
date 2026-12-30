@@ -64,7 +64,7 @@ export function PhotoSection({ land, kind }: { land: LandDetail; kind: 'property
       <label className={`dropzone${over ? ' over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); go([...e.dataTransfer.files]); }}>
         <Icon name="upload" size={22} /><div><b>Drop {kind} photos here</b> or click to choose</div>
-        <div className="small">{kind === 'deed' ? 'Private — deed photos are never shown on the website.' : 'Photos are shrunk automatically for fast loading.'}</div>
+        <div className="small">{kind === 'deed' ? 'Private: deed photos are never shown on the website.' : 'Photos are shrunk automatically for fast loading.'}</div>
         <input type="file" accept="image/*" multiple hidden onChange={(e) => { go([...(e.target.files || [])]); e.target.value = ''; }} />
       </label>
       {pending && <div className="photo-grid" style={{ marginTop: 12 }}>{pending.urls.map((u) => (

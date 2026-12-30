@@ -38,27 +38,27 @@ export default function FieldLand() {
       <div className="f-body">
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}><span className="code">{l.land_code}</span><StatusPill s={l.status} /></div>
         <h2>{titleCase(l.town || l.location || 'Unknown area')}</h2>
-        <div className="muted" style={{ fontWeight: 600 }}>{titleCase(l.location || '')}{l.road_facing ? ' · ' + l.road_facing : ''}{l.distance_km != null ? ` · ${l.distance_km} km` : ''}</div>
+        <div className="muted" style={{ fontWeight: 600 }}>{[titleCase(l.location || ''), l.road_facing, l.distance_km != null ? `${l.distance_km} km from Kurunegala` : ''].filter(Boolean).join(', ')}</div>
         <div className="f-actions">
           {me.super && (firstPhone ? <a className="btn btn-primary" href={`tel:${firstPhone.replace(/\s/g, '')}`}><Icon name="phone" size={18} />Call owner</a>
             : <span className="btn btn-line" style={{ opacity: 0.5 }}>No phone</span>)}
           <a className="btn btn-line" href={l.maps_link || mapSearch} target="_blank" rel="noopener"><Icon name="map" size={18} />{l.maps_link ? 'Directions' : 'Find on map'}</a>
         </div>
         <div className="f-kv">
-          {me.super && <><div><small>Owner</small><b>{titleCase(l.owner_name || '—')}</b></div><div><small>Phone</small><b><TelLinks phone={l.owner_phone} /></b></div></>}
-          <div><small>Size</small><b>{sizeLabel(l.total_perches)}</b></div><div><small>Price</small><b>{money(l.total_price)}</b> <Negotiable l={l} /></div>
-          <div><small>Type</small><b>{l.property_type || '—'}</b></div><div><small>Deed</small><b>{l.deed_type || '—'}</b></div>
+          {me.super && <><div><small>Owner</small><b>{titleCase(l.owner_name || 'Not known yet')}</b></div><div><small>Phone</small><b><TelLinks phone={l.owner_phone} /></b></div></>}
+          <div><small>Size</small><b>{l.total_perches ? sizeLabel(l.total_perches) : 'Not known yet'}</b></div><div><small>Price</small><b>{l.total_price ? money(l.total_price) : 'Not known yet'}</b> <Negotiable l={l} /></div>
+          <div><small>Type</small><b>{l.property_type || 'Not known yet'}</b></div><div><small>Deed</small><b>{l.deed_type || 'Not known yet'}</b></div>
         </div>
-        {l.notes && <div className="card card-pad" style={{ whiteSpace: 'pre-line' }}><small className="muted" style={{ fontWeight: 700 }}>NOTES</small><br />{l.notes}</div>}
+        {l.notes && <div className="card card-pad" style={{ whiteSpace: 'pre-line' }}><small className="muted" style={{ fontWeight: 700 }}>Notes</small><br />{l.notes}</div>}
         <div className="f-section"><h3>Property photos <span className="muted small">{props.length}</span></h3>
           {props.length ? <div className="f-grid">{props.map((p, i) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" loading="lazy" onClick={() => gal(props, i)} />)}</div>
-            : <p className="muted small" style={{ margin: 0 }}>None yet — add them in a visit.</p>}</div>
+            : <p className="muted small" style={{ margin: 0 }}>None yet. Add them in a visit.</p>}</div>
         <div className="f-section"><h3>Deed photos <span className="muted small">{deeds.length}</span></h3>
           {deeds.length ? <div className="f-grid">{deeds.map((p, i) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" loading="lazy" onClick={() => gal(deeds, i)} />)}</div>
             : <p className="muted small" style={{ margin: 0 }}>No deed photos yet.</p>}</div>
         <div className="f-section"><h3>Visits <span className="muted small">{l.visits.length}</span></h3>
           {l.visits.length ? l.visits.map((x) => (
-            <div key={x.id} className="card card-pad" style={{ marginBottom: 8 }}><b>{x.user_name || 'Someone'}</b> <span className="muted small">· {fmtDate(x.visit_date)}</span>
+            <div key={x.id} className="card card-pad" style={{ marginBottom: 8 }}><b>{x.user_name || 'Someone'}</b> <span className="muted small">{fmtDate(x.visit_date)}</span>
               <p style={{ margin: '6px 0 0', whiteSpace: 'pre-line' }}>{x.notes || 'No notes'}</p></div>
           )) : <p className="muted small" style={{ margin: 0 }}>Nobody has visited yet.</p>}</div>
         <div style={{ height: 70 }} />

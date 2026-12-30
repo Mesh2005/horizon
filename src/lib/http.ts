@@ -1,6 +1,7 @@
 import 'server-only';
 import { currentUser } from './auth';
 import { connectionProblem } from './db';
+import { isQuiet, markChange } from './changes';
 import type { Role, SessionUser } from './types';
 
 export class HttpError extends Error {
@@ -42,7 +43,9 @@ export function route<P = Record<string, string>>(fn: (req: Request, params: P) 
       if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.get('x-requested-with') !== 'horizon') {
         return fail('Request blocked.', 403);
       }
-      return await fn(req, (await ctx?.params) ?? ({} as P));
+      const res = await fn(req, (await ctx?.params) ?? ({} as P));
+      if (res.ok && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !isQuiet(new URL(req.url).pathname)) await markChange();
+      return res;
     } catch (e) {
       if (e instanceof HttpError) return fail(e.message, e.status);
       const why = connectionProblem(e);

@@ -41,7 +41,7 @@ export default function SalePanel({ land: l }: { land: LandDetail }) {
               {o.advance ? <span className="pill ok">Advance {money(o.advance)}, {fmtDate(o.advance_date)}</span> : null}</div>
             <div className="end"><b className="mono">{money(o.amount)}</b>{l.total_price ? <small>{o.amount === l.total_price ? 'Asking price' : `${Math.abs(Math.round((o.amount / l.total_price - 1) * 100))}% ${o.amount < l.total_price ? 'below' : 'above'} asking`}</small> : null}
               <select className="input mini" aria-label={`Status of the offer from ${o.buyer_name}`} value={o.status} onChange={(e) => patch(o, { status: e.target.value })}>{['Open', 'Accepted', 'Rejected', 'Withdrawn'].map((s) => <option key={s}>{s}</option>)}</select></div>
-            {!d && !['Rejected', 'Withdrawn'].includes(o.status) && <div className="row-foot"><button className="btn btn-line btn-sm" onClick={() => setAdvance(o)}>{o.advance ? 'Change advance' : 'Record advance'}</button><button className="btn btn-line btn-sm" onClick={() => openSale(o)}>Sold to this buyer</button></div>}
+            {!d && !['Rejected', 'Withdrawn'].includes(o.status) && <div className="row-foot"><button className="btn btn-line btn-sm" onClick={() => setAdvance(o)}>{o.advance ? 'Change advance' : 'Record advance'}</button><button className="btn btn-line btn-sm" onClick={() => openSale(o)}>Sold to this buyer</button>{!!o.advance && <Paper land={l.id} what={`offer-${o.id}`}>Receipt</Paper>}<Paper land={l.id} what={`agreement-${o.id}`}>Agreement</Paper></div>}
           </li>))}</ul> : <Empty title="No offers yet">Add each offer here. When an advance is paid, the land is marked Reserved.</Empty>}
       </div>
       <div style={{ display: 'grid', gap: 16 }}>
@@ -49,8 +49,9 @@ export default function SalePanel({ land: l }: { land: LandDetail }) {
           <div className="card-top"><h3>Sale</h3>{d && <button className="btn btn-line btn-sm" onClick={() => openSale()}><Icon name="edit" size={14} />Edit</button>}</div>
           {d ? <>
             <dl className="sums"><div><dt>Buyer</dt><dd>{d.buyer_name}</dd></div><div><dt>Sale date</dt><dd>{fmtDate(d.sale_date)}</dd></div><div><dt>Final price</dt><dd>{money(d.final_price, false)}</dd></div>
-              <div><dt>Commission</dt><dd>{money(d.commission, false)}</dd></div><div><dt>Advance paid</dt><dd>{money(d.advance, false)}</dd></div><div><dt>Sold by</dt><dd>{d.sold_by_name || '—'}</dd></div></dl>
+              <div><dt>Commission</dt><dd>{d.commission == null ? 'Not saved yet' : money(d.commission, false)}</dd></div><div><dt>Advance paid</dt><dd>{d.advance ? money(d.advance, false) : 'None'}</dd></div><div><dt>Sold by</dt><dd>{d.sold_by_name || 'Nobody chosen'}</dd></div></dl>
             {d.notes && <p className="small">{d.notes}</p>}
+            {!!d.advance && <p><Paper land={l.id} what="sale">Receipt for the advance</Paper></p>}
             {me.role === 'admin' && <button className="btn btn-danger btn-sm" onClick={delSale}>Delete sale</button>}
           </> : <><p className="muted" style={{ marginTop: 0 }}>When the land is sold, save the final price and your commission here.</p><button className="btn btn-primary" onClick={() => openSale()}>Save the sale</button></>}
         </div>
@@ -62,6 +63,9 @@ export default function SalePanel({ land: l }: { land: LandDetail }) {
     </div>
   );
 }
+
+/** Opens a receipt or an agreement in its own tab, ready to print or save as a PDF. */
+const Paper = ({ land, what, children }: { land: number; what: string; children: string }) => <a className="btn btn-line btn-sm" href={`/print?land=${land}&what=${what}`} target="_blank"><Icon name="sheet" size={14} />{children}</a>;
 
 const Money = ({ name, label, value, placeholder, required }: { name: string; label: string; value?: number | null; placeholder?: string; required?: boolean }) => {
   const [v, setV] = useState(value == null ? '' : String(value)), n = parseLKR(v);
@@ -123,7 +127,7 @@ function Plan({ deal: d }: { deal: Deal }) {
       {d.installments.length > 0 && <ul className="rows pays">{d.installments.map((p) => {
         const late = !p.paid_date && p.due_date < today;
         return <li key={p.id} className={late ? 'late' : p.paid_date ? 'off' : ''}><label className="grow"><input type="checkbox" checked={!!p.paid_date} onChange={() => mark(p)} /><span><b className="mono">{money(p.amount, false)}</b><small>{p.paid_date ? `Paid ${fmtDate(p.paid_date)}` : `${late ? 'Overdue since' : 'Due'} ${fmtDate(p.due_date)}`}</small></span></label>
-          <button className="icon-btn" aria-label="Delete this payment" onClick={() => del(p)}><Icon name="trash" size={15} /></button></li>;
+          {p.paid_date && <Paper land={d.land_id} what={`pay-${p.id}`}>Receipt</Paper>}<button className="icon-btn" aria-label="Delete this payment" onClick={() => del(p)}><Icon name="trash" size={15} /></button></li>;
       })}</ul>}
       <Modal open={open} onClose={() => setOpen(false)} size="narrow"><Box title="Add payments" action="Add" url={`/api/deals/${d.id}`} method="POST" done="Payment plan saved" onClose={() => setOpen(false)}>
         <Money name="total" label="Amount to split (Rs.)" value={d.final_price - planned} required /><div className="field"><label htmlFor="p-n">Number of payments</label><input id="p-n" type="number" name="count" min={1} max={120} defaultValue={1} required /></div>

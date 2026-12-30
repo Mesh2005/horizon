@@ -13,8 +13,8 @@ import { useFeedback } from '@/components/staff/Feedback';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Empty, Skeleton, TelLinks, v } from '@/components/staff/bits';
 
-const budget = (b: Buyer) => (b.budget_max ? `${b.budget_min ? money(b.budget_min) + ' – ' : 'Up to '}${money(b.budget_max)}` : 'Any budget');
-const size = (b: Buyer) => (b.perches_min || b.perches_max ? `${b.perches_min || 0} – ${b.perches_max || '∞'} P` : 'Any size');
+const budget = (b: Buyer) => (b.budget_max ? `${b.budget_min ? money(b.budget_min) + ' to ' : 'Up to '}${money(b.budget_max)}` : 'Any budget');
+const size = (b: Buyer) => (b.perches_min || b.perches_max ? `${b.perches_min || 0} to ${b.perches_max || 'any'} perches` : 'Any size');
 
 export default function BuyersPage() {
   const { data: buyers, error } = useApi<Buyer[]>('/api/buyers');
@@ -40,13 +40,13 @@ export default function BuyersPage() {
   const closed = (b: Buyer) => ['Bought', 'Lost'].includes(stageOf(b));
   const list = found.filter((b) => (stage === 'all' ? true : stage === 'looking' ? !closed(b) : stageOf(b) === stage));
   const move = async (b: Buyer, to: string) => {
-    amend<Buyer[]>('/api/buyers', (l) => l.map((x) => (x.id === b.id ? { ...x, stage: to, status: to === 'Bought' ? 'Bought' : to === 'Lost' ? 'Inactive' : 'Active' } : x)));
+    amend<Buyer[]>('/api/buyers', (l) => l.map((x) => (x.id === b.id ? { ...x, stage: to, status: to === 'Bought' ? 'Bought' : to === 'Lost' ? 'Closed' : 'Active' } : x)));
     try { await api(`/api/buyers/${b.id}/stage`, { method: 'PUT', body: { stage: to } }); toast(`${b.name} → ${to}`); } catch (e) { toast((e as Error).message, 'err'); }
     refresh();
   };
   return (
     <>
-      <Topbar title="Buyers"><button className="btn btn-primary" onClick={() => setOpen(true)}><Icon name="plus" />Add buyer</button></Topbar>
+      <Topbar title="Buyers" note="People who look for land, and the lands that fit them."><button className="btn btn-primary" onClick={() => setOpen(true)}><Icon name="plus" />Add buyer</button></Topbar>
       <div className="content">
         {error ? <Empty card title="Could not load this page">{error}</Empty> : !buyers ? <Skeleton /> : <>
           <div className="toolbar">
@@ -63,7 +63,7 @@ export default function BuyersPage() {
                   <td><Link className="cell-main" href={`/admin/buyers/${b.id}`}>{b.name}</Link><div className="cell-sub"><TelLinks phone={b.phone} /></div></td>
                   <td data-label="Budget" className="nowrap">{budget(b)}</td><td data-label="Size" className="nowrap">{size(b)}</td><td data-label="Looking for">{b.property_types || 'Any'}</td><td data-label="Areas">{b.areas || 'Any'}</td>
                   <td data-label="Stage"><select className={`status-select st-${stageOf(b).toLowerCase()}`} aria-label={`Stage of ${b.name}`} value={stageOf(b)} onChange={(e) => move(b, e.target.value)}>{STAGES.map((s) => <option key={s}>{s}</option>)}</select></td>
-                  <td data-label="Strong matches">{b.match_count != null ? <b style={{ color: 'var(--green)' }}>{b.match_count}</b> : '—'}</td>
+                  <td data-label="Strong matches">{b.match_count != null ? <b style={{ color: 'var(--green)' }}>{b.match_count}</b> : 0}</td>
                   <td>{waLink(b.phone) && <a className="icon-btn wa" href={waLink(b.phone)!} target="_blank" rel="noopener" aria-label={`WhatsApp ${b.name}`}><Icon name="wa" size={19} /></a>}</td>
                 </tr>))}</tbody></table>
               : <Empty title={buyers.length ? 'No buyers match' : 'No buyers yet'}>{buyers.length ? 'Try another search or stage.' : 'Add people who call looking for land, or convert website inquiries.'}</Empty>}</div>}

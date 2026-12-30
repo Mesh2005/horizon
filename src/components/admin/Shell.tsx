@@ -1,11 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { api, load } from '@/lib/client/api';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { load } from '@/lib/client/api';
 import type { Alerts } from '@/lib/types';
 import Icon from '@/components/staff/Icon';
-import Modal, { ModalHead } from '@/components/staff/Modal';
+import Avatar from '@/components/staff/Avatar';
 import { useFeedback } from '@/components/staff/Feedback';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import QuickSearch from './QuickSearch';
@@ -21,10 +21,10 @@ const NAV: ({ href: string; title: string; icon: string; admin?: boolean; badge?
   { href: '/admin/inquiries', title: 'Website inquiries', icon: 'inbox', badge: 'inquiries' },
   { href: '/admin/visits', title: 'Site visits', icon: 'visit' },
   { href: '/admin/sales', title: 'Sales', icon: 'sale' },
-  { sec: 'Admin', admin: true },
+  { sec: 'For admins', admin: true },
   { href: '/admin/reports', title: 'Reports & targets', icon: 'chart', admin: true },
   { href: '/admin/team', title: 'Team', icon: 'team', admin: true },
-  { href: '/admin/settings', title: 'Settings & import', icon: 'gear', admin: true },
+  { href: '/admin/settings', title: 'Settings', icon: 'gear', admin: true },
   { href: '/admin/activity', title: 'Activity log', icon: 'sheet', admin: true },
 ];
 
@@ -36,8 +36,7 @@ export default function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const [navOpen, setNavOpen] = useState(false);
   const [find, setFind] = useState(false);
-  const [pwOpen, setPwOpen] = useState(false);
-  const isAdmin = me.role === 'admin';
+  const isAdmin = me.role === 'admin', role = me.super ? 'Super admin' : isAdmin ? 'Admin' : 'Office';
 
   const { data: alerts } = useApi<Alerts>('/api/alerts');
   useNews(alerts);
@@ -70,23 +69,21 @@ export default function Shell({ children }: { children: ReactNode }) {
             </nav>
             <PlayMotion className="nav-item play-side" />
             <div className="me">
-              <div className="avatar">{(me.name[0] || '?').toUpperCase()}</div>
-              <div style={{ minWidth: 0 }}><b>{me.name}</b><small>{me.super ? 'super admin' : me.role}</small></div>
-              <button className="icon-btn" title="Change password" onClick={() => setPwOpen(true)}><Icon name="gear" size={17} /></button>
-              <button className="icon-btn" title="Log out" onClick={logout}><Icon name="out" size={17} /></button>
+              <Avatar name={me.name} src={me.picture} />
+              <div className="who"><b title={me.name}>{me.name}</b>{role.toLowerCase() !== me.name.trim().toLowerCase() && <small>{role}</small>}</div>
+              <div className="me-acts"><Link href="/admin/profile">My profile</Link><button onClick={logout}>Log out</button></div>
             </div>
           </aside>
           <div className="main"><div key={path} className="page-in">{children}</div></div>
         </div>
         <QuickSearch open={find} setOpen={setFind} />
-        <PasswordModal open={pwOpen} onClose={() => setPwOpen(false)} />
       </LandFormProvider>
     </ShellCtx.Provider>
   );
 }
 
 /** Sticky page header with the page title and its action buttons. */
-export function Topbar({ title, children }: { title: ReactNode; children?: ReactNode }) {
+export function Topbar({ title, note, children }: { title: ReactNode; note?: string; children?: ReactNode }) {
   const { toggleNav, search } = useShell();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -97,33 +94,10 @@ export function Topbar({ title, children }: { title: ReactNode; children?: React
   return (
     <header className={`topbar${scrolled ? ' scrolled' : ''}`}>
       <button className="icon-btn menu" aria-label="Menu" onClick={toggleNav}><Icon name="menu" size={22} /></button>
-      <h1>{title}</h1>
+      <div className="title"><h1>{title}</h1>{note && <p>{note}</p>}</div>
       <div className="acts">{children}</div>
-      <button className="icon-btn find" aria-label="Search everything" title="Search everything (Ctrl+K)" onClick={search}><Icon name="search" size={20} /></button>
+      <button className="icon-btn find" aria-label="Search everything" title="Search everything (Ctrl+K)" onClick={search}><Icon name="search" size={20} /><span>Search</span></button>
       <Bell />
     </header>
-  );
-}
-
-function PasswordModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { toast } = useFeedback();
-  const [error, setError] = useState('');
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    try { await api('/api/me/password', { method: 'POST', body: Object.fromEntries(new FormData(e.currentTarget)) }); toast('Password changed'); onClose(); }
-    catch (err) { setError((err as Error).message); }
-  };
-  return (
-    <Modal open={open} onClose={() => { setError(''); onClose(); }} size="narrow">
-      <form onSubmit={submit}>
-        <ModalHead title="Change my password" onClose={onClose} />
-        <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
-          <div className="field"><label>Current password</label><input type="password" name="current" autoComplete="current-password" required /></div>
-          <div className="field"><label>New password</label><input type="password" name="password" autoComplete="new-password" required /><span className="hint">At least 8 characters.</span></div>
-          <div className="err-msg">{error}</div>
-        </div>
-        <div className="modal-foot"><button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button><button className="btn btn-primary">Change password</button></div>
-      </form>
-    </Modal>
   );
 }

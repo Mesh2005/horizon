@@ -92,6 +92,7 @@ export const titleCase = (s: string | null | undefined) => String(s ?? '').repla
 // ---------- Display formatting ----------
 export function money(n: number | null | undefined, short = true): string {
   if (n == null) return '—';
+  if (short && n >= 1e9) return `Rs. ${+(n / 1e9).toFixed(2)} Bn`;
   if (short && n >= 1e6) return `Rs. ${+(n / 1e6).toFixed(2)} Mn`;
   return 'Rs. ' + Number(n).toLocaleString('en-LK');
 }
@@ -104,9 +105,9 @@ export function publicMoney(n: number | null | undefined): string {
 }
 
 export function sizeLabel(p: number | null | undefined, long = false): string {
-  if (p == null) return long ? '' : '—';
-  if (long) return p >= 160 ? `${+(p / 160).toFixed(2)} acres` : `${+p} perches`;
-  return p >= 160 ? `${+(p / 160).toFixed(2)} ac (${+p} P)` : `${+p} P`;
+  if (p == null) return long ? '' : 'No size';
+  const acres = +(p / 160).toFixed(2), size = p >= 160 ? `${acres} ${acres === 1 ? 'acre' : 'acres'}` : `${+p} ${p === 1 ? 'perch' : 'perches'}`;
+  return size;
 }
 
 export function fmtDate(d: string | null | undefined): string {

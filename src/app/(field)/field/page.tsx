@@ -61,10 +61,10 @@ export default function FieldHome() {
               {l.cover_id ? <img className="ph" src={`/media/${l.cover_id}?w=480`} alt="" loading="lazy" /> : <div className="ph"><Icon name="land" size={30} /></div>}
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{titleCase(l.town || l.location || 'Unknown')}</b><span className="code">{l.land_code}</span></div>
-                <div className="line">{[l.road_facing || '', l.total_perches ? sizeLabel(l.total_perches) : '', l.total_price ? money(l.total_price) : ''].filter(Boolean).join(' · ')}</div>
+                <div className="line">{[l.road_facing || '', l.total_perches ? sizeLabel(l.total_perches) : '', l.total_price ? money(l.total_price) : ''].filter(Boolean).join(', ')}</div>
                 <div className="chipsline">
                   {l.visit_count ? <span className="tiny done"><Icon name="check" size={11} sw={3} /> {l.visit_count} visit{l.visit_count > 1 ? 's' : ''}</span> : <span className="tiny go">To visit</span>}
-                  <span className="tiny"><Icon name="visit" size={11} /> {l.photo_count}</span><span className="tiny"><Icon name="deed" size={11} /> {l.deed_count}</span>
+                  <span className="tiny"><Icon name="visit" size={12} /> {l.photo_count} photo{l.photo_count === 1 ? '' : 's'}</span><span className="tiny"><Icon name="deed" size={12} /> {l.deed_count} deed</span>
                 </div>
               </div>
             </Link>

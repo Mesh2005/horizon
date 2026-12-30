@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'geolocation=(self), camera=(self)' },
         ],
       },
-      { source: '/(admin|field|partner)/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      { source: '/(admin|field|partner|print|list)/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       // Map services only answer when they can see which site asks. They get the address of the site, never the page.
       { source: '/admin/:path*', headers: [{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }] },
       // The scroll film never changes: a new version gets a new folder number.

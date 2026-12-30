@@ -109,13 +109,13 @@ export function TaskLine({ t, onDone, onEdit, showDay = true }: { t: Task; onDon
       <span className={`task-kind ${t.type}`}><Icon name={t.type === 'visit' ? 'pin' : 'phone'} size={16} /></span>
       <div className="task-body">
         <b>{href ? <Link href={href}>{t.type === 'visit' && t.land_id ? landLabel(t) : about(t)}</Link> : about(t)}</b>
-        <small>{[showDay || late ? dayLabel(t.due_date) : '', t.due_time, t.type === 'visit' ? t.buyer_name && `with ${t.buyer_name}` : t.buyer_id && t.land_code, t.user_name].filter(Boolean).join(' · ')}</small>
+        <small>{[showDay || late ? dayLabel(t.due_date) : '', t.due_time, t.type === 'visit' ? t.buyer_name && `with ${t.buyer_name}` : t.buyer_id && t.land_code, t.user_name && `${t.type === 'visit' ? 'Goes' : 'Calls'}: ${t.user_name}`].filter(Boolean).join(' · ')}</small>
         {(t.result || t.note) && <p>{t.result || t.note}</p>}
       </div>
       {!t.done_at && <div className="task-acts">
-        {t.type === 'call' && t.phone && <a className="icon-btn" href={tel(t.phone)} aria-label={`Call ${about(t)}`}><Icon name="phone" size={17} /></a>}
-        {wa && <a className="icon-btn wa" href={wa} target="_blank" rel="noopener" aria-label={`WhatsApp ${about(t)}`}><Icon name="wa" size={18} /></a>}
-        {onEdit && <button className="icon-btn" aria-label="Change" onClick={() => onEdit(t)}><Icon name="edit" size={16} /></button>}
+        {t.type === 'call' && t.phone && <a className="btn btn-line btn-sm" href={tel(t.phone)} aria-label={`Call ${about(t)}`}><Icon name="phone" size={14} />Call</a>}
+        {wa && <a className="btn btn-line btn-sm wa" href={wa} target="_blank" rel="noopener" aria-label={`WhatsApp ${about(t)}`}><Icon name="wa" size={15} />WhatsApp</a>}
+        {onEdit && <button className="btn btn-line btn-sm" onClick={() => onEdit(t)}><Icon name="edit" size={14} />Change</button>}
         <button className="btn btn-line btn-sm" onClick={() => onDone(t)}><Icon name="check" size={14} sw={2.6} />Done</button>
       </div>}
     </div>
@@ -130,8 +130,8 @@ export function FollowUp({ about: ab, small }: { about: About; small?: boolean }
   const next = data?.find((t) => !t.done_at && t.type === 'call' && (ab.buyer_id ? t.buyer_id === ab.buyer_id : ab.inquiry_id ? t.inquiry_id === ab.inquiry_id : t.land_id === ab.land_id && !t.buyer_id && !t.inquiry_id));
   const size = small ? ' btn-sm' : '';
   return <>
-    {next ? <button className={`btn btn-line${size}${next.due_date <= todayLK() ? ' due' : ''}`} onClick={() => setDone(next)} title="Mark this call as done"><Icon name="log" size={small ? 14 : 16} />Call {dayLabel(next.due_date).replace(/^[A-Z]/, (c) => c.toLowerCase())}</button>
-      : <button className={`btn btn-line${size}`} onClick={() => setOpen(true)}><Icon name="log" size={small ? 14 : 16} />Follow up</button>}
+    {next ? <button className={`btn btn-line${size}${next.due_date <= todayLK() ? ' due' : ''}`} onClick={() => setDone(next)} title="Click when the call is made"><Icon name="log" size={small ? 14 : 16} />{next.due_date < todayLK() ? 'Late call' : 'Next call'}: {dayLabel(next.due_date).replace(/^[TY]/, (c) => c.toLowerCase())}</button>
+      : <button className={`btn btn-line${size}`} onClick={() => setOpen(true)}><Icon name="log" size={small ? 14 : 16} />Remind me to call</button>}
     <TaskModal open={open} onClose={() => setOpen(false)} about={ab} /><DoneModal task={done} onClose={() => setDone(null)} />
   </>;
 }

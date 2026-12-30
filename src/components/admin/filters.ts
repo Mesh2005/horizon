@@ -1,5 +1,6 @@
 // Lands list filters (saved in the browser so they survive a reload).
 import type { LandRow } from '@/lib/types';
+import { isSlow, needsOf } from '@/lib/landcare';
 import { sourceKey } from '@/lib/util';
 
 export interface LandFilters {
@@ -9,14 +10,13 @@ export interface LandFilters {
 export interface SortState { key: string; dir: 1 | -1 }
 
 export const QUICK: [string, string][] = [
-  ['', 'All'], ['open', 'Open (not sold/dropped)'], ['status:New lead', 'New leads'], ['status:Called', 'Called'],
-  ['status:Verified', 'Verified'], ['status:Listed', 'Listed'], ['status:Negotiating', 'Negotiating'], ['status:Reserved', 'Reserved'],
-  ['price', '⚠ Check price'], ['novisit', 'Not visited yet'], ['nophotos', 'No photos'], ['public', 'On website'], ['private', 'Not on website'],
+  ['', 'All lands'], ['open', 'For sale'], ['missing', 'Details missing'], ['nophotos', 'No photos'], ['novisit', 'Not visited yet'],
+  ['slow', 'Nothing done for 30 days'], ['price', 'Price to check'], ['public', 'On website'], ['private', 'Not on website'],
 ];
 
 export const FILTER_LABELS: Record<string, string> = {
-  status: 'Status', road: 'Road', type: 'Type', deed: 'Deed', town: 'Area', source: 'Source', pmin: 'Min Rs. Mn', pmax: 'Max Rs. Mn',
-  smin: 'Min perches', smax: 'Max perches', ppmax: 'Max per perch', dist: 'Max km', from: 'From', to: 'To',
+  status: 'Status', road: 'Road', type: 'Type', deed: 'Deed', town: 'Area', source: 'Source', pmin: 'From Rs. million', pmax: 'Up to Rs. million',
+  smin: 'From perches', smax: 'Up to perches', ppmax: 'Max per perch', dist: 'Max km', from: 'From', to: 'To',
 };
 
 const KEY_F = 'hz.filters', KEY_S = 'hz.sort';
@@ -37,6 +37,8 @@ export function filterLands(lands: LandRow[], f: LandFilters): LandRow[] {
     if (q) {
       if (q.startsWith('status:') && l.status !== q.slice(7)) return false;
       if (q === 'open' && ['Sold', 'Dropped'].includes(l.status)) return false;
+      if (q === 'missing' && (['Sold', 'Dropped'].includes(l.status) || !needsOf(l).length)) return false;
+      if (q === 'slow' && !isSlow(l)) return false;
       if (q === 'price' && l.price_check !== 'Check price') return false;
       if (q === 'novisit' && l.visit_count) return false;
       if (q === 'nophotos' && l.photo_count) return false;

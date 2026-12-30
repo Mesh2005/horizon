@@ -1,6 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { api, upload } from '@/lib/client/api';
+import { todayLK } from '@/lib/util';
 import type { ListName, Lists, Settings } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
 import Icon from '@/components/staff/Icon';
@@ -47,7 +48,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <Topbar title="Settings & import" />
+      <Topbar title="Settings" note="Website details, map, dropdown lists, import and backup." />
       <div className="content">
         {error ? <Empty card title="Could not load this page">{error}</Empty> : !s ? <Skeleton /> : (
           <div className="two-col">
@@ -92,6 +93,7 @@ export default function SettingsPage() {
                 </form>
               </div>
             </div>
+            <div style={{ display: 'grid', gap: 20, alignContent: 'start' }}>{me.super && <Backup />}
             <div className="card card-pad"><h3>Dropdown lists</h3>
               <p className="small muted" style={{ marginTop: -8 }}>Same as the &quot;Lists&quot; tab in your sheet. Add new values any time.</p>
               {LISTS.map(([k, t]) => (
@@ -104,10 +106,30 @@ export default function SettingsPage() {
                     <form onSubmit={(e) => addValue(e, k)} style={{ display: 'inline-flex', gap: 4 }}>
                       <input className="input" name="v" placeholder="+ Add" style={{ width: 130, padding: '5px 10px', borderRadius: 99 }} /></form>
                   </div></div>))}
-            </div>
+            </div></div>
           </div>
         )}
       </div>
     </>
   );
+}
+
+/** The whole system in one Excel file. Only the super admin sees this, because the owners are in it. */
+function Backup() {
+  const { toast } = useFeedback();
+  const [busy, setBusy] = useState(false);
+  const get = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/backup', { method: 'POST', headers: { 'X-Requested-With': 'horizon' } });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'The backup could not be made. Please try again.');
+      const a = document.createElement('a'), url = URL.createObjectURL(await res.blob());
+      a.href = url; a.download = `horizon-backup-${todayLK()}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000);
+      toast('Backup downloaded');
+    } catch (e) { toast((e as Error).message, 'err'); }
+    setBusy(false);
+  };
+  return <div className="card card-pad"><h3>Full backup</h3>
+    <p className="small muted" style={{ marginTop: -8 }}>One Excel file with all lands, owners, buyers, inquiries, offers, sales, payments, visits, follow-ups and the history. Keep it in a safe place, because owner phone numbers are in it. Photos and documents are listed by name, but the pictures themselves are not in the file. Passwords are never in it.</p>
+    <button className="btn btn-primary" disabled={busy} onClick={get}><Icon name="download" size={16} />{busy ? 'Making the file…' : 'Download backup'}</button></div>;
 }

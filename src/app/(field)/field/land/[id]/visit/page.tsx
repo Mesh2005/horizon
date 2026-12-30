@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { api, compressImage, upload, withTransition } from '@/lib/client/api';
+import { api, compressImage, isPhoto, upload, withTransition } from '@/lib/client/api';
 import { titleCase, today } from '@/lib/util';
 import type { LandDetail } from '@/lib/types';
 import Icon from '@/components/staff/Icon';
@@ -27,11 +27,21 @@ export default function VisitPage() {
   const visitId = useRef<number | null>(null); // kept if a photo fails, so a retry doesn't create a second visit
   const seq = useRef(0);
 
+  // Closing the page by accident would lose photos that are not sent yet
+  const unsent = !done && shots.some((s) => !s.done);
+  useEffect(() => {
+    if (!unsent) return;
+    const stay = (e: BeforeUnloadEvent) => e.preventDefault();
+    addEventListener('beforeunload', stay);
+    return () => removeEventListener('beforeunload', stay);
+  }, [unsent]);
+
   if (error) return <FieldError msg={error} />;
   if (!l) return <FieldSkeleton />;
 
   const add = (files: FileList | null, kind: Shot['kind']) => {
-    const imgs = [...(files || [])].filter((f) => f.type.startsWith('image/'));
+    const imgs = [...(files || [])].filter(isPhoto);
+    if (files && imgs.length < files.length) toast('Only photos can be added here', 'err');
     setShots((s) => [...s, ...imgs.map((file) => ({ id: ++seq.current, file, kind, url: URL.createObjectURL(file), progress: 0, done: false }))]);
     navigator.vibrate?.(15);
   };
@@ -41,7 +51,7 @@ export default function VisitPage() {
     setGps('Finding location…');
     navigator.geolocation.getCurrentPosition(
       (pos) => { setCoords({ lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6), acc: Math.round(pos.coords.accuracy) }); setGps(''); },
-      (e) => setGps(e.code === 1 ? 'Location permission denied' : 'Could not get location'),
+      (e) => setGps(e.code === 1 ? 'Allow location for this page in your phone settings, then try again.' : 'No GPS signal. Try again under the open sky.'),
       { enableHighAccuracy: true, timeout: 15000 });
   };
 
@@ -54,7 +64,7 @@ export default function VisitPage() {
     try {
       setBusy('Saving visit…');
       if (!visitId.current) {
-        visitId.current = (await api<{ id: number }>(`/api/lands/${l.id}/visits`, { method: 'POST', body: { visit_date: fd.get('visit_date'), notes, lat: coords?.lat, lng: coords?.lng } })).id;
+        visitId.current = (await api<{ id: number }>(`/api/lands/${l.id}/visits`, { method: 'POST', body: { visit_date: fd.get('visit_date'), notes, lat: coords?.lat, lng: coords?.lng, accuracy: coords?.acc } })).id;
       }
       const pending = shots.filter((s) => !s.done);
       let n = 0;
@@ -70,7 +80,7 @@ export default function VisitPage() {
       refresh();
       withTransition(() => flushSync(() => setDone(shots.length || -1)));
     } catch (ex) {
-      setErr((ex as Error).message + ' — tap Save again to retry. Nothing is lost.');
+      setErr((ex as Error).message + ' Tap the button again when you have signal. Your photos and note are still here, as long as you keep this page open.');
     }
     setBusy('');
   };
@@ -90,7 +100,7 @@ export default function VisitPage() {
   return (
     <>
       <header className="f-head"><div className="row"><Link className="icon-btn" href={`/field/land/${l.id}`} aria-label="Back"><Icon name="back" size={20} sw={2.4} /></Link>
-        <div style={{ flex: 1 }}><div className="hello">{l.land_code} · {titleCase(l.town || l.location || '')}</div><h1>New site visit</h1></div></div></header>
+        <div style={{ flex: 1 }}><div className="hello">{[l.land_code, titleCase(l.town || l.location || '')].filter(Boolean).join(', ')}</div><h1>New site visit</h1></div></div></header>
       <form className="f-form" onSubmit={submit} noValidate>
         <div className="cam-row">
           <label className="cam"><span className="ci"><Icon name="visit" size={26} /></span>Property photos<small>Land, house, road, boundaries</small>
@@ -98,8 +108,7 @@ export default function VisitPage() {
           <label className="cam deed"><span className="ci"><Icon name="deed" size={26} /></span>Deed photos<small>Every page, clear &amp; flat</small>
             <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => { add(e.target.files, 'deed'); e.target.value = ''; }} /></label>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.82rem', fontWeight: 600 }} className="muted"><span>Tip: tap again to add more. Choose from gallery too.</span>
-          <label style={{ color: 'var(--green)', cursor: 'pointer' }}>Gallery<input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files, 'property'); e.target.value = ''; }} /></label></div>
+        <div className="from-gallery"><span>From your gallery:</span>{(['property', 'deed'] as const).map((k) => <label key={k} className="btn btn-line btn-sm">{k === 'deed' ? 'Deed photos' : 'Property photos'}<input type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files, k); e.target.value = ''; }} /></label>)}</div>
         <div className="thumbs">{shots.map((s) => (
           <div key={s.id} className={`t${s.done ? ' done' : ''}`}><img src={s.url} alt="" /><span className="tag">{s.kind === 'deed' ? 'DEED' : 'PHOTO'}</span>
             {!busy && !s.done && <button type="button" onClick={() => remove(s.id)} aria-label="Remove">✕</button>}
@@ -107,7 +116,7 @@ export default function VisitPage() {
         <div className="field"><label>Visit date</label><input type="date" name="visit_date" defaultValue={today()} /></div>
         <div className="field"><label>What did you see?</label><textarea name="notes" rows={5} placeholder="Road access, land shape, boundaries, house condition, water/electricity, what the owner said…" /></div>
         <div className="gps"><Icon name="pin" size={20} />
-          <span>{gps || (coords ? <><b style={{ color: 'var(--green)' }}>Location saved</b> <span className="muted small">±{coords.acc} m</span></> : "Save the land's GPS location")}</span>
+          <span>{gps || (coords ? <><b style={{ color: 'var(--green)' }}>Location saved</b> <span className="muted small">±{coords.acc} m</span></> : l.lat == null ? 'Stand on the land and save its place. It goes on the office map.' : 'Save where you are now with this visit')}</span>
           <button type="button" className="btn btn-line btn-sm" onClick={locate}>{coords ? 'Update' : 'Get location'}</button></div>
         <div className="sticky-save">
           <button className="btn btn-primary btn-lg btn-block" type="submit" disabled={!!busy}>

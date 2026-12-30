@@ -44,7 +44,7 @@ export function matchLand(b: B, l: L): MatchResult | null {
     max += 20;
     const hay = [l.road_facing, l.town, l.city, l.location].filter(Boolean).join(' ').toLowerCase();
     const hit = areas.find((a) => hay.includes(a));
-    if (hit) { score += 20; reasons.push('Preferred area: ' + hit); } else misses.push('Not in preferred areas');
+    if (hit) { score += 20; reasons.push('Preferred area: ' + hit.replace(/\b[a-z]/g, (c) => c.toUpperCase())); } else misses.push('Not in preferred areas');
   }
 
   if (b.max_distance_km) {

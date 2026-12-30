@@ -4,7 +4,7 @@ body { background: var(--bg); overscroll-behavior-y: contain; }
 .f-head { position: sticky; top: 0; z-index: 30; padding: calc(14px + env(safe-area-inset-top)) 16px 12px; background: linear-gradient(180deg, var(--green) 0%, #0d5e48 100%); color: #fff; border-radius: 0 0 24px 24px; box-shadow: 0 8px 24px rgba(15, 107, 82, .25); }
 .f-head .row { display: flex; align-items: center; gap: 12px; }
 .f-head h1 { margin: 0; font-size: 1.3rem; flex: 1; }
-.f-head .hello { font-size: .82rem; opacity: .8; font-weight: 600; }
+.f-head .hello { font-size: .9rem; opacity: .8; font-weight: 600; }
 .f-head .icon-btn { color: #fff; background: rgba(255, 255, 255, .12); }
 .f-head .icon-btn:hover { background: rgba(255, 255, 255, .22); }
 .f-search { margin-top: 12px; position: relative; }
@@ -18,15 +18,15 @@ body { background: var(--bg); overscroll-behavior-y: contain; }
 .f-card:active { transform: scale(.98); }
 .f-card .ph { width: 78px; height: 78px; border-radius: 14px; object-fit: cover; background: var(--green-soft); display: grid; place-items: center; color: var(--green); }
 .f-card b { font-size: 1rem; }
-.f-card .line { color: var(--muted); font-size: .85rem; font-weight: 600; margin-top: 2px; }
+.f-card .line { color: var(--muted); font-size: .9rem; font-weight: 600; margin-top: 2px; }
 .f-card .chipsline { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
-.tiny { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--gray-soft); color: var(--ink-2); display: inline-flex; gap: 4px; align-items: center; }
+.tiny { font-size: .9rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--gray-soft); color: var(--ink-2); display: inline-flex; gap: 4px; align-items: center; }
 .tiny.go { background: var(--sun-soft); color: #a8640c; }
 .tiny.done { background: var(--green-soft); color: var(--green); }
 
 /* Bottom tab bar */
 .f-tabs { position: fixed; left: 50%; translate: -50% 0; bottom: 0; width: min(640px, 100%); z-index: 40; display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); background: color-mix(in srgb, #fff 88%, transparent); border-top: 1px solid var(--line); }
-.f-tabs a { display: grid; justify-items: center; gap: 2px; padding: 6px; text-decoration: none; color: var(--muted); font-size: .72rem; font-weight: 700; border-radius: 14px; transition: color .2s; -webkit-tap-highlight-color: transparent; }
+.f-tabs a { display: grid; justify-items: center; gap: 2px; padding: 6px; text-decoration: none; color: var(--muted); font-size: .9rem; font-weight: 700; border-radius: 14px; transition: color .2s; -webkit-tap-highlight-color: transparent; }
 .f-tabs a.active { color: var(--green); }
 .f-tabs a.active svg { animation: bounce .45s var(--ease); }
 @keyframes bounce { 40% { transform: translateY(-4px) scale(1.12); } }
@@ -40,12 +40,12 @@ body { background: var(--bg); overscroll-behavior-y: contain; }
 .carousel img { flex: none; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: center; }
 .carousel .none { flex: none; width: 100%; display: grid; place-items: center; color: var(--green); text-align: center; font-weight: 700; }
 .f-top .back { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); border: 0; }
-.f-top .count { position: absolute; bottom: 30px; right: 14px; background: rgba(0, 0, 0, .55); color: #fff; font-size: .75rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+.f-top .count { position: absolute; bottom: 30px; right: 14px; background: rgba(0, 0, 0, .55); color: #fff; font-size: .9rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
 .f-body { background: var(--bg); border-radius: 24px 24px 0 0; margin-top: -20px; position: relative; padding: 20px 16px; }
 .f-body h2 { margin: 0 0 4px; font-size: 1.4rem; }
 .f-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
 .f-kv div { background: var(--card); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
-.f-kv small { display: block; color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.f-kv small { display: block; color: var(--muted); font-size: .9rem; font-weight: 700; }
 .f-kv b { font-size: .98rem; }
 .f-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
 .f-actions .btn { padding: 14px; border-radius: 14px; font-size: .95rem; }
@@ -65,13 +65,13 @@ body { background: var(--bg); overscroll-behavior-y: contain; }
 .cam:active { transform: scale(.97); background: var(--green-soft); border-color: var(--green); }
 .cam .ci { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
 .cam.deed .ci { background: var(--sun-soft); color: #a8640c; }
-.cam small { color: var(--muted); font-weight: 600; font-size: .75rem; }
+.cam small { color: var(--muted); font-weight: 600; font-size: .9rem; }
 .thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .thumbs .t { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; animation: popIn .35s var(--ease); background: var(--gray-soft); }
 @keyframes popIn { from { transform: scale(.6); opacity: 0; } }
 .thumbs .t img { width: 100%; height: 100%; object-fit: cover; }
-.thumbs .t button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .6); color: #fff; font-size: .8rem; cursor: pointer; display: grid; place-items: center; }
-.thumbs .t .tag { position: absolute; left: 4px; bottom: 4px; font-size: .62rem; font-weight: 800; padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, .9); }
+.thumbs .t button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .6); color: #fff; font-size: .9rem; cursor: pointer; display: grid; place-items: center; }
+.thumbs .t .tag { position: absolute; left: 4px; bottom: 4px; font-size: .9rem; font-weight: 800; padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, .9); }
 .thumbs .t .bar { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--green); width: 0; transition: width .2s; }
 .thumbs .t.done::after { content: '✓'; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(15, 107, 82, .55); color: #fff; font-size: 1.6rem; font-weight: 800; animation: popIn .3s var(--ease); }
 .gps { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); font-weight: 600; font-size: .9rem; }
@@ -82,7 +82,7 @@ body { background: var(--bg); overscroll-behavior-y: contain; }
 @keyframes ring { from { box-shadow: 0 0 0 0 rgba(15, 107, 82, .45); } to { box-shadow: 0 0 0 40px rgba(15, 107, 82, 0); } }
 .done-screen .big path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .5s .35s var(--ease) forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-.offline-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: var(--red); color: #fff; text-align: center; font-weight: 700; font-size: .85rem; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; animation: rowIn .3s var(--ease); }
+.offline-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: var(--red); color: #fff; text-align: center; font-weight: 700; font-size: .9rem; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; animation: rowIn .3s var(--ease); }
 .f-page { view-transition-name: main; }
 
 /* Page change: opacity only, so fixed buttons (Start visit, Save) stay pinned to the screen */
@@ -95,3 +95,5 @@ html[data-motion="reduced"] { .f-page.page-in { animation: none; } }
 .f-plan h2 { margin: 0 0 6px; font-size: 1rem; }
 .f-plan a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; color: inherit; text-decoration: none; } .f-plan a + a { border-top: 1px solid var(--line); }
 .f-plan span { flex: 1; min-width: 0; } .f-plan small { display: block; color: var(--muted); } .f-plan em { font-style: normal; font-weight: 700; color: var(--green); white-space: nowrap; } .f-plan em.late { color: var(--red); }
+
+.from-gallery { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; color: var(--ink-2); } .from-gallery label { cursor: pointer; }

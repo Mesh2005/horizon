@@ -19,6 +19,8 @@ export const peek = <T>(url: string) => answers.get(url) as T | undefined;
 export const isSaving = () => saving.size > 0;
 /** Changes a remembered answer, to show what staff just did before the server has confirmed it. */
 export function amend<T>(url: string, change: (old: T) => T) { const old = peek<T>(url); if (old !== undefined) { answers.set(url, change(old)); tell(); } }
+/** Somebody else changed something: every remembered answer has to be asked for again. */
+export const outOfDate = () => { round++; };
 /** Forgets everything, for example after logging out. */
 export function forget() { round++; answers.clear(); checked.clear(); tell(); }
 
@@ -96,19 +98,23 @@ export function upload<T = unknown>(url: string, form: FormData, onProgress?: (f
 /** Vercel accepts at most 4.5 MB in one request. */
 export const UPLOAD_LIMIT = 4_000_000;
 
+/** Some phones give a photo no type, then its name has to tell. */
+export const isPhoto = (f: File) => f.type.startsWith('image/') || (!f.type && /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
+
 /** Shrinks a phone photo (often 5–10 MB) to ~1–2 MB before upload. Falls back to the original. */
 export async function compressImage(file: File, maxSide = 2000, quality = 0.82): Promise<File> {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 900_000) return file;
+  if (!isPhoto(file) || (file.size < 900_000 && /^image\/(jpeg|png|webp)$/.test(file.type))) return file;
   try {
     const bmp = await createImageBitmap(file);
     const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
     const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
-    const canvas = new OffscreenCanvas(w, h);
+    const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h; // works on older iPhones too
     canvas.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
     bmp.close();
-    let blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
-    for (let q = quality - 0.12; blob.size > UPLOAD_LIMIT && q > 0.4; q -= 0.12) blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: q });
-    if (blob.size >= file.size) return file;
+    const jpeg = (q: number) => new Promise<Blob>((done, no) => canvas.toBlob((b) => (b ? done(b) : no(new Error('no picture'))), 'image/jpeg', q));
+    let blob = await jpeg(quality);
+    for (let q = quality - 0.12; blob.size > UPLOAD_LIMIT && q > 0.4; q -= 0.12) blob = await jpeg(q);
+    if (blob.size >= file.size && /^image\/(jpeg|png|webp)$/.test(file.type)) return file;
     return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
   } catch { return file; }
 }

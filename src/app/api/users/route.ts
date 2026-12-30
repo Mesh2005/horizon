@@ -3,6 +3,7 @@ import { hashPassword } from '@/lib/auth';
 import { body, fail, ok, requireUser, route } from '@/lib/http';
 import { logActivity } from '@/lib/lands';
 import { clean } from '@/lib/util';
+import { allPictures, pictureUrl } from '@/lib/pictures';
 import { ROLES, savingRole } from '@/lib/roles';
 import type { Role, TeamMember } from '@/lib/types';
 
@@ -10,10 +11,11 @@ export const dynamic = 'force-dynamic';
 
 export const GET = route(async () => {
   await requireUser('admin');
+  const pics = await allPictures();
   return ok((await all<TeamMember & { password_hash?: string }>(`SELECT u.*,
     (SELECT COUNT(*) FROM visits v WHERE v.user_id = u.id) AS visits,
     (SELECT COUNT(*) FROM lands l WHERE l.created_by = u.id) AS lands_added
-    FROM users u ORDER BY u.active DESC, u.name`)).map(({ password_hash: _, ...u }) => u));
+    FROM users u ORDER BY u.active DESC, u.name`)).map(({ password_hash: _, ...u }) => ({ ...u, picture: pictureUrl(u.id, pics.get(u.id)) })));
 });
 
 export const POST = route(async (req) => {

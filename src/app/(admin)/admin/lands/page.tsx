@@ -12,11 +12,13 @@ import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
 import Board from '@/components/admin/Board';
 import { changeLand, warmLand } from '@/components/admin/landStore';
+import { ShareModal } from '@/components/admin/ShareList';
+import { needsOf } from '@/lib/landcare';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { Negotiable, Empty, Skeleton, StatusPill, TelLinks, v } from '@/components/staff/bits';
 
-const SORT_OPTIONS: [string, string][] = [['id:-1', 'Newest first'], ['id:1', 'Oldest first'], ['total_price:1', 'Price: low → high'], ['total_price:-1', 'Price: high → low'],
-  ['total_perches:-1', 'Size: largest'], ['total_perches:1', 'Size: smallest'], ['price_per_perch:1', 'Per perch: lowest']];
+const SORT_OPTIONS: [string, string][] = [['id:-1', 'Newest first'], ['id:1', 'Oldest first'], ['total_price:1', 'Lowest price first'], ['total_price:-1', 'Highest price first'],
+  ['total_perches:-1', 'Largest first'], ['total_perches:1', 'Smallest first'], ['price_per_perch:1', 'Lowest price per perch']];
 
 const Thumb = ({ l }: { l: LandRow }) => l.cover_id ? <img className="thumb" src={`/media/${l.cover_id}?w=160`} alt="" loading="lazy" /> : <div className="thumb"><Icon name="land" size={18} /></div>;
 
@@ -36,6 +38,7 @@ export default function LandsPage() {
   const [limit, setLimit] = useState(60);
   const [ready, setReady] = useState(false);
   const [board, setBoard] = useState(false);
+  const [sharing, setSharing] = useState<LandRow[] | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
 
   useEffect(() => { setF(loadFilters()); setSort(loadSort()); setBoard(localStorage.getItem('hz.board') === '1'); setReady(true); }, []);
@@ -86,8 +89,9 @@ export default function LandsPage() {
 
   return (
     <>
-      <Topbar title="Lands">
-        <button className="btn btn-line" title="Download the filtered list" onClick={() => { exportCSV(list, today(), me.super); toast(`Exported ${list.length} lands`); }}><Icon name="download" /><span className="hide-sm">Export</span></button>
+      <Topbar title="Lands" note="Every land you have. Click one to open it.">
+        {!!lands.length && <Link className="btn btn-line" href="/admin/lands/complete"><Icon name="check" size={16} />Fill in missing details</Link>}
+        <button className="btn btn-line" title="Download the lands in this list as an Excel file" onClick={() => { exportCSV(list, today(), me.super); toast(`Exported ${list.length} lands`); }}><Icon name="download" /><span className="hide-sm">Download</span></button>
         <button className="btn btn-primary" onClick={() => landForm.open()}><Icon name="plus" />Add land</button>
       </Topbar>
       <div className="content">
@@ -95,8 +99,9 @@ export default function LandsPage() {
           <div className="toolbar">
             <label className="search field" style={{ gap: 0 }}><Icon name="search" size={17} />
               <input className="input" placeholder={me.super ? 'Search ID, owner, phone, area, notes…' : 'Search ID, area, notes…'} value={f.q || ''} autoComplete="off" onChange={(e) => { setField('q', e.target.value); setLimit(60); }} /></label>
-            <button className="btn btn-line" onClick={() => setPanel((p) => !p)}><Icon name="filter" size={16} />Filters {nFilters > 0 && <span className="pill plain ok">{nFilters}</span>}</button>
-            <select className="input" style={{ width: 'auto' }} value={`${sort.key}:${sort.dir}`} onChange={(e) => { const [k, d] = e.target.value.split(':'); setSort({ key: k, dir: +d as 1 | -1 }); }}>
+            <select className="input" style={{ width: 'auto' }} aria-label="Status" value={f.status || ''} onChange={(e) => setField('status', e.target.value)}><option value="">Any status</option>{opts('status')}</select>
+            <button className="btn btn-line" onClick={() => setPanel((p) => !p)}><Icon name="filter" size={16} />More filters {nFilters > 0 && <span className="pill plain ok">{nFilters}</span>}</button>
+            <select className="input" style={{ width: 'auto' }} aria-label="Order" value={`${sort.key}:${sort.dir}`} onChange={(e) => { const [k, d] = e.target.value.split(':'); setSort({ key: k, dir: +d as 1 | -1 }); }}>
               {SORT_OPTIONS.map(([val, t]) => <option key={val} value={val}>{t}</option>)}
             </select>
           </div>
@@ -108,10 +113,9 @@ export default function LandsPage() {
               <div className="field"><label>Size (perches)</label><div className="range">
                 <input inputMode="decimal" placeholder="Min" value={f.smin || ''} onChange={(e) => setField('smin', e.target.value)} />
                 <input inputMode="decimal" placeholder="Max" value={f.smax || ''} onChange={(e) => setField('smax', e.target.value)} /></div></div>
-              <div className="field"><label>Total price (Rs. Mn)</label><div className="range">
+              <div className="field"><label>Total price (million Rs.)</label><div className="range">
                 <input inputMode="decimal" placeholder="Min" value={f.pmin || ''} onChange={(e) => setField('pmin', e.target.value)} />
                 <input inputMode="decimal" placeholder="Max" value={f.pmax || ''} onChange={(e) => setField('pmax', e.target.value)} /></div></div>
-              <div className="field"><label>Status</label><select value={f.status || ''} onChange={(e) => setField('status', e.target.value)}><option value="">Any</option>{opts('status')}</select></div>
               <div className="field"><label>Deed type</label><select value={f.deed || ''} onChange={(e) => setField('deed', e.target.value)}><option value="">Any</option>{opts('deed_type')}</select></div>
               <div className="field"><label>Town / area</label><input value={f.town || ''} onChange={(e) => setField('town', e.target.value)} placeholder="e.g. Millawa" /></div>
               <div className="field"><label>Max per perch (Rs.)</label><input inputMode="numeric" placeholder="e.g. 500000" value={f.ppmax || ''} onChange={(e) => setField('ppmax', e.target.value)} /></div>
@@ -129,17 +133,18 @@ export default function LandsPage() {
             {(f.sp || []).map((s) => <button key={s} onClick={() => toggleSp(s)}>Has: {s} ✕</button>)}
           </div>
           {board ? <Board columns={listValues('status')} items={list} columnOf={(l) => l.status} name={(l) => l.land_code} onMove={changeStatus} card={(l) => <Link href={`/admin/lands/${l.id}`} draggable={false} onPointerDown={() => warmLand(l.id)}>
-            <b>{titleCase(l.town || l.location || 'Unknown area')}</b><small>{l.land_code} · {sizeLabel(l.total_perches)}</small><span className="mono">{l.total_price == null ? 'No price' : money(l.total_price)}</span></Link>} />
+            <b>{titleCase(l.town || l.location || 'Unknown area')}</b><small>{l.land_code}, {sizeLabel(l.total_perches).toLowerCase()}</small><span className="mono">{l.total_price == null ? 'No price' : money(l.total_price)}</span></Link>} />
           : <div className="card">
             {chosen.length > 0 && <div className="bulk" role="region" aria-label="Change the chosen lands"><b>{chosen.length} chosen</b>
               <select className="input mini" aria-label="Set status" value="" onChange={(e) => bulk({ status: e.target.value }, `Their status becomes ${e.target.value}.`)}><option value="" disabled>Set status…</option>{opts('status')}</select>
               <button className="btn btn-line btn-sm" onClick={() => { const bare = chosen.filter((l) => !l.photo_count || !l.total_price || !l.total_perches).length; bulk({ is_public: true }, bare ? `They appear on the website. ${bare} of them ${bare === 1 ? 'has' : 'have'} no photos, price or size yet.` : 'They appear on the website.'); }}>Put on website</button>
               <button className="btn btn-line btn-sm" onClick={() => bulk({ is_public: false }, 'They are taken off the website.')}>Take off website</button>
+              <button className="btn btn-line btn-sm" onClick={() => setSharing(chosen)}>Private list for a buyer</button>
               <button className="btn btn-ghost btn-sm" onClick={() => setPicked(new Set())}>Cancel</button></div>}
             <div className="table-wrap lands"><table className="data">
               <thead><tr>
                 <th className="pick"><input type="checkbox" aria-label="Choose all lands in the list" checked={chosen.length > 0 && chosen.length === list.length} onChange={(e) => setPicked(new Set(e.target.checked ? list.map((l) => l.id) : []))} /></th><th style={{ width: '1%' }} /><Th k="id">Land</Th><Th k="town">Area</Th><Th k="road_facing">Road</Th><Th k="total_perches">Size</Th>
-                <Th k="total_price">Price</Th><th className="opt">Type / deed</th><Th k="status">Status</Th>{me.super && <Th k="owner">Owner</Th>}<Th k="visits" cls="opt-wide">Visits</Th><th style={{ cursor: 'default' }}>Website</th><th style={{ cursor: 'default' }}><span className="sr-only">Actions</span></th>
+                <Th k="total_price">Price</Th><th className="opt">Type / deed</th><Th k="status">Status</Th>{me.super && <Th k="owner">Owner</Th>}<Th k="visits" cls="opt-wide">Visits, photos, deeds</Th><th style={{ cursor: 'default' }}>Website</th><th style={{ cursor: 'default' }}><span className="sr-only">Actions</span></th>
               </tr></thead>
               <tbody className="stagger">
                 {shown.length ? shown.map((l, i) => (
@@ -147,12 +152,12 @@ export default function LandsPage() {
                     <td className="pick"><input type="checkbox" aria-label={`Choose ${l.land_code}`} checked={picked.has(l.id)} onChange={(e) => pick(l.id, e.target.checked)} /></td>
                     <td><Thumb l={l} /></td>
                     <td><div className="cell-main">{l.land_code}</div><div className="cell-sub nowrap">{fmtDate(l.date_added)}</div></td>
-                    <td><div className="cell-main">{titleCase(l.town || '—')}</div><div className="cell-sub">{[l.location && l.location.toLowerCase() !== l.town?.toLowerCase() ? titleCase(l.location) : '', l.distance_km != null ? `${l.distance_km} km away` : ''].filter(Boolean).join(', ')}</div></td>
-                    <td className="nowrap">{l.road_facing || '—'}</td>
-                    <td className="nowrap mono">{sizeLabel(l.total_perches)}</td>
-                    <td className="nowrap"><div className="cell-main mono">{money(l.total_price)}</div><div className="cell-sub mono">{l.price_per_perch ? money(l.price_per_perch, false) + '/P' : ''}</div><Negotiable l={l} />
-                      {l.price_check === 'Check price' && <span className="pill warn plain" title="Size × per perch price does not match total price">Check price</span>}</td>
-                    <td className="opt"><div>{l.property_type || '—'}</div><div className="cell-sub">{l.deed_type || ''}</div></td>
+                    <td><div className="cell-main">{l.town ? titleCase(l.town) : <span className="none">No town yet</span>}</div><div className="cell-sub">{[l.location && l.location.toLowerCase() !== l.town?.toLowerCase() ? titleCase(l.location) : '', l.distance_km != null ? `${l.distance_km} km away` : ''].filter(Boolean).join(', ')}</div></td>
+                    <td className="nowrap">{l.road_facing || <span className="none">No road yet</span>}</td>
+                    <td className="nowrap mono">{l.total_perches ? sizeLabel(l.total_perches) : <span className="none">No size yet</span>}</td>
+                    <td className="nowrap"><div className="cell-main mono">{l.total_price ? money(l.total_price) : <span className="none">No price yet</span>}</div>{!!l.price_per_perch && <div className="cell-sub mono">{money(l.price_per_perch, false)} a perch</div>}<Negotiable l={l} />
+                      {l.price_check === 'Check price' && <span className="pill warn plain" title="Size × per perch price does not match total price">Price to check</span>}</td>
+                    <td className="opt"><div>{l.property_type || <span className="none">No type yet</span>}</div><div className="cell-sub">{l.deed_type || ''}</div></td>
                     <td><select className={`status-select ${statusClass(l.status)}`} aria-label="Status" value={l.status} onChange={(e) => changeStatus(l, e.target.value)}>{opts('status')}</select></td>
                     {me.super && <td>{l.owner_name && <div className="cell-main">{titleCase(l.owner_name)}</div>}<div className="cell-sub nowrap" title={l.owner_phone || ''}><TelLinks phone={phones(l.owner_phone)[0]} />{phones(l.owner_phone).length > 1 && ` +${phones(l.owner_phone).length - 1}`}</div></td>}
                     <td className="opt-wide"><div className="counts"><span title="Visits"><Icon name="pin" size={13} />{l.visit_count}</span><span title="Photos"><Icon name="visit" size={13} />{l.photo_count}</span><span title="Deed photos"><Icon name="deed" size={13} />{l.deed_count}</span></div></td>
@@ -166,17 +171,20 @@ export default function LandsPage() {
               {shown.length ? shown.map((l) => (
                 <Link key={l.id} className="card land-card fade-in" onPointerDown={() => warmLand(l.id)} href={`/admin/lands/${l.id}`}><Thumb l={l} />
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}><b>{l.land_code} · {titleCase(l.town || l.location || '')}</b><StatusPill s={l.status} /></div>
-                    <div className="small muted">{l.road_facing || ''} · {sizeLabel(l.total_perches)} · <b style={{ color: 'var(--ink)' }}>{money(l.total_price)}</b> <Negotiable l={l} /></div>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}><b>{[l.land_code, titleCase(l.town || l.location || '')].filter(Boolean).join(', ')}</b><StatusPill s={l.status} /></div>
+                    <div className="card-price">{l.total_price ? money(l.total_price) : <span className="none">No price yet</span>} <Negotiable l={l} /></div>
+                    <div className="small muted">{[l.total_perches ? sizeLabel(l.total_perches) : 'No size yet', l.road_facing].filter(Boolean).join(', ')}</div>
+                    {needsOf(l).length > 0 && <div className="small muted">{needsOf(l).length} detail{needsOf(l).length === 1 ? '' : 's'} missing</div>}
                     {me.super && <div className="small">{titleCase(l.owner_name || '')} {l.owner_phone || ''}</div>}</div>
                 </Link>
               )) : <Empty title="No lands match" />}
             </div>
-            <div className="pager"><span>Showing {shown.length} of {list.length} (total {lands.length})</span>
+            <div className="pager"><span>Showing {shown.length} of {list.length} land{list.length === 1 ? '' : 's'}{list.length < lands.length ? `. You have ${lands.length} in total.` : ''}</span>
               {list.length > shown.length && <button className="btn btn-line btn-sm" onClick={() => setLimit((n) => n + 60)}>Show more</button>}</div>
           </div>}
         </>}
       </div>
+      <ShareModal lands={sharing} onClose={() => { setSharing(null); setPicked(new Set()); }} />
     </>
   );
 }

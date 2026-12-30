@@ -21,13 +21,13 @@ export default function FollowUpsPage() {
     ['Next 7 days', list.filter((t) => t.due_date > today && t.due_date <= week)], ['Later', list.filter((t) => t.due_date > week)]];
   return (
     <>
-      <Topbar title="Follow-ups"><button className="btn btn-primary" onClick={() => setAdd(true)}><Icon name="plus" />Add reminder</button></Topbar>
+      <Topbar title="Follow-ups" note="Calls to make and visits to go to, on the right day."><button className="btn btn-primary" onClick={() => setAdd(true)}><Icon name="plus" />Add reminder</button></Topbar>
       <div className="content">
         {error ? <Empty card title="Could not load this page">{error}</Empty> : !data ? <Skeleton /> : <>
           <div className="quick">{([['mine', 'For me'], ['all', 'Everyone'], ['done', 'Done']] as const).map(([k, t]) => <button key={k} className={`chip${who === k ? ' on' : ''}`} aria-pressed={who === k} onClick={() => setWho(k)}>{t}</button>)}</div>
           {list.length ? groups.filter(([, x]) => x.length).map(([name, x]) => (
             <section key={name} className="card card-pad task-group"><h3>{name} <span className="muted">{x.length}</span></h3>{x.slice(0, 100).map((t) => <TaskLine key={t.id} t={t} onDone={setDone} onEdit={setEdit} showDay={name !== 'Today'} />)}</section>
-          )) : <Empty card title={who === 'done' ? 'Nothing done yet' : 'Nobody to call'}>Press “Follow up” on a land, a buyer or an inquiry, and it appears here on the right day.</Empty>}
+          )) : <Empty card title={who === 'done' ? 'Nothing done yet' : 'Nobody to call'}>Press “Remind me to call” on a land, a buyer or an inquiry, and it appears here on the right day.</Empty>}
         </>}
       </div>
       <TaskModal open={add} onClose={() => setAdd(false)} /><TaskModal open={!!edit} task={edit} onClose={() => setEdit(undefined)} /><DoneModal task={done} onClose={() => setDone(null)} />

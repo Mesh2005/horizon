@@ -1,7 +1,7 @@
 'use client';
 // Login gate + shared state for the staff apps: who is logged in, dropdown lists, and a refresh signal.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { api, ApiError, forget, load as loadUrl, peek, setUnauthorizedHandler, warm, watch } from '@/lib/client/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { api, ApiError, forget, isSaving, load as loadUrl, outOfDate, peek, setUnauthorizedHandler, warm, watch } from '@/lib/client/api';
 import type { Lists, SessionUser } from '@/lib/types';
 import FeedbackProvider from './Feedback';
 import { Spinner } from './bits';
@@ -16,6 +16,8 @@ interface StaffCtx {
   version: number;
   refresh: () => void;
   logout: () => Promise<void>;
+  /** After changing your own picture or username. */
+  refreshMe: () => Promise<void>;
 }
 
 const Ctx = createContext<StaffCtx | null>(null);
@@ -57,15 +59,40 @@ export function StaffGate({ appName, subtitle, children, redirectField }: { appN
   }, [load]);
 
   const refresh = useCallback(() => setVersion((n) => n + 1), []);
+  const refreshMe = useCallback(async () => setMe(await api<SessionUser>('/api/me')), []);
   const logout = useCallback(async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); setMe(null); forget(); }, []);
 
   const role = me?.role, field = !redirectField;
+  // Shows what colleagues change, without a reload. It asks for one small mark: every 4 seconds while this screen is used, less often when nobody touches it.
+  const byOthers = useRef(false);
+  useEffect(() => {
+    if (!role) return;
+    let mark: string | null = null, busy = false, used = Date.now(), asked = 0, stop = false;
+    const look = async (now = false) => {
+      const wait = Date.now() - used < 120_000 ? (field ? 10_000 : 4000) : 30_000;
+      if (busy || document.hidden || isSaving() || (!now && Date.now() - asked < wait - 100)) return;
+      busy = true; asked = Date.now();
+      try {
+        const next = (await api<{ mark: string }>('/api/changes')).mark;
+        if (!stop && mark !== null && next !== mark) { byOthers.current = true; outOfDate(); setVersion((n) => n + 1); }
+        mark = next;
+      } catch { /* no connection: the next look tries again */ }
+      busy = false;
+    };
+    const active = () => { const idle = Date.now() - used > 120_000; used = Date.now(); if (idle) look(true); };
+    const back = () => { if (!document.hidden) { used = Date.now(); look(true); } };
+    look(true);
+    const t = setInterval(() => look(), 1000);
+    addEventListener('pointerdown', active); addEventListener('keydown', active); document.addEventListener('visibilitychange', back);
+    return () => { stop = true; clearInterval(t); removeEventListener('pointerdown', active); removeEventListener('keydown', active); document.removeEventListener('visibilitychange', back); };
+  }, [role, field]);
   useEffect(() => { // at a quiet moment after opening, and again after every change
     if (!role) return;
+    if (byOthers.current) { byOthers.current = false; return; } // a colleague's change: only the open screen loads again now, the others when they are opened
     const t = setTimeout(() => warm(...(field ? SCREENS.field : [...SCREENS.office, ...(role === 'admin' ? SCREENS.admin : [])])), 250);
     return () => clearTimeout(t);
   }, [role, field, version]);
-  const value = useMemo<StaffCtx | null>(() => (me && lists ? { me, lists, setLists, listValues: (name) => (lists[name] || []).map((x) => x.value), version, refresh, logout } : null), [me, lists, version, refresh, logout]);
+  const value = useMemo<StaffCtx | null>(() => (me && lists ? { me, lists, setLists, listValues: (name) => (lists[name] || []).map((x) => x.value), version, refresh, logout, refreshMe } : null), [me, lists, version, refresh, logout, refreshMe]);
 
   if (me === undefined) return <Spinner big />;
   if (!value) return <Login appName={appName} subtitle={subtitle} onDone={load} />;

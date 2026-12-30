@@ -84,6 +84,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
   };
   const hidden = !!land && !me.super; // a new land needs its owner, but afterwards only the super admin sees them
   const [v, setV] = useState<Vals>(initial);
+  const [before] = useState<Vals>(initial);
   const [sp, setSp] = useState<Set<string>>(() => new Set(splitList(land?.selling_points)));
   const [extraSp, setExtraSp] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -117,6 +118,9 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
     if (hidden) { delete body.owner_phone; delete body.owner_name; }
     try {
       if (land) {
+        // Only what was changed here: a colleague may have changed something else while this form was open
+        for (const k of FIELDS) if (v[k] === before[k]) delete body[k];
+        if ([...sp].join() === splitList(land.selling_points).join()) delete body.selling_points;
         await api(`/api/lands/${land.id}`, { method: 'PUT', body });
         toast('Saved'); refresh(); onClose();
       } else {
@@ -157,7 +161,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
           <div className="field span-2"><label htmlFor="total-price">Total price (Rs.)</label><div className="price-row"><input id="total-price" value={v.total_price} onChange={set('total_price')} inputMode="decimal" placeholder="e.g. 12750000 or 12.75 Mn" />
             <label className="tick"><input type="checkbox" checked={v.negotiable === '1'} onChange={(e) => setV((s) => ({ ...s, negotiable: e.target.checked ? '1' : '' }))} />Negotiable</label></div>
             <span className={`calc${mismatch ? ' bad' : ''}`}>
-              {mismatch ? <>{money(tot, false)} — doesn&apos;t match size × price ({money(Math.round(expected!), false)}). <a href="#" onClick={useCalc}>Use {money(Math.round(expected!))}</a></>
+              {mismatch ? <>{money(tot, false)} doesn&apos;t match size × price ({money(Math.round(expected!), false)}). <a href="#" onClick={useCalc}>Use {money(Math.round(expected!))}</a></>
                 : tot ? `${money(tot, false)}${expected ? ' ✓ matches' : ''}`
                 : expected ? <>Size × price = {money(Math.round(expected), false)} <a href="#" onClick={useCalc}>Use it</a></> : ''}
             </span></div>

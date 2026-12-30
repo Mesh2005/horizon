@@ -20,12 +20,12 @@ export default function FieldShell({ children }: { children: ReactNode }) {
   const tab = path.startsWith('/field/new') ? 'new' : path.startsWith('/field/mine') ? 'mine' : 'home';
   return (
     <>
-      {!online && <div className="offline-bar">No internet — you can look around, but saving needs a connection.</div>}
+      {!online && <div className="offline-bar">No internet. You can look around, but saving needs a connection.</div>}
       <div className="f-app">
         <div className="f-page page-in" key={path}>{children}</div>
         <nav className="f-tabs">
           <Link href="/field" className={tab === 'home' ? 'active' : ''}><Icon name="land" size={22} />Lands</Link>
-          <Link href="/field/new" className={tab === 'new' ? 'active' : ''}><span className="add"><Icon name="plus" size={26} sw={2.6} /></span></Link>
+          <Link href="/field/new" className={tab === 'new' ? 'active' : ''} aria-label="Add land"><span className="add"><Icon name="plus" size={26} sw={2.6} /></span></Link>
           <Link href="/field/mine" className={tab === 'mine' ? 'active' : ''}><Icon name="visit" size={22} />My visits</Link>
         </nav>
       </div>

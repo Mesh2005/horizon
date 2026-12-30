@@ -4,7 +4,7 @@ import type { PublicCheck } from './legal';
 
 export type Role = 'admin' | 'office' | 'field' | 'partner';
 
-export interface SessionUser { id: number; name: string; username: string; role: Role; /** Sees the owner of each land. A super admin has the role "admin". */ super: boolean }
+export interface SessionUser { id: number; name: string; username: string; role: Role; /** Sees the owner of each land. A super admin has the role "admin". */ super: boolean; picture?: string | null }
 
 export interface Land {
   id: number;
@@ -55,7 +55,15 @@ export interface LandRow extends Land {
   created_by_name: string | null;
   updated_by_name: string | null;
   price_check: 'OK' | 'Check price' | null;
+  /** The last time somebody did something for this land. */
+  last_action?: string | null;
 }
+
+/** A price of a land and the day it was given. */
+export interface PriceStep { at: string; by: string | null; price: number | null }
+
+/** A private page with lands for one buyer. `at` and `until` are milliseconds. */
+export interface Share { token: string; buyer_id: number; buyer: string; lands: number[]; by: string; at: number; until: number }
 
 export interface Photo {
   id: number; land_id: number; visit_id: number | null; kind: 'property' | 'deed'; filename: string;
@@ -78,7 +86,7 @@ export interface Activity {
   created_at: string; user_name?: string | null; land_code?: string | null;
 }
 
-export interface LandDetail extends LandRow { photos: Photo[]; visits: Visit[]; activity: Activity[]; views?: { all: number; month: number; inquiries: number } }
+export interface LandDetail extends LandRow { photos: Photo[]; visits: Visit[]; activity: Activity[]; prices?: PriceStep[]; views?: { all: number; month: number; inquiries: number } }
 
 export interface Buyer {
   id: number; name: string; phone: string | null; email: string | null;
@@ -132,7 +140,7 @@ export interface Inquiry {
 
 export interface TeamMember {
   id: number; name: string; username: string; role: Role; phone: string | null; active: number; is_super: number;
-  created_at: string; visits: number; lands_added: number;
+  created_at: string; visits: number; lands_added: number; picture?: string | null;
 }
 
 export type ListName = 'road' | 'property_type' | 'deed_type' | 'status' | 'selling_point';

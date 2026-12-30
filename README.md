@@ -31,7 +31,8 @@ To open the field app on a phone on the same Wi-Fi, use the "Network" address th
 ## Roles
 
 - **Super admin**: everything. Only a super admin can add team members, change roles and see land owners.
-- **Admin**: settings, the import, deleting lands, and the name, phone, password and on/off switch of team accounts.
+- **Admin**: settings, the import, deleting lands, and looking at the team. Only the super admin changes team accounts and passwords.
+- **My profile** (`/admin/profile`): everyone in the office system changes their own picture and username there. A forgotten password is set again by the super admin on the Team page.
 - **Office**: the daily work. Adding and editing lands, buyers, inquiries, follow-ups, visits, offers, sales, payments, documents, posters and publishing to the website. Not: land owners' names and phones after saving, deleting lands, buyers or sales, reports, targets, team, settings and the activity log.
 - **Field**: sees lands, logs visits, uploads photos and adds new leads. New leads they add always start as "New lead" and are never public.
 - **Partner**: someone from an outside firm. Sees the available lands at `/partner` once they are past "New lead" and "Called" (or on the website), and nothing else: no adding, editing or deleting. Not shown: owners, exact locations, map links, notes, deed photos, documents, offers, sales, lead sources and photos hidden from the website. `requireUser()` without roles means staff only, so every new route is closed to partners.
@@ -71,6 +72,14 @@ Every new or changed land is checked against all active buyers, and every new or
 - **Poster** (on a land): a 2160 x 2700 picture or a PDF, made in the browser. It uses the phone number from Settings and never the exact location.
 - **Reports & targets**: admins only. Website views are counted per day without anything about the visitor; staff are not counted.
 - **Search**: Ctrl+K on any page.
+- **Live updates**: every open office screen asks `/api/changes` every 4 seconds (field app 10) and reloads its data when someone else saved something. Forms that are open keep what was typed, and saving sends only the fields that changed.
+- **Fill in missing details** (`/admin/lands/complete`): one land at a time, with only the empty fields. "Write it for me" makes a website description from the saved details; read it before saving.
+- **Private list**: tick lands on the Lands page or on a buyer, and send one link. It works for 30 days, can be stopped on the buyer's page, and never shows the owner, exact place or notes.
+- **Receipts and agreements** (`/print`): from "Offers & sale", saved as PDF from the browser. The agreement says DRAFT until someone ticks that a lawyer has checked the wording.
+- **Nothing done for 30 days** marks slow lands, and each land shows its price history.
+- **Commission for each person** is on the Reports page.
+- **Full backup** (Settings, super admin only): one Excel file with everything except pictures and passwords.
+- **Field app and the map**: a visit saved with a good GPS position puts a land that is not on the map yet on it. It never moves a land that already has a position.
 
 ## Importing from the Google Sheet
 

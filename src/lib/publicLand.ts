@@ -60,8 +60,11 @@ export async function publicLand(code: string): Promise<PublicLand | null> {
 
 /** For partner firms: the verified lands that are still available (see partnerSees), also the ones that are not on the website. The same safe shape, without the area on the map. */
 export async function partnerLands(): Promise<PublicLand[]> {
-  const lands = await withPhotos((await all<Land>('SELECT * FROM lands ORDER BY id DESC')).filter(partnerSees));
-  return lands.map((l) => ({ ...l, title: takePhones(l.title).text!, description: takePhones(l.description).text!, area: null }));
+  return safeForOutside((await all<Land>('SELECT * FROM lands ORDER BY id DESC')).filter(partnerSees));
+}
+/** For lands that are not on the website: no area on the map, and no phone numbers that slipped into a text. */
+export async function safeForOutside(lands: Land[]): Promise<PublicLand[]> {
+  return (await withPhotos(lands)).map((l) => ({ ...l, title: takePhones(l.title).text!, description: takePhones(l.description).text!, area: null }));
 }
 
 export async function publicStats() {

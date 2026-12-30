@@ -8,6 +8,7 @@ import type { Dashboard, LandRow, Lists } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
 import { useLandForm } from '@/components/admin/LandForm';
 import { filterLands, saveFilters, type LandFilters } from '@/components/admin/filters';
+import { isSlow, needsOf, SLOW_DAYS } from '@/lib/landcare';
 import Today from '@/components/admin/Today';
 import LandMap, { kindOf } from '@/components/admin/LandMap';
 import Icon from '@/components/staff/Icon';
@@ -96,24 +97,30 @@ export default function DashboardPage() {
     <div className="field"><span className="label">{label}</span><div className="range">
       <input inputMode="decimal" placeholder={from} aria-label={`${label}, from`} value={f[lo] || ''} onChange={(e) => set(lo, e.target.value)} /><span>to</span>
       <input inputMode="decimal" placeholder={to} aria-label={`${label}, to`} value={f[hi] || ''} onChange={(e) => set(hi, e.target.value)} /></div></div>);
+  const count = (test: (l: LandRow) => boolean) => active.filter(test).length, open = count((l) => needsOf(l).length > 0);
   const todo: [number, string, () => void][] = ([
-    [active.filter((l) => !onMap(l)).length, 'without a map location', () => { setF({}); startPlacing(active.find((l) => !onMap(l))!); }],
-    [active.filter((l) => !l.photo_count).length, 'without photos', () => openLands({ quick: 'nophotos' })],
-    [active.filter((l) => !l.visit_count).length, 'not visited yet', () => openLands({ quick: 'novisit' })],
-    [active.filter((l) => l.price_check === 'Check price').length, 'with a price that does not match the size', () => openLands({ quick: 'price' })],
-    [active.filter((l) => !l.is_public).length, 'not on the website', () => openLands({ quick: 'private' })],
+    [count((l) => !l.total_price), 'lands have no price', () => openLands({ quick: 'missing' })],
+    [count((l) => l.price_check === 'Check price'), 'have a price that does not fit the size', () => openLands({ quick: 'price' })],
+    [count((l) => !l.photo_count), 'have no photos', () => openLands({ quick: 'nophotos' })],
+    [count((l) => !l.visit_count), 'were never visited', () => openLands({ quick: 'novisit' })],
+    [count(isSlow), `had nothing done for ${SLOW_DAYS} days`, () => openLands({ quick: 'slow' })],
+    [count((l) => !onMap(l)), 'are not on the map', () => { setF({}); startPlacing(active.find((l) => !onMap(l))!); }],
+    [count((l) => !l.is_public), 'are not on the website', () => openLands({ quick: 'private' })],
   ] as [number, string, () => void][]).filter(([n]) => n);
 
   return (
     <>{head}
       <div className="content home">
         <Today />
+        <section className="card card-pad"><div className="card-top"><h3>Needs attention</h3>{open > 0 && <Link className="btn btn-primary btn-sm" href="/admin/lands/complete">Fill in missing details</Link>}</div>
+          {todo.length ? <ul className="todo">{todo.map(([n, text, go]) => <li key={text}><button onClick={go}><b>{n}</b><span>{text}</span><Icon name="back" size={15} /></button></li>)}</ul>
+            : <p className="muted" style={{ margin: 0 }}>Every land is complete.</p>}
+        </section>
         <div className="card figures">
           <Figure label="Lands for sale" value={active.length} href="/admin/lands" />
-          <Figure label="Total asking value" value={money(d.totals.pipeline_value)} />
-          <Figure label="On website" value={d.totals.published} />
-          <Figure label="New inquiries" value={d.totals.new_inquiries} href="/admin/inquiries" />
-          <Figure label="Active buyers" value={d.totals.buyers} href="/admin/buyers" />
+          <Figure label="Asking prices together" value={money(d.totals.pipeline_value)} />
+          <Figure label="On the website" value={d.totals.published} />
+          <Figure label="Buyers still looking" value={d.totals.buyers} href="/admin/buyers" />
           <Figure label="Visits, last 7 days" value={d.totals.visits_week} href="/admin/visits" />
         </div>
 
@@ -125,8 +132,8 @@ export default function DashboardPage() {
                 {listValues('property_type').map((x) => <button key={x} type="button" aria-pressed={f.type === x} onClick={() => set('type', x)}><i className={`is-${kindOf({ property_type: x })}`} />{TYPE_NAMES[x] || x}</button>)}
               </div></div>
             <div className="field"><label htmlFor="h-road">Road facing</label><select id="h-road" value={f.road || ''} onChange={(e) => set('road', e.target.value)}><option value="">All roads</option>{opts('road')}</select></div>
-            {range('Perches', 'smin', 'smax', '20', '30')}
-            {range('Total price (Rs. Mn)', 'pmin', 'pmax', '5', '20')}
+            {range('Size (perches)', 'smin', 'smax', '20', '30')}
+            {range('Total price (million Rs.)', 'pmin', 'pmax', '5', '20')}
           </div>
           <div className="explorer-bar">
             <span className="count" aria-live="polite"><b>{plural(shown.length, 'land')}</b>, {located} on the map</span>
@@ -141,8 +148,8 @@ export default function DashboardPage() {
                 <li key={l.id} className={l.id === selected ? 'on' : ''}>
                   <button className="land-line" aria-expanded={l.id === selected} onClick={() => { if (!placing) setSelected(l.id === selected ? null : l.id); }}>
                     <i className={`dot is-${kindOf(l)}${onMap(l) ? '' : ' none'}`} />
-                    <span><b>{titleCase(l.town || l.location || 'Unknown area')}</b><small>{l.land_code} · {l.road_facing || 'No road'} · {sizeLabel(l.total_perches)}</small></span>
-                    <span className="price">{l.total_price == null ? 'No price' : money(l.total_price)}{!onMap(l) && <small>No location</small>}</span>
+                    <span><b>{titleCase(l.town || l.location || 'Unknown area')}</b><small>{[l.land_code, l.road_facing, sizeLabel(l.total_perches).replace('No size', 'no size yet')].filter(Boolean).join(', ')}</small></span>
+                    <span className="price">{l.total_price == null ? 'No price yet' : money(l.total_price)}{!onMap(l) && <small>Not on map</small>}</span>
                   </button>
                   {l.id === selected && !placing && (
                     <div className="land-more">
@@ -159,6 +166,7 @@ export default function DashboardPage() {
             </ul>
             <div className="explorer-map">
               <LandMap lands={shown} selected={selected} onSelect={setSelected} placing={!!placing} draft={draft} onPlace={setDraft} />
+              {!located && !placing && <p className="map-note">None of these lands is on the map yet. Click a land in the list, then “Set on map”.</p>}
               {placing && (
                 <div className="place-bar" role="status">
                   <span><b>{placing.land_code}, {titleCase(placing.town || placing.location || '')}</b>{draft ? 'Click again to move it, or save.' : 'Zoom in and click the exact spot.'}</span>
@@ -170,10 +178,6 @@ export default function DashboardPage() {
         </section>
 
         <div className="home-grid">
-          <section className="card card-pad"><h3>Needs attention</h3>
-            {todo.length ? <ul className="todo">{todo.map(([n, text, go]) => <li key={text}><button onClick={go}><b>{n}</b>{text}<Icon name="back" size={15} /></button></li>)}</ul>
-              : <p className="muted" style={{ margin: 0 }}>Every land is complete.</p>}
-          </section>
           <section className="card card-pad"><h3>Lands by status</h3>
             <div className="bars">{listValues('status').map((s) => (
               <button key={s} className="bar-row" onClick={() => openLands({ status: s })}><span><StatusPill s={s} /></span>

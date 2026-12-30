@@ -91,6 +91,8 @@ export const LIST_SQL = `SELECT l.*,
   (SELECT COUNT(*) FROM visits v WHERE v.land_id = l.id) AS visit_count,
   (SELECT MAX(visit_date) FROM visits v WHERE v.land_id = l.id) AS last_visit,
   (SELECT id FROM photos p WHERE p.land_id = l.id AND p.kind = 'property' ORDER BY is_cover DESC, sort, id LIMIT 1) AS cover_id,
+  (SELECT MAX(t) FROM (SELECT MAX(a.created_at) AS t FROM activity a WHERE a.land_id = l.id UNION ALL SELECT MAX(v.created_at) FROM visits v WHERE v.land_id = l.id
+    UNION ALL SELECT MAX(COALESCE(k.done_at, k.created_at)) FROM tasks k WHERE k.land_id = l.id) last) AS last_action,
   cu.name AS created_by_name, uu.name AS updated_by_name
   FROM lands l LEFT JOIN users cu ON cu.id = l.created_by LEFT JOIN users uu ON uu.id = l.updated_by`;
 

@@ -15,7 +15,7 @@ export default function VisitsPage() {
   const [show, setShow] = useState<'calendar' | 'log'>('calendar');
   return (
     <>
-      <Topbar title="Site visits" />
+      <Topbar title="Site visits" note="Planned visits, and what the team saw on each land." />
       <div className="content">
         {error ? <Empty card title="Could not load this page">{error}</Empty> : !visits ? <Skeleton /> : <>
           <div className="quick">{([['calendar', 'Calendar'], ['log', 'Notes and photos']] as const).map(([k, t]) => <button key={k} className={`chip${show === k ? ' on' : ''}`} aria-pressed={show === k} onClick={() => setShow(k)}>{t}</button>)}</div>

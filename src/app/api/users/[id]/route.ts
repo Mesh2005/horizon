@@ -8,14 +8,12 @@ import type { Role } from '@/lib/types';
 
 export const PUT = route<{ id: string }>(async (req, { id }) => {
   const me = await requireUser('admin');
+  if (!me.super) return fail('Only the super admin can change team accounts.', 403);
   const u = await one<{ id: number; name: string; role: Role; phone: string | null; active: number; is_super: number }>('SELECT * FROM users WHERE id = ?', Number(id));
   if (!u) return fail('User not found.', 404);
   const b = await body(req);
-  // Otherwise an ordinary admin could set the super admin's password and log in as that person
-  if (!me.super && (u.is_super || b.role === 'super')) return fail('Only a super admin can change a super admin.', 403);
   const sup = b.role === 'super' || (!ROLES.includes(b.role as Role) && !!u.is_super);
   const role: Role = sup ? 'admin' : ROLES.includes(b.role as Role) ? (b.role as Role) : u.role;
-  if (!me.super && role !== u.role) return fail('Only the super admin can change roles.', 403);
   const active = 'active' in b ? (b.active ? 1 : 0) : u.active;
   if (u.id === me.id && (role !== 'admin' || !active || me.super !== sup)) return fail('You cannot remove your own admin access.');
   if (u.role === 'admin' && (role !== 'admin' || !active)) {

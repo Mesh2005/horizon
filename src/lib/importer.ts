@@ -65,11 +65,12 @@ export async function importRows(rows: string[][], opts: { userId?: number; upda
         if (existing) {
           if (!opts.updateExisting) { skipped++; return; }
           const keys = Object.keys(d).filter((k) => k !== 'land_code' && (opts.seesOwner || !k.startsWith('owner_')));
-          const cur = (await one<{ perches: number | null; acres: number | null }>('SELECT perches, acres FROM lands WHERE id = ?', existing.id))!;
+          const cur = (await one<{ perches: number | null; acres: number | null; total_price: number | null }>('SELECT perches, acres, total_price FROM lands WHERE id = ?', existing.id))!;
           const p = ('perches' in d ? d.perches : cur.perches) as number | null;
           const a = ('acres' in d ? d.acres : cur.acres) as number | null;
           await run(`UPDATE lands SET ${keys.map((k) => `${k} = ?`).join(', ')}, total_perches = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?`,
             ...keys.map((k) => d[k] ?? null), p == null && a == null ? null : (p || 0) + (a || 0) * 160, opts.userId ?? null, existing.id);
+          if ('total_price' in d && d.total_price !== cur.total_price) await logActivity(opts.userId, existing.id, 'Updated by sheet import', `Total price: ${cur.total_price ?? '—'} → ${d.total_price ?? '—'}`);
           updated++;
         } else { await insertLand(d, opts.userId); added++; }
       }); } catch (e) { errors.push(`Row ${idx + 2}: ${(e as Error).message}`); }

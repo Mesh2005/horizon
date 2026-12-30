@@ -43,10 +43,10 @@ export default function InquiriesPage() {
   const list = show === 'All' ? all : all.filter((i) => i.status === show);
   return (
     <>
-      <Topbar title="Website inquiries" />
+      <Topbar title="Website inquiries" note="People who filled in a form on the website." />
       <div className="content">
         {error ? <Empty card title="Could not load this page">{error}</Empty> : !data ? <Skeleton /> : <>
-          <div className="quick">{TABS.map((s) => <button key={s} className={`chip${s === show ? ' on' : ''}`} onClick={() => setShow(s)}>{s} <span className="muted">{s === 'All' ? all.length : all.filter((i) => i.status === s).length}</span></button>)}</div>
+          <div className="quick">{TABS.map((s) => <button key={s} className={`chip${s === show ? ' on' : ''}`} onClick={() => setShow(s)}>{s} <span className="n">{s === 'All' ? all.length : all.filter((i) => i.status === s).length}</span></button>)}</div>
           <div style={{ display: 'grid', gap: 12 }} className="stagger">
             {list.length ? list.map((i, n) => (
               <div key={i.id} className="card card-pad" style={v({ '--i': n })}>
@@ -54,10 +54,10 @@ export default function InquiriesPage() {
                   <div style={{ flex: 1, minWidth: 240 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><b style={{ fontSize: '1.05rem' }}>{i.name || 'Land owner'}</b>
                       <span className={`pill ${KIND[i.kind][1]}`}>{KIND[i.kind][0]}</span><span className="small muted">{ago(i.created_at)}</span></div>
-                    <div style={{ marginTop: 4 }}>{i.phone ? <TelLinks phone={i.phone} /> : <span className="small muted">Only the super admin sees the name and phone</span>}{i.email && <> · <a href={`mailto:${i.email}`}>{i.email}</a></>}</div>
+                    <div style={{ marginTop: 4 }}>{i.phone ? <TelLinks phone={i.phone} /> : <span className="small muted">Only the super admin sees the name and phone</span>}{i.email && <>, <a href={`mailto:${i.email}`}>{i.email}</a></>}</div>
                     <div className="small" style={{ marginTop: 8, display: 'flex', gap: 14, flexWrap: 'wrap', color: 'var(--ink-2)' }}>
                       {i.land_code && <span>Listing: <b>{i.land_code}</b></span>}{i.area && <span>Area: <b>{i.area}</b></span>}
-                      {i.property_type && <span>Type: <b>{i.property_type}</b></span>}{i.perches ? <span>Size: <b>{i.perches} P</b></span> : null}
+                      {i.property_type && <span>Type: <b>{i.property_type}</b></span>}{i.perches ? <span>Size: <b>{i.perches} perches</b></span> : null}
                       {i.price ? <span>Asking: <b>{money(i.price)}</b></span> : null}{i.budget_max ? <span>Budget: <b>{money(i.budget_max)}</b></span> : null}
                     </div>
                     {i.message && <p style={{ margin: '8px 0 0', whiteSpace: 'pre-line' }}>{i.message}</p>}
