@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Outfit } from 'next/font/google';
 import { api, ApiError } from '@/lib/client/api';
+import { loggedInHere } from '@/lib/client/login';
 import '@/styles/login.css';
 import { Spinner } from './bits';
 import LiveLogo from './LiveLogo';
@@ -26,6 +27,7 @@ export default function Login({ appName, subtitle, onDone }: { appName: string; 
     let problem = '';
     try {
       await api(needsSetup ? '/api/setup' : '/api/login', { method: 'POST', body: data });
+      loggedInHere();
       await onDone();
     } catch (err) { problem = err instanceof ApiError ? err.message : 'Could not connect. Check your internet and try again.'; }
     // Still here after a good login only when the app itself could not load
@@ -52,7 +54,7 @@ export default function Login({ appName, subtitle, onDone }: { appName: string; 
             <span className="login-note" id="a-note" aria-live="polite">{caps ? 'Caps Lock is on.' : needsSetup ? 'At least 8 characters.' : ''}</span></div>
           <div className="login-error" role="alert">{error && <p>{error}</p>}</div>
           <button className="login-go" type="submit" disabled={busy}>{busy ? <><i className="spin" />{needsSetup ? 'Creating account' : 'Logging in'}</> : needsSetup ? 'Create account' : 'Log in'}</button>
-          {!needsSetup && <p className="login-help">Forgot your password? Ask your admin to set a new one.</p>}
+          {!needsSetup && <p className="login-help">Forgot your password? Ask the super admin to set a new one.</p>}
         </form>
         <footer className="login-foot"><span>© {new Date().getFullYear()} Horizon</span><a href="/">Go to the website</a></footer>
       </main>

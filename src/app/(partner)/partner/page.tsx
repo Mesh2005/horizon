@@ -2,6 +2,7 @@
 // For partner firms: the lands that are still available, to look at only. Nothing on this page can change anything, and the server refuses it too.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, ApiError } from '@/lib/client/api';
+import { loggedOutHere, mayStay } from '@/lib/client/login';
 import { money, phones, sizeLabel, waLink } from '@/lib/util';
 import type { PublicLand, SessionUser, Settings } from '@/lib/types';
 import FeedbackProvider, { useFeedback } from '@/components/staff/Feedback';
@@ -15,10 +16,11 @@ type Contact = Pick<Settings, 'phone' | 'whatsapp'>;
 export default function PartnerPage() {
   const [me, setMe] = useState<SessionUser | null | undefined>(undefined);
   const load = useCallback(async () => { try { setMe(await api<SessionUser>('/api/me')); } catch { setMe(null); } }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { mayStay().then((yes) => (yes ? load() : setMe(null))); }, [load]);
+  const out = useCallback(() => { loggedOutHere(); setMe(null); }, []);
   if (me === undefined) return <Spinner big />;
   if (!me) return <Login appName="Horizon Partners" subtitle="See the lands we have available now." onDone={load} />;
-  return <FeedbackProvider><Lands me={me} onOut={() => setMe(null)} /></FeedbackProvider>;
+  return <FeedbackProvider><Lands me={me} onOut={out} /></FeedbackProvider>;
 }
 
 const place = (l: PublicLand) => [...new Set([l.town, l.city])].filter(Boolean).join(', ') || 'Kurunegala area';

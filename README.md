@@ -41,6 +41,8 @@ Every change is saved in the activity log with the person's name.
 
 ## Login screen
 
+Opening `/admin`, `/field` or `/partner`, or any page inside them, always asks for the username and password, unless Horizon is already open in another tab of the same browser. A login ends when all Horizon tabs are closed, and after 12 hours at the latest (`src/lib/client/login.ts`, `src/lib/auth.ts`).
+
 `/admin`, `/field` and `/partner` share one login screen (`src/components/staff/Login.tsx`). Beside the form, the Horizon logo puts itself together (`src/components/staff/LiveLogo.tsx`, movement in `src/styles/login.css`). The pin hops while someone is logging in.
 
 ## Privacy

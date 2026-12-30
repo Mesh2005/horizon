@@ -2,6 +2,7 @@
 // Login gate + shared state for the staff apps: who is logged in, dropdown lists, and a refresh signal.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { api, ApiError, forget, isSaving, load as loadUrl, outOfDate, peek, setUnauthorizedHandler, warm, watch } from '@/lib/client/api';
+import { loggedOutHere, mayStay } from '@/lib/client/login';
 import type { Lists, SessionUser } from '@/lib/types';
 import FeedbackProvider from './Feedback';
 import { Spinner } from './bits';
@@ -53,14 +54,14 @@ export function StaffGate({ appName, subtitle, children, redirectField }: { appN
   }, [redirectField]);
 
   useEffect(() => {
-    load();
-    setUnauthorizedHandler(() => setMe((cur) => { if (!cur) return cur; queueMicrotask(forget); return null; }));
+    mayStay().then((yes) => (yes ? load() : setMe(null)));
+    setUnauthorizedHandler(() => setMe((cur) => { if (!cur) return cur; queueMicrotask(() => { forget(); loggedOutHere(); }); return null; }));
     return () => setUnauthorizedHandler(null);
   }, [load]);
 
   const refresh = useCallback(() => setVersion((n) => n + 1), []);
   const refreshMe = useCallback(async () => setMe(await api<SessionUser>('/api/me')), []);
-  const logout = useCallback(async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); setMe(null); forget(); }, []);
+  const logout = useCallback(async () => { await api('/api/logout', { method: 'POST' }).catch(() => {}); setMe(null); forget(); loggedOutHere(); }, []);
 
   const role = me?.role, field = !redirectField;
   // Shows what colleagues change, without a reload. It asks for one small mark: every 4 seconds while this screen is used, less often when nobody touches it.

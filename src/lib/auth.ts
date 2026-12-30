@@ -5,7 +5,8 @@ import { one, run } from './db';
 import type { Role, SessionUser } from './types';
 
 export const COOKIE = 'hz_sid';
-const SESSION_DAYS = 30;
+/** A login ends after 12 hours at the latest. The browser drops the cookie when it is closed. */
+const SESSION_MS = 12 * 3600_000;
 
 export function hashPassword(pw: string): string {
   const salt = crypto.randomBytes(16);
@@ -25,14 +26,14 @@ export function verifyPassword(pw: string, stored: string): boolean {
 
 const sha = (t: string) => crypto.createHash('sha256').update(t).digest('hex');
 
-function cookieOpts(secure: boolean, maxAge: number) {
+function cookieOpts(secure: boolean, maxAge?: number) {
   return { httpOnly: true, sameSite: 'lax' as const, path: '/', secure, maxAge };
 }
 
 export async function startSession(userId: number, secure: boolean) {
   const token = crypto.randomBytes(32).toString('hex');
-  await run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', sha(token), userId, Date.now() + SESSION_DAYS * 86400000);
-  (await cookies()).set(COOKIE, token, cookieOpts(secure, SESSION_DAYS * 86400));
+  await run('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)', sha(token), userId, Date.now() + SESSION_MS);
+  (await cookies()).set(COOKIE, token, cookieOpts(secure));
 }
 
 export async function endSession(secure: boolean) {
