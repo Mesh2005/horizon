@@ -81,6 +81,8 @@ Every new or changed land is checked against all active buyers, and every new or
 - **Nothing done for 30 days** marks slow lands, and each land shows its price history.
 - **Commission for each person** is on the Reports page.
 - **Full backup** (Settings, super admin only): one Excel file with everything except pictures and passwords.
+- **One owner, many lands**: the same phone number can be on any number of lands. "Save & add another of this owner" keeps the owner in the form, and a land's page lists the other lands of its owner (super admin only).
+- **Road**: one of the list in Settings, or typed by hand. A typed road is saved only on that land.
 - **Recycle bin** (admins): deleted lands, buyers and sales with everything that belongs to them, for 30 days. Only a super admin can delete something for good.
 - **Phone alerts** (My profile): a new inquiry or a late payment shows on the phone even when the panel is closed. Each person turns it on once per device. On an iPhone the panel has to be added to the home screen first. The keys are made by the system on first use.
 - **Automatic backup** (Settings, super admin only): the same Excel file as the full backup, every morning at 8:00 Sri Lanka time, the last 30 days. It is kept in the private bucket `horizon-backups` (on this computer: `data/backups`). `vercel.json` starts `/api/cron/daily`, which also sends the late payment alerts and empties the old part of the bin. If it did not run by 9:00, the first open panel starts it. Setting `CRON_SECRET` on Vercel is optional.

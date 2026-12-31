@@ -1,5 +1,6 @@
 'use client';
 // "Add land" / "Edit land" form, opened from anywhere in the office app via useLandForm().open(land?).
+// openFor(owner) starts a new land for an owner who already has one: a contact number can be on any number of lands.
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, send } from '@/lib/client/api';
@@ -7,18 +8,20 @@ import { money, parseLKR, splitList, titleCase, today } from '@/lib/util';
 import type { Land, Lists } from '@/lib/types';
 import Modal, { ModalHead } from '@/components/staff/Modal';
 import { useFeedback } from '@/components/staff/Feedback';
+import RoadField from '@/components/staff/RoadField';
 import { useStaff } from '@/components/staff/Staff';
 
-const Ctx = createContext<{ open: (land?: Land) => void }>({ open: () => {} });
+type Owner = Pick<Land, 'owner_phone' | 'owner_name' | 'lead_source'>;
+const Ctx = createContext<{ open: (land?: Land) => void; openFor: (owner: Owner) => void }>({ open: () => {}, openFor: () => {} });
 export const useLandForm = () => useContext(Ctx);
 
 export default function LandFormProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ open: boolean; land?: Land; key: number }>({ open: false, key: 0 });
+  const [state, setState] = useState<{ open: boolean; land?: Land; owner?: Owner; key: number }>({ open: false, key: 0 });
   return (
-    <Ctx.Provider value={{ open: (land) => setState((s) => ({ open: true, land, key: s.key + 1 })) }}>
+    <Ctx.Provider value={{ open: (land) => setState((s) => ({ open: true, land, key: s.key + 1 })), openFor: (owner) => setState((s) => ({ open: true, owner, key: s.key + 1 })) }}>
       {children}
       <Modal open={state.open} onClose={() => setState((s) => ({ ...s, open: false }))} size="wide">
-        <LandFormBody key={state.key} land={state.land} onClose={() => setState((s) => ({ ...s, open: false }))} />
+        <LandFormBody key={state.key} land={state.land} owner={state.owner} onClose={() => setState((s) => ({ ...s, open: false }))} />
       </Modal>
     </Ctx.Provider>
   );
@@ -56,7 +59,7 @@ function LinkCheck({ value, pinned }: { value: string; pinned: boolean }) {
   return <span className="calc" role="status">✓ {res.at.exact ? 'Location found' : 'Approximate location found'}. <a href={`https://www.google.com/maps?q=${res.at.lat},${res.at.lng}`} target="_blank" rel="noopener">Check it ↗</a></span>;
 }
 
-/** Warns while typing when this owner's phone is already on another land. */
+/** Shows while typing which lands this owner already has. One owner can have many lands, so it never stops anyone. */
 function SameOwner({ phone, except }: { phone: string; except?: number }) {
   const [res, setRes] = useState<{ for: string; found: number; lands: { id: number; land_code: string; town: string | null; status: string }[] } | null>(null);
   const text = phone.trim(), enough = text.replace(/\D/g, '').length >= 9;
@@ -67,19 +70,19 @@ function SameOwner({ phone, except }: { phone: string; except?: number }) {
     return () => { clearTimeout(t); stop.abort(); };
   }, [text, enough, except]);
   if (!enough || res?.for !== text || !res.found) return <span className="hint">Several? Separate with /</span>;
-  return <span className="calc bad" role="status">This phone number is already on {res.found === 1 ? 'another land' : `${res.found} other lands`}{res.lands.length > 0 && <>: {res.lands.map((l, i) => <span key={l.id}>{i > 0 && ', '}<a href={`/admin/lands/${l.id}`} target="_blank">{[l.land_code, titleCase(l.town || '')].filter(Boolean).join(' ')}</a></span>)}</>}. Check that this is not the same land.</span>;
+  return <span className="calc" role="status">{except ? 'This owner also has' : 'This owner already has'} {res.found === 1 ? '1 land' : `${res.found} lands`}{res.lands.length > 0 && <>: {res.lands.map((l, i) => <span key={l.id}>{i > 0 && ', '}<a href={`/admin/lands/${l.id}`} target="_blank">{[l.land_code, titleCase(l.town || '')].filter(Boolean).join(' ')}</a></span>)}{res.found > res.lands.length && ' and more'}</>}.{!except && ' You can add another one.'}</span>;
 }
 
-function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
+function LandFormBody({ land, owner, onClose }: { land?: Land; owner?: Owner; onClose: () => void }) {
   const { me, listValues, setLists, refresh } = useStaff();
   const { toast } = useFeedback();
   const router = useRouter();
-  const first = useRef<HTMLInputElement>(null);
+  const first = useRef<HTMLInputElement>(null), town = useRef<HTMLInputElement>(null);
 
   const initial = (): Vals => {
     const v = blank();
     if (land) for (const k of FIELDS) v[k] = land[k as keyof Land] == null ? '' : String(land[k as keyof Land]);
-    else Object.assign(v, { status: 'New lead', date_added: today(), city: 'Kurunegala' });
+    else Object.assign(v, { status: 'New lead', date_added: today(), city: 'Kurunegala', owner_phone: owner?.owner_phone || '', owner_name: owner?.owner_name || '', lead_source: owner?.lead_source || '' });
     return v;
   };
   const hidden = !!land && !me.super; // a new land needs its owner, but afterwards only the super admin sees them
@@ -89,6 +92,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
   const [extraSp, setExtraSp] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [added, setAdded] = useState(0);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   const allSp = [...new Set([...listValues('selling_point'), ...sp, ...extraSp])];
 
@@ -112,7 +116,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
     setSp((s) => new Set(s).add(name));
   };
 
-  const save = async (another: boolean) => {
+  const save = async (another: false | 'any' | 'owner') => {
     setBusy(true); setError('');
     const body: Record<string, unknown> = { ...v, negotiable: v.negotiable === '1', selling_points: [...sp] };
     if (hidden) { delete body.owner_phone; delete body.owner_name; }
@@ -126,7 +130,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
       } else {
         const r = await api<{ id: number; land_code: string }>('/api/lands', { method: 'POST', body });
         toast(`Added ${r.land_code}`); refresh();
-        if (another) { setV({ ...blank(), status: 'New lead', date_added: today(), city: 'Kurunegala', lead_source: v.lead_source }); setSp(new Set()); first.current?.focus(); }
+        if (another) { setAdded((n) => n + 1); setV({ ...blank(), status: 'New lead', date_added: today(), city: 'Kurunegala', lead_source: v.lead_source, ...(another === 'owner' && { owner_phone: v.owner_phone, owner_name: v.owner_name }) }); setSp(new Set()); (another === 'owner' ? town : first).current?.focus(); }
         else { onClose(); router.push(`/admin/lands/${r.id}`); }
       }
     } catch (err) { setError((err as Error).message); }
@@ -138,7 +142,7 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
       <ModalHead title={land ? `Edit ${land.land_code}` : 'Add a new land'} onClose={onClose} />
       <div className="modal-body">
         <fieldset><legend><span className="n">1</span>{hidden ? 'Lead' : <>Owner &amp; lead</>}</legend><div className="grid-3">
-          {!hidden && <><div className="field"><label>Owner phone</label><input ref={first} autoFocus value={v.owner_phone} onChange={set('owner_phone')} inputMode="tel" placeholder="07X XXX XXXX" /><SameOwner phone={v.owner_phone} except={land?.id} /></div>
+          {!hidden && <><div className="field"><label>Owner phone</label><input ref={first} autoFocus={!owner} value={v.owner_phone} onChange={set('owner_phone')} inputMode="tel" placeholder="07X XXX XXXX" /><SameOwner key={added} phone={v.owner_phone} except={land?.id} /></div>
           <div className="field"><label>Owner name</label><input value={v.owner_name} onChange={set('owner_name')} />{!me.super && <span className="hint">Only the super admin sees the owner after saving</span>}</div></>}
           <div className="field"><label>Lead source</label><input value={v.lead_source} onChange={set('lead_source')} placeholder="e.g. December land ad" /></div>
           <div className="field"><label>Status</label><select value={v.status} onChange={set('status')}>{opts('status', null)}</select></div>
@@ -146,8 +150,8 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
           <div className="field"><label>Land ID</label><input value={v.land_code} onChange={set('land_code')} placeholder="Auto (e.g. L013)" /></div>
         </div></fieldset>
         <fieldset><legend><span className="n">2</span>Location</legend><div className="grid-3">
-          <div className="field"><label>Road facing</label><select value={v.road_facing} onChange={set('road_facing')}>{opts('road', 'Choose…')}</select></div>
-          <div className="field"><label>Town / area</label><input value={v.town} onChange={set('town')} placeholder="e.g. Millawa" /></div>
+          <RoadField key={added} label="Road facing" value={v.road_facing} onChange={(road_facing) => setV((s) => ({ ...s, road_facing }))} />
+          <div className="field"><label>Town / area</label><input ref={town} autoFocus={!!owner} value={v.town} onChange={set('town')} placeholder="e.g. Millawa" /></div>
           <div className="field"><label>City</label><input value={v.city} onChange={set('city')} /></div>
           <div className="field"><label>Exact location / landmark</label><input value={v.location} onChange={set('location')} placeholder="Village, junction, near temple…" /></div>
           <div className="field"><label>Km from Kurunegala</label><input value={v.distance_km} onChange={set('distance_km')} inputMode="decimal" /></div>
@@ -179,7 +183,8 @@ function LandFormBody({ land, onClose }: { land?: Land; onClose: () => void }) {
       </div>
       <div className="modal-foot">
         <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-        {!land && <button type="button" className="btn btn-line" disabled={busy} onClick={() => save(true)}>Save &amp; add another</button>}
+        {!land && <button type="button" className="btn btn-line" disabled={busy} onClick={() => save('any')}>Save &amp; add another</button>}
+        {!land && (v.owner_phone.trim() || v.owner_name.trim()) && <button type="button" className="btn btn-line" disabled={busy} onClick={() => save('owner')}>Save &amp; add another of this owner</button>}
         <button type="submit" className="btn btn-primary" disabled={busy}>{land ? 'Save changes' : 'Save land'}</button>
       </div>
     </form>

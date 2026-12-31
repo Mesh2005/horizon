@@ -134,7 +134,7 @@ export default function LandsPage() {
           </div>
           {board ? <Board columns={listValues('status')} items={list} columnOf={(l) => l.status} name={(l) => l.land_code} onMove={changeStatus} card={(l) => <Link href={`/admin/lands/${l.id}`} draggable={false} onPointerDown={() => warmLand(l.id)}>
             <b>{titleCase(l.town || l.location || 'Unknown area')}</b><small>{l.land_code}, {sizeLabel(l.total_perches).toLowerCase()}</small><span className="mono">{l.total_price == null ? 'No price' : money(l.total_price)}</span></Link>} />
-          : <div className="card">
+          : <div className="card lands-box">
             {chosen.length > 0 && <div className="bulk" role="region" aria-label="Change the chosen lands"><b>{chosen.length} chosen</b>
               <select className="input mini" aria-label="Set status" value="" onChange={(e) => bulk({ status: e.target.value }, `Their status becomes ${e.target.value}.`)}><option value="" disabled>Set status…</option>{opts('status')}</select>
               <button className="btn btn-line btn-sm" onClick={() => { const bare = chosen.filter((l) => !l.photo_count || !l.total_price || !l.total_perches).length; bulk({ is_public: true }, bare ? `They appear on the website. ${bare} of them ${bare === 1 ? 'has' : 'have'} no photos, price or size yet.` : 'They appear on the website.'); }}>Put on website</button>
@@ -143,17 +143,17 @@ export default function LandsPage() {
               <button className="btn btn-ghost btn-sm" onClick={() => setPicked(new Set())}>Cancel</button></div>}
             <div className="table-wrap lands"><table className="data">
               <thead><tr>
-                <th className="pick"><input type="checkbox" aria-label="Choose all lands in the list" checked={chosen.length > 0 && chosen.length === list.length} onChange={(e) => setPicked(new Set(e.target.checked ? list.map((l) => l.id) : []))} /></th><th style={{ width: '1%' }} /><Th k="id">Land</Th><Th k="town">Area</Th><Th k="road_facing">Road</Th><Th k="total_perches">Size</Th>
-                <Th k="total_price">Price</Th><th className="opt">Type / deed</th><Th k="status">Status</Th>{me.super && <Th k="owner">Owner</Th>}<Th k="visits" cls="opt-wide">Visits, photos, deeds</Th><th style={{ cursor: 'default' }}>Website</th><th style={{ cursor: 'default' }}><span className="sr-only">Actions</span></th>
+                <th className="pick"><input type="checkbox" aria-label="Choose all lands in the list" checked={chosen.length > 0 && chosen.length === list.length} onChange={(e) => setPicked(new Set(e.target.checked ? list.map((l) => l.id) : []))} /></th><th className="opt-photo" style={{ width: '1%' }} /><Th k="id">Land</Th><Th k="town">Area</Th><Th k="road_facing" cls="opt-road">Road</Th><Th k="total_perches">Size</Th>
+                <Th k="total_price">Price</Th><th className="opt">Type / deed</th><Th k="status">Status</Th>{me.super && <Th k="owner">Owner</Th>}<Th k="visits" cls="opt-wide">Visits, photos, deeds</Th><th style={{ cursor: 'default' }}>Website</th>
               </tr></thead>
               <tbody className="stagger">
                 {shown.length ? shown.map((l, i) => (
                   <tr key={l.id} style={v({ '--i': i })} onPointerEnter={() => { warmLand(l.id); router.prefetch(`/admin/lands/${l.id}`, { kind: 'full' }); }} onClick={(e) => { if (!(e.target as HTMLElement).closest('select, a, button, label, .pick')) router.push(`/admin/lands/${l.id}`); }}>
                     <td className="pick"><input type="checkbox" aria-label={`Choose ${l.land_code}`} checked={picked.has(l.id)} onChange={(e) => pick(l.id, e.target.checked)} /></td>
-                    <td><Thumb l={l} /></td>
+                    <td className="opt-photo"><Thumb l={l} /></td>
                     <td><div className="cell-main">{l.land_code}</div><div className="cell-sub nowrap">{fmtDate(l.date_added)}</div></td>
                     <td><div className="cell-main">{l.town ? titleCase(l.town) : <span className="none">No town yet</span>}</div><div className="cell-sub">{[l.location && l.location.toLowerCase() !== l.town?.toLowerCase() ? titleCase(l.location) : '', l.distance_km != null ? `${l.distance_km} km away` : ''].filter(Boolean).join(', ')}</div></td>
-                    <td className="nowrap">{l.road_facing || <span className="none">No road yet</span>}</td>
+                    <td className="nowrap opt-road">{l.road_facing || <span className="none">No road yet</span>}</td>
                     <td className="nowrap mono">{l.total_perches ? sizeLabel(l.total_perches) : <span className="none">No size yet</span>}</td>
                     <td className="nowrap"><div className="cell-main mono">{l.total_price ? money(l.total_price) : <span className="none">No price yet</span>}</div>{!!l.price_per_perch && <div className="cell-sub mono">{money(l.price_per_perch, false)} a perch</div>}<Negotiable l={l} />
                       {l.price_check === 'Check price' && <span className="pill warn plain" title="Size × per perch price does not match total price">Price to check</span>}</td>
@@ -161,10 +161,10 @@ export default function LandsPage() {
                     <td><select className={`status-select ${statusClass(l.status)}`} aria-label="Status" value={l.status} onChange={(e) => changeStatus(l, e.target.value)}>{opts('status')}</select></td>
                     {me.super && <td>{l.owner_name && <div className="cell-main">{titleCase(l.owner_name)}</div>}<div className="cell-sub nowrap" title={l.owner_phone || ''}><TelLinks phone={phones(l.owner_phone)[0]} />{phones(l.owner_phone).length > 1 && ` +${phones(l.owner_phone).length - 1}`}</div></td>}
                     <td className="opt-wide"><div className="counts"><span title="Visits"><Icon name="pin" size={13} />{l.visit_count}</span><span title="Photos"><Icon name="visit" size={13} />{l.photo_count}</span><span title="Deed photos"><Icon name="deed" size={13} />{l.deed_count}</span></div></td>
-                    <td><label className="switch web-switch" title={l.is_public ? 'Listed on the website' : 'Not on the website'}><input type="checkbox" aria-label={`Show ${l.land_code} on the website`} checked={!!l.is_public} onChange={(e) => setPublic(l, e.target.checked)} /><span className="track" /></label></td>
-                    <td><div className="row-actions"><button className="btn btn-line btn-sm" onClick={() => landForm.open(l)}><Icon name="edit" size={14} />Edit</button></div></td>
+                    <td><div className="row-actions"><label className="switch web-switch" title={l.is_public ? 'Listed on the website' : 'Not on the website'}><input type="checkbox" aria-label={`Show ${l.land_code} on the website`} checked={!!l.is_public} onChange={(e) => setPublic(l, e.target.checked)} /><span className="track" /></label>
+                      <button className="btn btn-line btn-sm" aria-label={`Edit ${l.land_code}`} onClick={() => landForm.open(l)}><Icon name="edit" size={14} /><span className="edit-word">Edit</span></button></div></td>
                   </tr>
-                )) : <tr><td colSpan={13}><Empty title="No lands match">Try removing some filters.</Empty></td></tr>}
+                )) : <tr><td colSpan={12}><Empty title="No lands match">Try removing some filters.</Empty></td></tr>}
               </tbody>
             </table></div>
             <div className="land-cards" style={{ padding: 10 }}>

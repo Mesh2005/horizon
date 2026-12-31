@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '@/lib/client/api';
 import type { Lists } from '@/lib/types';
 import { useFeedback } from '@/components/staff/Feedback';
+import RoadField from '@/components/staff/RoadField';
 import { useStaff } from '@/components/staff/Staff';
 
 export default function NewLand() {
@@ -11,6 +12,7 @@ export default function NewLand() {
   const { toast } = useFeedback();
   const router = useRouter();
   const [err, setErr] = useState('');
+  const [road, setRoad] = useState('');
   const [busy, setBusy] = useState(false);
   const opt = (name: keyof Lists) => <><option value="">Choose…</option>{listValues(name).map((x) => <option key={x}>{x}</option>)}</>;
 
@@ -33,7 +35,7 @@ export default function NewLand() {
         <div className="field"><label>Village / exact location</label><input name="location" placeholder="Near temple, junction…" /></div>
         <div className="grid-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
           <div className="field"><label>Town / area</label><input name="town" /></div>
-          <div className="field"><label>Road</label><select name="road_facing">{opt('road')}</select></div>
+          <RoadField label="Road" name="road_facing" value={road} onChange={setRoad} />
           <div className="field"><label>Perches</label><input name="perches" inputMode="decimal" /></div>
           <div className="field"><label>Asking price (Rs.)</label><input name="total_price" inputMode="decimal" placeholder="e.g. 12.5 Mn" /><label className="tick"><input type="checkbox" name="negotiable" value="1" />Negotiable</label></div>
           <div className="field"><label>Type</label><select name="property_type">{opt('property_type')}</select></div>

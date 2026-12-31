@@ -77,6 +77,7 @@ table.data tbody tr:last-child td { border-bottom: 0; }
 .counts { display: flex; gap: 8px; color: var(--muted); font-size: .86rem; font-weight: 700; }
 .counts span { display: inline-flex; gap: 3px; align-items: center; }
 .status-select { border: 0; border-radius: 99px; padding: 4px 26px 4px 10px; font-weight: 700; font-size: .86rem; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 11px; }
+html[data-theme="dark"] .status-select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c0cdc6' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
 .land-cards { display: none; }
 .pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; color: var(--muted); font-weight: 600; font-size: .86rem; }
 
@@ -131,7 +132,6 @@ table.data tbody tr:last-child td { border-bottom: 0; }
 }
 .tabs { scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-@media (max-width: 1280px) { table.data .opt { display: none; } }
 
 /* Page change: opacity only, so the sticky bar and pop-ups are not affected */
 .page-in { animation: pageIn .12s ease both; }
@@ -214,7 +214,7 @@ html[data-theme="dark"] .land-map .leaflet-bar a { background: var(--card); bord
 .home .bar-fill { background: var(--green); }
 
 /* Lands page: change and publish without leaving the list */
-.row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .web-switch .track { scale: .85; transform-origin: 0 50%; }
 
 @media (max-width: 1360px) { .explorer-filters { grid-template-columns: 1fr 1fr; } .explorer-body { grid-template-columns: 310px minmax(0, 1fr); } }
@@ -236,9 +236,20 @@ html[data-theme="dark"] .land-map .leaflet-bar a { background: var(--card); bord
   .explorer-list { max-height: 420px; border-right: 0; border-top: 1px solid var(--line); }
   .place-bar { flex-wrap: wrap; } .place-bar span { flex-basis: 100%; }
 }
-@media (max-width: 1720px) { table.data .opt-wide { display: none; } }
 @media (max-width: 1720px) { table.data td, table.data th { padding-left: 9px; padding-right: 9px; } }
-/* The Edit button stays in view on narrow screens */
+/* The lands table leaves out columns when it has little room, so nothing is covered. Counted from the table itself: the menu beside it takes room too. */
+.lands-box { container: lands / inline-size; }
+@container lands (max-width: 1480px) { .opt-wide { display: none; } }
+@container lands (max-width: 1220px) { .opt { display: none; } }
+@container lands (max-width: 1110px) { .opt-road, .edit-word { display: none; } }
+@container lands (max-width: 960px) { .opt-photo { display: none; } }
+@container lands (max-width: 880px) { /* too narrow for a table: the cards of the phone */
+  .table-wrap.lands { display: none; }
+  .land-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .land-card { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px; text-decoration: none; color: inherit; }
+  .land-card .thumb { width: 64px; height: 64px; }
+}
+/* If something is still too wide, the website switch and Edit stay in view */
 .table-wrap.lands table.data :is(td, th):last-child { position: sticky; right: 0; background: var(--card); }
 .table-wrap.lands table.data th:last-child { background: var(--soft); z-index: 2; }
 .table-wrap.lands table.data tbody tr:hover td:last-child { background: var(--hover); }

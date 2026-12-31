@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, withTransition } from '@/lib/client/api';
-import { ago, CLOSED_STATUSES, fmtDate, money, phones, sizeLabel, sourceName, splitList, statusClass, titleCase, waLink } from '@/lib/util';
+import { ago, CLOSED_STATUSES, fmtDate, money, phoneKey, phones, sizeLabel, sourceName, splitList, statusClass, titleCase, waLink } from '@/lib/util';
 import { LEGAL_CHECKS, readChecks, type CheckState } from '@/lib/legal';
 import type { Buyer, LandDetail, LandRow, MatchResult } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
@@ -18,7 +18,7 @@ import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
 import { changeLand, landFromList, removeLand } from '@/components/admin/landStore';
 import { useApi, useStaff } from '@/components/staff/Staff';
-import { Negotiable, Empty, Skeleton, TelLinks } from '@/components/staff/bits';
+import { Negotiable, Empty, Skeleton, StatusPill, TelLinks } from '@/components/staff/bits';
 
 type Tab = 'overview' | 'photos' | 'deeds' | 'docs' | 'visits' | 'buyers' | 'sale' | 'website' | 'history';
 const TABS: Tab[] = ['overview', 'photos', 'deeds', 'docs', 'visits', 'buyers', 'sale', 'website', 'history'];
@@ -56,6 +56,8 @@ export default function LandPage() {
 
   const props = l.photos.filter((p) => p.kind === 'property');
   const deeds = l.photos.filter((p) => p.kind === 'deed');
+  const nums = phones(l.owner_phone).map(phoneKey).filter((k) => k.length === 9);
+  const others = nums.length ? (rows || []).filter((x) => x.id !== l.id && phones(x.owner_phone).some((p) => nums.includes(phoneKey(p)))) : [];
   const cover = full ? props.find((p) => p.is_cover) || props[0] : l.cover_id ? { id: l.cover_id } : undefined;
   const bm = buyers || [], need = needsOf(l), quiet = quietDays(l);
   const view = (list: typeof props, i: number) => viewPhotos(list.map((p) => ({ src: `/media/${p.id}` })), i);
@@ -150,6 +152,10 @@ export default function LandPage() {
                     : !l.visit_count && <p className="small muted" style={{ margin: '12px 0 0' }}>Not visited yet.</p>}
                   {props.length > 0 && <div className="mini-photos" style={{ marginTop: 12 }}>{props.slice(0, 6).map((p, i) => <img key={p.id} src={`/media/${p.id}?w=480`} alt="" onClick={() => view(props, i)} />)}</div>}
                 </div>
+                {me.super && (l.owner_phone || l.owner_name) && <div className="card card-pad"><h3>Other lands of this owner</h3>
+                  {others.length ? <ul className="own-lands">{others.map((o) => <li key={o.id}><Link href={`/admin/lands/${o.id}`}><b>{landLabel(o)}</b><span>{[o.total_perches ? sizeLabel(o.total_perches) : '', o.total_price ? money(o.total_price) : ''].filter(Boolean).join(', ')}</span></Link><StatusPill s={o.status} /></li>)}</ul>
+                    : <p className="small muted" style={{ margin: 0 }}>None yet.</p>}
+                  <button className="btn btn-line btn-sm" style={{ marginTop: 12 }} onClick={() => landForm.openFor(l)}><Icon name="plus" size={15} />Add another land of this owner</button></div>}
                 <div className="card card-pad"><h3>Best buyer matches</h3>
                   {bm.length ? bm.slice(0, 3).map((m) => <BuyerMatchRow key={m.buyer.id} m={m} land={l} />) : buyers && <p className="small muted" style={{ margin: 0 }}>No active buyer fits this land yet.</p>}</div>
                 {full && <PriceHistory land={l} />}

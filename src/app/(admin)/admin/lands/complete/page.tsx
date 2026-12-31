@@ -9,6 +9,7 @@ import type { Land, LandRow, Lists } from '@/lib/types';
 import { Topbar } from '@/components/admin/Shell';
 import Icon from '@/components/staff/Icon';
 import { useFeedback } from '@/components/staff/Feedback';
+import RoadField from '@/components/staff/RoadField';
 import { useApi, useStaff } from '@/components/staff/Staff';
 import { uploadPhotos } from '@/components/staff/photos';
 import { Empty, Skeleton, StatusPill } from '@/components/staff/bits';
@@ -65,7 +66,7 @@ function One({ land: l, left, onNext, onBack }: { land: LandRow; left: number; o
     } catch (err) { setError((err as Error).message); setBusy(false); }
   };
   const has = (k: Need) => need.includes(k);
-  const pick = (k: 'road_facing' | 'property_type' | 'deed_type', label: string, list: keyof Lists) => has(k) && (
+  const pick = (k: 'property_type' | 'deed_type', label: string, list: keyof Lists) => has(k) && (
     <div className="field"><label htmlFor={`c-${k}`}>{label}</label><select id={`c-${k}`} value={v[k] || ''} onChange={set(k)}><option value="">Choose…</option>{listValues(list).map((x) => <option key={x}>{x}</option>)}</select></div>);
   const known = ([['Town', titleCase(l.town)], ['Place', titleCase(l.location)], ['Road', l.road_facing], ['Size', l.total_perches && sizeLabel(l.total_perches)], ['Price', l.total_price && money(l.total_price)], ['Type', l.property_type], ['Deed', l.deed_type],
     ['Good points', l.selling_points], ['Source', sourceName(l.lead_source)]] as [string, string | null | 0][]).filter(([, x]) => x);
@@ -81,7 +82,7 @@ function One({ land: l, left, onNext, onBack }: { land: LandRow; left: number; o
         <h3>Still missing: {need.map((n) => NEED_NAMES[n].toLowerCase()).join(', ')}</h3>
         <div className="grid-2">
           {has('town') && <div className="field"><label htmlFor="c-town">Town or area</label><input id="c-town" value={v.town || ''} onChange={set('town')} placeholder="e.g. Millawa" /></div>}
-          {pick('road_facing', 'Road it faces', 'road')}
+          {has('road_facing') && <RoadField id="c-road_facing" label="Road it faces" value={v.road_facing || ''} onChange={(road_facing) => setV((s) => ({ ...s, road_facing }))} />}
           {has('size') && <><div className="field"><label htmlFor="c-perches">Size in perches</label><input id="c-perches" inputMode="decimal" value={v.perches || ''} onChange={set('perches')} placeholder="e.g. 20" /></div>
             <div className="field"><label htmlFor="c-acres">Acres (big lands)</label><input id="c-acres" inputMode="decimal" value={v.acres || ''} onChange={set('acres')} /></div></>}
           {has('price') && <>{!l.price_per_perch && <div className="field"><label htmlFor="c-each">Price per perch (Rs.)</label><input id="c-each" inputMode="decimal" value={v.price_per_perch || ''} onChange={set('price_per_perch')} placeholder="e.g. 450000" /></div>}
